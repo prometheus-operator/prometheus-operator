@@ -5927,12 +5927,13 @@ spec:
                   instead of the Pod IP's address.
                 type: boolean
               logFormat:
-                description: logFormat for Log level for Prometheus and the config-reloader
-                  sidecar.
+                description: logFormat for Prometheus and the config-reloader sidecar.
                 enum:
                 - ""
                 - logfmt
                 - json
+                - JSON
+                - LogFmt
                 type: string
               logLevel:
                 description: logLevel for Prometheus and the config-reloader sidecar.
@@ -5942,6 +5943,10 @@ spec:
                 - info
                 - warn
                 - error
+                - Debug
+                - Info
+                - Warn
+                - Error
                 type: string
               maximumStartupDurationSeconds:
                 description: |-
@@ -11078,6 +11083,8 @@ spec:
                     - ""
                     - logfmt
                     - json
+                    - JSON
+                    - LogFmt
                     type: string
                   logLevel:
                     description: logLevel for the Thanos sidecar.
@@ -11087,6 +11094,10 @@ spec:
                     - info
                     - warn
                     - error
+                    - Debug
+                    - Info
+                    - Warn
+                    - Error
                     type: string
                   minTime:
                     description: |-

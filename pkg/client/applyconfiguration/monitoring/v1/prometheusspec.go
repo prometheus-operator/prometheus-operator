@@ -331,7 +331,7 @@ func (b *PrometheusSpecApplyConfiguration) WithPrometheusExternalLabelName(value
 // WithLogLevel sets the LogLevel field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the LogLevel field is set to the value of the last call.
-func (b *PrometheusSpecApplyConfiguration) WithLogLevel(value string) *PrometheusSpecApplyConfiguration {
+func (b *PrometheusSpecApplyConfiguration) WithLogLevel(value monitoringv1.LogLevel) *PrometheusSpecApplyConfiguration {
 	b.CommonPrometheusFieldsApplyConfiguration.LogLevel = &value
 	return b
 }
@@ -339,7 +339,7 @@ func (b *PrometheusSpecApplyConfiguration) WithLogLevel(value string) *Prometheu
 // WithLogFormat sets the LogFormat field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the LogFormat field is set to the value of the last call.
-func (b *PrometheusSpecApplyConfiguration) WithLogFormat(value string) *PrometheusSpecApplyConfiguration {
+func (b *PrometheusSpecApplyConfiguration) WithLogFormat(value monitoringv1.LogFormat) *PrometheusSpecApplyConfiguration {
 	b.CommonPrometheusFieldsApplyConfiguration.LogFormat = &value
 	return b
 }

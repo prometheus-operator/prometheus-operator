@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
@@ -160,14 +161,14 @@ func LocalHost(localHost string) ReloaderOption {
 // LogFormat sets the logFormat option for the config-reloader container.
 func LogFormat(logFormat string) ReloaderOption {
 	return func(c *ConfigReloader) {
-		c.logFormat = logFormat
+		c.logFormat = strings.ToLower(logFormat)
 	}
 }
 
 // LogLevel sets the logLevel option for the config-reloader container.
 func LogLevel(logLevel string) ReloaderOption {
 	return func(c *ConfigReloader) {
-		c.logLevel = logLevel
+		c.logLevel = strings.ToLower(logLevel)
 	}
 }
 
@@ -324,7 +325,7 @@ func CreateConfigReloader(name string, options ...ReloaderOption) corev1.Contain
 		}
 	}
 
-	if configReloader.logLevel != "" && configReloader.logLevel != "info" {
+	if configReloader.logLevel != "" {
 		args = append(args, fmt.Sprintf("--log-level=%s", configReloader.logLevel))
 	}
 
