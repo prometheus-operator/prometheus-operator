@@ -3018,6 +3018,8 @@ func (tc *msTeamsConfig) sanitize(amVersion semver.Version, logger *slog.Logger)
 		return unsupportedIntegrationErr("msteams", "0.26.0")
 	}
 
+	logger.Warn("Deprecated: Microsoft is deprecating the creation and usage of Microsoft 365 connectors via Microsoft Teams. Consider migrating to Flow-based msteamsv2. https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/")
+
 	if tc.WebhookURL == "" {
 		return fmt.Errorf("mandatory field %q is empty", "webhook_url")
 	}
