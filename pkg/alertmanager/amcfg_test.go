@@ -3833,6 +3833,119 @@ func TestGenerateConfigSlackReceiver(t *testing.T) {
 
 	testCases := []testCase{
 		{
+			name: "CR with Slack Receiver with all fields",
+			kclient: fake.NewClientset(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "slack-standard-api-url",
+						Namespace: "mynamespace",
+					},
+					Data: map[string][]byte{
+						"apiurl":   []byte("https://slack.com/api/chat.postMessage"),
+						"bottoken": []byte("abcdef123456"),
+					},
+				},
+			),
+			amVersion: &semver.Version{Major: 0, Minor: 35},
+			baseConfig: alertmanagerConfig{
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver: "test",
+						},
+						Receivers: []monitoringv1alpha1.Receiver{{
+							Name: "test",
+							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
+								SendResolved: new(true),
+								APIURL: &corev1.SecretKeySelector{
+									Key: "apiurl",
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "slack-standard-api-url",
+									},
+								},
+								Channel:     new("#alerts"),
+								Username:    new("alertmanager"),
+								Color:       new("danger"),
+								Title:       new("test title"),
+								TitleLink:   "https://example.com/title",
+								Pretext:     new("test pretext"),
+								Text:        new("test text"),
+								ShortFields: new(true),
+								Footer:      new("test footer"),
+								Fallback:    new("test fallback"),
+								CallbackID:  new("test-callback-id"),
+								IconEmoji:   new(":ghost:"),
+								IconURL:     "https://example.com/icon.png",
+								ImageURL:    "https://example.com/image.png",
+								ThumbURL:    "https://example.com/thumb.png",
+								LinkNames:   new(true),
+								MrkdwnIn:    []string{"fallback", "pretext", "text"},
+								Actions: []monitoringv1alpha1.SlackAction{
+									{
+										Type:  "button",
+										Text:  "Open runbook",
+										URL:   "https://example.com/runbook",
+										Style: new("primary"),
+									},
+									{
+										Type:  "button",
+										Text:  "Acknowledge",
+										Name:  new("ack"),
+										Value: new("ack-value"),
+										Style: new("danger"),
+										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
+											Text:        "Are you sure?",
+											Title:       new("Confirm"),
+											OkText:      new("Yes"),
+											DismissText: new("No"),
+										},
+									},
+								},
+								Fields: []monitoringv1alpha1.SlackField{
+									{
+										Title: "severity",
+										Value: "critical",
+										Short: new(true),
+									},
+									{
+										Title: "summary",
+										Value: "test summary",
+										Short: new(false),
+									},
+								},
+								HTTPConfig: &monitoringv1alpha1.HTTPConfig{
+									Authorization: &monitoringv1.SafeAuthorization{
+										Type: "Bearer",
+										Credentials: &corev1.SecretKeySelector{
+											Key: "bottoken",
+											LocalObjectReference: corev1.LocalObjectReference{
+												Name: "slack-standard-api-url",
+											},
+										},
+									},
+								},
+								Timeout:             ptr.To(monitoringv1.Duration("30s")),
+								MessageText:         new("test message text"),
+								UpdateMessage:       new(true),
+								PostUpdatesToThread: new(true),
+							}},
+						}},
+					},
+				},
+			},
+			golden: "CR_with_Slack_Receiver_with_all_fields.golden",
+		},
+		{
 			name:    "CR with Slack Receiver and global Slack URL",
 			kclient: fake.NewClientset(),
 			baseConfig: alertmanagerConfig{

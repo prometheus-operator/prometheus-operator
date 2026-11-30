@@ -968,6 +968,7 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 		Username:            ptr.Deref(in.Username, ""),
 		Color:               ptr.Deref(in.Color, ""),
 		Title:               ptr.Deref(in.Title, ""),
+		TitleLink:           in.TitleLink,
 		Pretext:             ptr.Deref(in.Pretext, ""),
 		Text:                ptr.Deref(in.Text, ""),
 		ShortFields:         ptr.Deref(in.ShortFields, false),
@@ -975,6 +976,9 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 		Fallback:            ptr.Deref(in.Fallback, ""),
 		CallbackID:          ptr.Deref(in.CallbackID, ""),
 		IconEmoji:           ptr.Deref(in.IconEmoji, ""),
+		IconURL:             in.IconURL,
+		ImageURL:            in.ImageURL,
+		ThumbURL:            in.ThumbURL,
 		LinkNames:           ptr.Deref(in.LinkNames, false),
 		MrkdwnIn:            in.MrkdwnIn,
 		MessageText:         ptr.Deref(in.MessageText, ""),
@@ -990,19 +994,6 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 		out.APIURL = url
 	}
 
-	if in.TitleLink != "" {
-		out.TitleLink = in.TitleLink
-	}
-	if in.IconURL != "" {
-		out.IconURL = in.IconURL
-	}
-	if in.ImageURL != "" {
-		out.ImageURL = in.ImageURL
-	}
-	if in.ThumbURL != "" {
-		out.ThumbURL = in.ThumbURL
-	}
-
 	var actions []slackAction
 	if l := len(in.Actions); l > 0 {
 		actions = make([]slackAction, l)
@@ -1013,10 +1004,7 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 				Style: ptr.Deref(a.Style, ""),
 				Name:  ptr.Deref(a.Name, ""),
 				Value: ptr.Deref(a.Value, ""),
-			}
-
-			if a.URL != "" {
-				action.URL = a.URL
+				URL:   a.URL,
 			}
 
 			if a.ConfirmField != nil {
@@ -1036,15 +1024,11 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 	if l := len(in.Fields); l > 0 {
 		fields := make([]slackField, l)
 		for i, f := range in.Fields {
-			field := slackField{
+			fields[i] = slackField{
 				Title: f.Title,
 				Value: f.Value,
+				Short: ptr.Deref(f.Short, false),
 			}
-
-			if f.Short != nil {
-				field.Short = *f.Short
-			}
-			fields[i] = field
 		}
 		out.Fields = fields
 	}
