@@ -113,7 +113,7 @@ To see more details, please check the [chart's README](https://github.com/promet
 
 ### Verify the container images
 
-Since v0.64.0, the container images of each release are signed with [cosign](https://github.com/sigstore/cosign) keyless signing. This covers the `prometheus-operator`, `prometheus-config-reloader` and `admission-webhook` images, including their `-distroless` variants, on both `quay.io` and `ghcr.io`.
+Since v0.64.0, the container images of each release are signed with [cosign](https://github.com/sigstore/cosign) keyless signing. This covers the `prometheus-operator`, `prometheus-config-reloader` and `admission-webhook` images on both `quay.io` and `ghcr.io`, as well as their `-distroless` variants, which are published starting with v0.95.0.
 
 The certificate identity is the `publish` GitHub Actions workflow running for the release tag, and the OIDC issuer is `https://token.actions.githubusercontent.com`. For example, to verify the operator image of the latest release:
 
