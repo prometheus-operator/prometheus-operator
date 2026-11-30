@@ -35214,7 +35214,11 @@ string
 <td>
 <em>(Optional)</em>
 <p>msteamsConfigs defines the list of MSTeams configurations.
-It requires Alertmanager &gt;= 0.26.0.</p>
+It requires Alertmanager &gt;= 0.26.0.
+Deprecated: Microsoft is deprecating the creation and usage
+of Microsoft 365 connectors via Microsoft Teams.
+Consider migrating to Flow-based MSTeamsV2.
+<a href="https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/">https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/</a></p>
 </td>
 </tr>
 <tr>
@@ -37893,7 +37897,7 @@ int64
 <em>(Optional)</em>
 <p>messageThreadID defines the Telegram Group Topic ID for threaded messages.
 This allows sending messages to specific topics within Telegram groups.
-It requires Alertmanager &gt;= 0.26.0.</p>
+It requires Alertmanager &gt;= 0.28.0.</p>
 </td>
 </tr>
 <tr>
@@ -41106,7 +41110,11 @@ string
 <td>
 <em>(Optional)</em>
 <p>msteamsConfigs defines the list of MSTeams configurations.
-It requires Alertmanager &gt;= 0.26.0.</p>
+It requires Alertmanager &gt;= 0.26.0.
+Deprecated: Microsoft is deprecating the creation and usage
+of Microsoft 365 connectors via Microsoft Teams.
+Consider migrating to Flow-based MSTeamsV2.
+<a href="https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/">https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/</a></p>
 </td>
 </tr>
 <tr>
@@ -42619,7 +42627,7 @@ int64
 <em>(Optional)</em>
 <p>messageThreadID defines the Telegram Group Topic ID for threaded messages.
 This allows sending messages to specific topics within Telegram groups.
-It requires Alertmanager &gt;= 0.26.0.</p>
+It requires Alertmanager &gt;= 0.28.0.</p>
 </td>
 </tr>
 <tr>

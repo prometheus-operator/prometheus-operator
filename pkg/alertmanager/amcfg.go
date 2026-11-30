@@ -3018,6 +3018,8 @@ func (tc *msTeamsConfig) sanitize(amVersion semver.Version, logger *slog.Logger)
 		return unsupportedIntegrationErr("msteams", "0.26.0")
 	}
 
+	logger.Warn("Deprecated: Microsoft is deprecating the creation and usage of Microsoft 365 connectors via Microsoft Teams. Consider migrating to Flow-based msteamsv2. https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/")
+
 	if tc.WebhookURL == "" {
 		return fmt.Errorf("mandatory field %q is empty", "webhook_url")
 	}
@@ -3106,6 +3108,7 @@ func (sc *snsConfig) sanitize(amVersion semver.Version, logger *slog.Logger) err
 func (tc *telegramConfig) sanitize(amVersion semver.Version, logger *slog.Logger) error {
 	lessThanV0_26 := amVersion.LT(semver.MustParse("0.26.0"))
 	telegramAllowed := amVersion.GTE(semver.MustParse("0.24.0"))
+	lessThanV0_28 := amVersion.LT(semver.MustParse("0.28.0"))
 	lessThanV0_31 := amVersion.LT(semver.MustParse("0.31.0"))
 
 	if !telegramAllowed {
@@ -3142,8 +3145,8 @@ func (tc *telegramConfig) sanitize(amVersion semver.Version, logger *slog.Logger
 		return fmt.Errorf("missing mandatory field botToken or botTokenFile")
 	}
 
-	if tc.MessageThreadID != 0 && lessThanV0_26 {
-		warnUnsupportedField(logger, "message_thread_id", amVersion, semver.MustParse("0.26.0"))
+	if tc.MessageThreadID != 0 && lessThanV0_28 {
+		warnUnsupportedField(logger, "message_thread_id", amVersion, semver.MustParse("0.28.0"))
 		tc.MessageThreadID = 0
 	}
 
