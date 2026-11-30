@@ -2412,9 +2412,6 @@ func TestGenerateConfig(t *testing.T) {
 	version31, err := semver.ParseTolerant("v0.31.0")
 	require.NoError(t, err)
 
-	globalSlackAPIURL, err := url.Parse("http://slack.example.com")
-	require.NoError(t, err)
-
 	testCases := []testCase{
 		{
 			name:    "skeleton base, no CRs",
@@ -3619,6 +3616,223 @@ func TestGenerateConfig(t *testing.T) {
 			expectedError: true,
 		},
 		{
+			name:    "CR with Mute Time Intervals",
+			kclient: fake.NewClientset(),
+			baseConfig: alertmanagerConfig{
+				Global: &globalConfig{
+					SlackAPIURLFile: "/etc/test",
+				},
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver:          "test",
+							MuteTimeIntervals: []string{"test"},
+						},
+						MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
+							{
+								Name: "test",
+								TimeIntervals: []monitoringv1alpha1.TimeInterval{
+									{
+										Times: []monitoringv1alpha1.TimeRange{
+											{
+												StartTime: "08:00",
+												EndTime:   "17:00",
+											},
+										},
+										Weekdays: []monitoringv1alpha1.WeekdayRange{
+											monitoringv1alpha1.WeekdayRange("Saturday"),
+											monitoringv1alpha1.WeekdayRange("Sunday"),
+										},
+										Months: []monitoringv1alpha1.MonthRange{
+											"January:March",
+										},
+										DaysOfMonth: []monitoringv1alpha1.DayOfMonthRange{
+											{
+												Start: 1,
+												End:   10,
+											},
+										},
+										Years: []monitoringv1alpha1.YearRange{
+											"2030:2050",
+										},
+									},
+								},
+							},
+						},
+						Receivers: []monitoringv1alpha1.Receiver{{
+							Name: "test",
+							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
+								Actions: []monitoringv1alpha1.SlackAction{
+									{
+										Type: "type",
+										Text: "text",
+										Name: new("my-action"),
+										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
+											Text: "text",
+										},
+									},
+								},
+								Fields: []monitoringv1alpha1.SlackField{
+									{
+										Title: "title",
+										Value: "value",
+									},
+								},
+							}},
+						}},
+					},
+				},
+			},
+			golden: "CR_with_Mute_Time_Intervals.golden",
+		},
+		{
+			name:    "CR with Active Time Intervals",
+			kclient: fake.NewClientset(),
+			baseConfig: alertmanagerConfig{
+				Global: &globalConfig{
+					SlackAPIURLFile: "/etc/test",
+				},
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amVersion: &version24,
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver:            "test",
+							ActiveTimeIntervals: []string{"test"},
+						},
+						MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
+							{
+								Name: "test",
+								TimeIntervals: []monitoringv1alpha1.TimeInterval{
+									{
+										Times: []monitoringv1alpha1.TimeRange{
+											{
+												StartTime: "08:00",
+												EndTime:   "17:00",
+											},
+										},
+										Weekdays: []monitoringv1alpha1.WeekdayRange{
+											monitoringv1alpha1.WeekdayRange("Saturday"),
+											monitoringv1alpha1.WeekdayRange("Sunday"),
+										},
+										Months: []monitoringv1alpha1.MonthRange{
+											"January:March",
+										},
+										DaysOfMonth: []monitoringv1alpha1.DayOfMonthRange{
+											{
+												Start: 1,
+												End:   10,
+											},
+										},
+										Years: []monitoringv1alpha1.YearRange{
+											"2030:2050",
+										},
+									},
+								},
+							},
+						},
+						Receivers: []monitoringv1alpha1.Receiver{{
+							Name: "test",
+							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
+								Actions: []monitoringv1alpha1.SlackAction{
+									{
+										Type: "type",
+										Text: "text",
+										Name: new("my-action"),
+										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
+											Text: "text",
+										},
+									},
+								},
+								Fields: []monitoringv1alpha1.SlackField{
+									{
+										Title: "title",
+										Value: "value",
+									},
+								},
+							}},
+						}},
+					},
+				},
+			},
+			golden: "CR_with_Active_Time_Intervals.golden",
+		},
+	}
+
+	logger := newNopLogger(t)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := assets.NewStoreBuilder(tc.kclient.CoreV1(), tc.kclient.CoreV1())
+
+			if tc.amVersion == nil {
+				version, err := semver.ParseTolerant("v0.22.2")
+				require.NoError(t, err)
+				tc.amVersion = &version
+			}
+
+			cb := NewConfigBuilder(logger, *tc.amVersion, store,
+				&monitoringv1.Alertmanager{
+					ObjectMeta: metav1.ObjectMeta{Namespace: "alertmanager-namespace"},
+					Spec:       monitoringv1.AlertmanagerSpec{AlertmanagerConfigMatcherStrategy: tc.matcherStrategy},
+				},
+			)
+			cb.cfg = &tc.baseConfig
+
+			if tc.expectedError {
+				require.Error(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
+				return
+			}
+			require.NoError(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
+
+			cfgBytes, err := cb.MarshalJSON()
+			require.NoError(t, err)
+
+			// Verify the generated yaml is as expected
+			golden.Assert(t, string(cfgBytes), tc.golden)
+
+			// Verify the generated config is something that Alertmanager will be happy with
+			_, err = alertmanagerConfigFromBytes(cfgBytes)
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestGenerateConfigSlackReceiver(t *testing.T) {
+	type testCase struct {
+		name            string
+		kclient         kubernetes.Interface
+		baseConfig      alertmanagerConfig
+		amVersion       *semver.Version
+		matcherStrategy monitoringv1.AlertmanagerConfigMatcherStrategy
+		amConfigs       map[string]*monitoringv1alpha1.AlertmanagerConfig
+		golden          string
+		expectedError   bool
+	}
+
+	globalSlackAPIURL, err := url.Parse("http://slack.example.com")
+	require.NoError(t, err)
+
+	testCases := []testCase{
+		{
 			name:    "CR with Slack Receiver and global Slack URL",
 			kclient: fake.NewClientset(),
 			baseConfig: alertmanagerConfig{
@@ -4020,167 +4234,6 @@ func TestGenerateConfig(t *testing.T) {
 				},
 			},
 			expectedError: true,
-		},
-		{
-			name:    "CR with Mute Time Intervals",
-			kclient: fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Global: &globalConfig{
-					SlackAPIURLFile: "/etc/test",
-				},
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver:          "test",
-							MuteTimeIntervals: []string{"test"},
-						},
-						MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
-							{
-								Name: "test",
-								TimeIntervals: []monitoringv1alpha1.TimeInterval{
-									{
-										Times: []monitoringv1alpha1.TimeRange{
-											{
-												StartTime: "08:00",
-												EndTime:   "17:00",
-											},
-										},
-										Weekdays: []monitoringv1alpha1.WeekdayRange{
-											monitoringv1alpha1.WeekdayRange("Saturday"),
-											monitoringv1alpha1.WeekdayRange("Sunday"),
-										},
-										Months: []monitoringv1alpha1.MonthRange{
-											"January:March",
-										},
-										DaysOfMonth: []monitoringv1alpha1.DayOfMonthRange{
-											{
-												Start: 1,
-												End:   10,
-											},
-										},
-										Years: []monitoringv1alpha1.YearRange{
-											"2030:2050",
-										},
-									},
-								},
-							},
-						},
-						Receivers: []monitoringv1alpha1.Receiver{{
-							Name: "test",
-							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
-								Actions: []monitoringv1alpha1.SlackAction{
-									{
-										Type: "type",
-										Text: "text",
-										Name: new("my-action"),
-										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
-											Text: "text",
-										},
-									},
-								},
-								Fields: []monitoringv1alpha1.SlackField{
-									{
-										Title: "title",
-										Value: "value",
-									},
-								},
-							}},
-						}},
-					},
-				},
-			},
-			golden: "CR_with_Mute_Time_Intervals.golden",
-		},
-		{
-			name:    "CR with Active Time Intervals",
-			kclient: fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Global: &globalConfig{
-					SlackAPIURLFile: "/etc/test",
-				},
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amVersion: &version24,
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver:            "test",
-							ActiveTimeIntervals: []string{"test"},
-						},
-						MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
-							{
-								Name: "test",
-								TimeIntervals: []monitoringv1alpha1.TimeInterval{
-									{
-										Times: []monitoringv1alpha1.TimeRange{
-											{
-												StartTime: "08:00",
-												EndTime:   "17:00",
-											},
-										},
-										Weekdays: []monitoringv1alpha1.WeekdayRange{
-											monitoringv1alpha1.WeekdayRange("Saturday"),
-											monitoringv1alpha1.WeekdayRange("Sunday"),
-										},
-										Months: []monitoringv1alpha1.MonthRange{
-											"January:March",
-										},
-										DaysOfMonth: []monitoringv1alpha1.DayOfMonthRange{
-											{
-												Start: 1,
-												End:   10,
-											},
-										},
-										Years: []monitoringv1alpha1.YearRange{
-											"2030:2050",
-										},
-									},
-								},
-							},
-						},
-						Receivers: []monitoringv1alpha1.Receiver{{
-							Name: "test",
-							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
-								Actions: []monitoringv1alpha1.SlackAction{
-									{
-										Type: "type",
-										Text: "text",
-										Name: new("my-action"),
-										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
-											Text: "text",
-										},
-									},
-								},
-								Fields: []monitoringv1alpha1.SlackField{
-									{
-										Title: "title",
-										Value: "value",
-									},
-								},
-							}},
-						}},
-					},
-				},
-			},
-			golden: "CR_with_Active_Time_Intervals.golden",
 		},
 	}
 
