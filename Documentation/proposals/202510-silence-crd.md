@@ -384,9 +384,9 @@ This matches the convention already used by `AlertmanagerConfig` matchers.
 
 The sidecar therefore chooses `startsAt` according to the live silence's state:
 
-| Live silence state | `startsAt` sent on update | Rationale                                                                          |
-|--------------------|---------------------------|------------------------------------------------------------------------------------|
-| Active             | the live silence's value  | Keeps the update in place and preserves the UUID                                   |
+| Live silence state | `startsAt` sent on update | Rationale                                                                           |
+|--------------------|---------------------------|-------------------------------------------------------------------------------------|
+| Active             | the live silence's value  | Keeps the update in place and preserves the UUID                                    |
 | Pending            | the entry's value         | Not yet started, so Alertmanager accepts a new start time as long as it is not past |
 
 A consequence worth stating plainly: **changing `spec.startsAt` on a Silence that has already started has no effect.** Alertmanager cannot move the start time of a silence that is already in force, and the only way to impose one would be to destroy and recreate the silence. The field remains meaningful for scheduling a silence ahead of its window.
