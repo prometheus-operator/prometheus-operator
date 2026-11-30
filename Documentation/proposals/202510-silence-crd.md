@@ -40,10 +40,10 @@ Platform engineers and SREs operating Kubernetes clusters with prometheus-operat
 * Enable GitOps-friendly silence management via a Kubernetes CRD.
 * Integrate with Kubernetes RBAC for fine-grained authorization.
 * Support deployments with multiple Alertmanager resources, reporting status separately for each resource that selects a Silence.
-* Support multi-prometheus-operator deployments with per-operator silence scoping.
+* Support multi-prometheus-operator deployments with per-operator silence scoping (see [Per-operator scoping](#per-operator-scoping)).
 * Provide namespace isolation via automatic matcher injection.
 * Track silence identity in a reliable fashion.
-* Keep credential handling at the Alertmanager level: credentials belong to the Alertmanager resource, not individual Silence CRs, and `401`/`403` responses from the sidecar must be surfaced as a distinct metric from connectivity failures.
+* Keep connection configuration at the Alertmanager level: the sidecar inherits whatever TLS configuration the Alertmanager resource already declares, rather than taking secret references on individual Silence CRs, and `401`/`403` responses from the sidecar must be surfaced as a distinct metric from connectivity failures.
 
 ## Non-Goals
 
@@ -173,19 +173,29 @@ silence-sidecar  (one per Alertmanager pod, like config-reloader)
   watches /etc/alertmanager/silences/silences.json (Secret mounted as a volume by the operator)
   calls local Alertmanager v2 API to create, update, or delete silences
   uses the Silence CR UID stored in an Alertmanager annotation to track identity
-  orphan pass: deletes any Alertmanager silence whose annotation UID is absent from the mounted file
+  uses the file's revision, also stored as an annotation, to recognize state newer than its own
+  orphan pass: deletes any Alertmanager silence whose annotation UID is absent from the mounted
+               file, unless its annotated revision is newer than the file's
 ```
 
 A dedicated `SilenceReconciler`, separate from the existing Alertmanager controller:
 
 1. Watches Silence and Alertmanager custom resources.
 2. On Silence change: resolves target Alertmanager resources via `silenceSelector` / `silenceNamespaceSelector`.
-3. For each target Alertmanager resource: rebuilds `silences.json` in full from the informer cache — all active, non-expired Silences that select this Alertmanager, with namespace matchers injected (see [Namespace Isolation](#namespace-isolation)) and timing resolved to absolute RFC3339 — and writes it as the Secret. A full rebuild per reconcile avoids the read-modify-write race when two Silence CRs targeting the same Alertmanager are reconciled concurrently.
+3. For each target Alertmanager resource: rebuilds `silences.json` in full from the informer cache — all active, non-expired Silences that select this Alertmanager, with namespace matchers injected (see [Namespace Isolation](#namespace-isolation)) and timing resolved to absolute RFC3339 — and writes it as the Secret, stamped with a fresh `revision`. A full rebuild per reconcile avoids the read-modify-write race when two Silence CRs targeting the same Alertmanager are reconciled concurrently.
 4. On Silence deletion: removes the silence's entry from each Alertmanager's Secret. The sidecar's next reconcile detects the orphan and deletes it from Alertmanager. No finalizer is required.
 
 No finalizer is needed on the Silence resource. When the Silence CR is deleted, the operator removes its entry from each Secret; when the Alertmanager CR changes or is deleted, the operator reconciles or removes the Secret accordingly. Cleanup of the actual Alertmanager API silence is delegated to the sidecar.
 
-When the effective `endsAt` is in the past — computed locally, without an API call — the controller sets `Accepted=False` with `reason: SilenceExpired` on each binding and stops writing to the Secret. The resource persists until explicitly deleted; automatic cleanup is a [non-goal](#non-goals). Updating `spec.endsAt` or `spec.duration` to a future time re-activates it: the next reconcile clears the condition and writes the Secret again.
+When the effective `endsAt` is in the past — computed locally, without an API call — the controller sets `Accepted=False` with `reason: SilenceExpired` on each binding and omits the Silence from the rebuild, so its entry disappears from the Secret. The resource persists until explicitly deleted; automatic cleanup is a [non-goal](#non-goals). Updating `spec.endsAt` or `spec.duration` to a future time re-activates it: the next reconcile clears the condition and writes the Secret again.
+
+**Expiry is a scheduled event, not just a reaction to a change.** A Silence that simply reaches its `endsAt` produces no watch event, so nothing would otherwise wake the controller and the stale entry would sit in `silences.json` indefinitely. On every reconcile the controller therefore requeues the Silence at its effective `endsAt` (the workqueue's `AddAfter`). Expiry then triggers the rebuild that drops the entry and sets the condition. The sidecar applies its own guard against the same situation — see [Reconcile loop](#reconcile-loop).
+
+#### Per-operator scoping
+
+Scoping for multi-operator deployments is **inherited rather than re-implemented**. The operator already honours the `operator.prometheus.io/controller-id` annotation on workload resources: an operator reconciles an `Alertmanager` only when that annotation matches its own `--controller-id`.
+
+A Silence reaches an Alertmanager only through that Alertmanager's `silenceSelector`, so an operator that does not manage an Alertmanager never writes its silence Secret. Two operators sharing a cluster partition silences exactly as they already partition Alertmanagers, with no `controller-id` field on the `Silence` resource and no new API surface.
 
 #### Secret Format
 
@@ -193,10 +203,10 @@ The Secret holds a JSON document under the key `silences.json`:
 
 ```json
 {
+  "revision": "2024-01-15T10:00:03.412083Z",
   "silences": [
     {
       "uid": "<Silence CR UID>",
-      "generation": 3,
       "name": "<Silence CR name>",
       "namespace": "<Silence CR namespace>",
       "matchers": [
@@ -214,11 +224,15 @@ The Secret holds a JSON document under the key `silences.json`:
 
 Namespace matchers are pre-injected into `matchers` by the operator before writing; the sidecar posts the matchers verbatim without applying any injection logic. Timing fields are resolved to absolute RFC3339 timestamps (see [Alertmanager API Translation](#alertmanager-api-translation)) before the Secret is written.
 
+**`revision` is a document-level stamp**, not a per-silence one. The operator sets it on every write to a value that increases monotonically across writes — the operator's own clock at write time, as RFC3339 with sub-second precision. Because a single leader-elected operator is the only writer of a given Secret, there is one clock involved and no coordination is required.
+
+The revision is what lets a sidecar recognize desired state it has not yet seen. Replicas of the same Alertmanager receive a Secret update at different moments, so a sidecar must be able to tell "this silence should not exist" apart from "this silence comes from a newer revision than mine". It is used for that purpose in both the update check and the orphan pass — see [Reconcile loop](#reconcile-loop). A single document-level revision serves both, so individual entries carry no version of their own.
+
 The operator owns the Secret. The sidecar reads it but never writes back to it.
 
 **Capacity.** A Kubernetes Secret is capped at 1 MiB (the etcd value size limit). At typical silence entry sizes of 400–800 bytes of JSON, a single Secret supports roughly 1,000–2,500 silences per Alertmanager instance before approaching the limit. This is unlikely to be reached in practice. Field-length limits on the CRD (see [API](#api)) protect against a single large `comment` or matcher value consuming a disproportionate share of the budget. Should the limit become a constraint, the natural mitigation is sharding across multiple indexed Secrets (`prometheus-operator-silences-<am-name>-0`, etc.) without changing the sidecar's design.
 
-#### Observability
+#### Controller observability
 
 The `SilenceReconciler` registers no metrics of its own beyond those the operator already exports for every controller via `controller="silence"`: `prometheus_operator_reconcile_operations_total`, `prometheus_operator_reconcile_errors_total`, `prometheus_operator_reconcile_duration_seconds`, and the full workqueue family. Alerting on Secret-write failures is then `prometheus_operator_reconcile_errors_total{controller="silence"}`.
 
@@ -239,7 +253,7 @@ The operator's write path reaches only the Kubernetes API (to read and write the
 
 Retryable failures are requeued with the workqueue's exponential backoff. The rest are not: the fix is a change to the Silence or the Alertmanager resource. They are re-attempted whenever the Silence or Alertmanager resource changes (including on controller restart), so a corrected configuration eventually recovers without the controller tracking what it gave up on.
 
-**Sidecar (Alertmanager API) failures** are reported through sidecar metrics rather than Silence status conditions. See [Observability](#observability).
+**Sidecar (Alertmanager API) failures** are reported through sidecar metrics rather than Silence status conditions. See [Sidecar observability](#sidecar-observability).
 
 ### silence-sidecar
 
@@ -247,37 +261,64 @@ The `silence-sidecar` is a dedicated binary, one instance per Alertmanager pod, 
 
 #### Deployment
 
-When the `SilenceCRD` feature gate is enabled, the operator injects the `silence-sidecar` container and its associated volume into the Alertmanager StatefulSet template — the same mechanism used by `config-reloader`. Specifically:
+The operator injects the `silence-sidecar` container and its associated volume into the Alertmanager StatefulSet template — the same mechanism used by `config-reloader` — when **all** of the following hold:
 
-* A `silence-config` volume of type `Secret` is added, backed by the `prometheus-operator-silences-<am-name>` Secret.
+* the `SilenceCRD` feature gate is enabled;
+* `silenceSelector` is non-null on that Alertmanager resource;
+* the resolved Alertmanager version is >= 0.32.0 (see [Feature Gate](#feature-gate)).
+
+Specifically:
+
+* A `silence-config` volume of type `Secret` is added, backed by the `prometheus-operator-silences-<am-name>` Secret, with `optional: true`.
 * The volume is mounted at `/etc/alertmanager/silences` inside the `silence-sidecar` container.
 * The container is added alongside the existing `alertmanager` and `config-reloader` containers.
 
 No changes to existing containers are required.
 
+**Injection is conditional because the Secret is.** The operator writes the silence Secret only for Alertmanagers that actually select a Silence, so injecting the volume unconditionally whenever the gate is on would mount a Secret that does not exist. A `Secret` volume that cannot be resolved blocks the kubelet from starting the pod, which means enabling the gate alone would leave every Alertmanager with `silenceSelector: null` stuck in `ContainerCreating` on its next roll. Gating injection on the same conditions that gate the Secret write keeps the pod spec and the Secret in agreement, and keeps the feature as opt-in in practice as the selector table above says it is.
+
+`optional: true` covers the remaining window regardless. The operator **writes the Secret before updating the StatefulSet**, but the two are separate API calls and a pod can still start between them — on first enablement, or after a failed write. An optional volume simply yields an empty directory, which the sidecar already treats as an empty silence list ([Reconcile loop](#reconcile-loop) step 1), so the pod starts and converges once the Secret appears.
+
+Setting `silenceSelector` for the first time, or clearing it, changes the pod template and therefore triggers one rolling update of the Alertmanager StatefulSet. Toggling the selector is a deliberate, infrequent act; routine Silence changes only rewrite the Secret and never touch the pod template.
+
 #### Configuration
 
-| Flag                   | Default                                    | Description                            |
-|------------------------|--------------------------------------------|----------------------------------------|
-| `--silence-file`       | `/etc/alertmanager/silences/silences.json` | Path to the mounted silences JSON file |
-| `--alertmanager-url`   | `http://localhost:9093`                    | Local Alertmanager API endpoint        |
-| `--web.listen-address` | `:9097`                                    | Address to expose the metrics endpoint |
+| Flag                   | Default                                    | Description                                                            |
+|------------------------|--------------------------------------------|------------------------------------------------------------------------|
+| `--silence-file`       | `/etc/alertmanager/silences/silences.json` | Path to the mounted silences JSON file                                 |
+| `--alertmanager-url`   | `http://localhost:9093`                    | Local Alertmanager API endpoint; always set explicitly by the operator |
+| `--web-config-file`    | —                                          | Alertmanager's web config file, used to derive client TLS settings     |
+| `--web.listen-address` | `:9097`                                    | Address to expose the metrics endpoint                                 |
+
+**The operator always sets `--alertmanager-url`; the default is a development convenience only.** A hardcoded `http://localhost:9093` is wrong in three independent cases, all of which the operator already handles for the `config-reloader` container and can reuse verbatim:
+
+* **Scheme.** When `spec.web.tlsConfig` is set (and Alertmanager >= 0.22.0) the server speaks HTTPS, and the operator already resolves this into an Alertmanager URI scheme.
+* **Host.** The operator's `LocalHost` setting is configurable and is not always the literal `localhost` — on IPv6-only clusters it differs.
+* **Path.** `spec.routePrefix` prefixes every API path, including the silences endpoints.
+
+The operator composes the sidecar's URL from exactly the same three values it already uses to build the config-reloader's reload URL, so the two containers cannot disagree about how to reach their own Alertmanager.
+
+TLS follows the same precedent rather than introducing a parallel set of flags. The `config-reloader` is given a `--web-config-file` pointing at the generated server web config and derives its client settings from it; the `silence-sidecar` takes the same flag and the same file. Trust material, and any client certificate needed when `spec.web.tlsConfig` requires client authentication, therefore come from configuration that already exists on the Alertmanager resource.
 
 #### Reconcile loop
 
 The sidecar reconciles on two triggers: process start, and whenever the mounted `silences.json` file changes (via filesystem watch; polling every 30 seconds as a fallback). Each reconcile cycle:
 
-1. Read and unmarshal `silences.json` from the mounted path. If the file is absent or empty, treat it as an empty list (all operator-managed silences should be deleted).
+1. Read and unmarshal `silences.json` from the mounted path, noting the document's `revision`. If the file is absent or empty, treat it as an empty list (all operator-managed silences should be deleted).
 2. List all Alertmanager silences carrying the `monitoring.coreos.com/silence-uid` annotation.
-3. For each entry in the file: look up the Alertmanager silence by annotation UID.
-   - If **absent**: create a new silence, setting the annotations `monitoring.coreos.com/silence-uid` to the entry's `uid` and `monitoring.coreos.com/silence-generation` to the entry's `generation`.
-   - If **present but different**: check the generation annotation. If the AM silence's `monitoring.coreos.com/silence-generation` annotation is greater than the file entry's `generation`, skip the update (stale Secret content). Otherwise, update the silence and its generation annotation.
+3. For each entry in the file, **skipping any whose `endsAt` has already passed**: look up the Alertmanager silence by annotation UID.
+   - If **absent**: create a new silence, setting the annotations `monitoring.coreos.com/silence-uid` to the entry's `uid` and `monitoring.coreos.com/silence-revision` to the file's `revision`.
+   - If **present but different**: if the live silence's `monitoring.coreos.com/silence-revision` annotation is **newer** than the file's `revision`, skip the update — another replica has already applied a newer desired state than this pod has seen. Otherwise update the silence, taking `startsAt` from the live silence when it is active (see [Alertmanager API Translation](#alertmanager-api-translation)) and setting the revision annotation to the file's `revision`.
    - If **matching**: no write.
-4. **Orphan pass**: delete any Alertmanager silence whose `monitoring.coreos.com/silence-uid` annotation does not appear in the file. This handles Silence CR deletion without requiring a finalizer on the Kubernetes resource.
+4. **Orphan pass**: delete any Alertmanager silence whose `monitoring.coreos.com/silence-uid` annotation does not appear in the file **and** whose `monitoring.coreos.com/silence-revision` annotation is not newer than the file's `revision`. This handles Silence CR deletion without requiring a finalizer on the Kubernetes resource.
+
+**Why step 3 skips past-`endsAt` entries.** Alertmanager rejects a silence whose end time is in the past with `400`. Without this guard, a Silence that expired while nothing else changed would be re-posted on every cycle: the live silence is in `expired` state, so the lookup behaves as if it were missing, and the create is refused. The result is a permanent error loop inflating `silence_sidecar_sync_errors_total{reason="rejected"}`. The operator removes expired entries from the Secret ([Controller](#controller)), but the sidecar does not rely on that — the two clocks can differ, and a Secret write can lag.
+
+**Why the orphan pass needs the revision guard.** Replicas of the same Alertmanager do not receive a Secret update at the same instant. Without the guard, this sequence loses a silence: the operator writes revision *N+1* adding silence `S`; replica A's mount updates first and its sidecar creates `S`; Alertmanager's gossip mesh replicates `S` to replica B; replica B's sidecar, still reading revision *N*, finds an annotated silence absent from its file and expires it. The alerts `S` covers resume firing until B's mount catches up. Comparing revisions makes the distinction the UID alone cannot: `S` carries revision *N+1*, which is newer than B's *N*, so B leaves it alone. A genuinely deleted silence is never newer than the file that omits it, so it is still reaped promptly.
 
 The sidecar never writes back to the Secret. It is a consumer, not a co-owner.
 
-#### Observability
+#### Sidecar observability
 
 The sidecar exposes a Prometheus metrics endpoint. Key metrics:
 
@@ -302,11 +343,13 @@ Silence identity in Alertmanager is tracked via annotations, using the annotatio
 When the sidecar creates or updates a silence it sets two annotations:
 
 ```
-monitoring.coreos.com/silence-uid: <Silence CR UID>
-monitoring.coreos.com/silence-generation: <Silence CR generation>
+monitoring.coreos.com/silence-uid:      <Silence CR UID>
+monitoring.coreos.com/silence-revision: <revision of the silences.json the write came from>
 ```
 
-The UID annotation is the key used by the reconcile loop (described in [silence-sidecar § Reconcile loop](#reconcile-loop)) to identify which Alertmanager silences were created by the operator. The generation annotation enables stale-write detection: when multiple sidecar pods receive Secret updates at slightly different times, the generation prevents an older Secret from overwriting a silence already updated from a newer one.
+The UID annotation is the key used by the reconcile loop (described in [silence-sidecar § Reconcile loop](#reconcile-loop)) to identify which Alertmanager silences were created by the operator. It answers "is this mine?".
+
+The revision annotation answers a second question — "how current is it?" — and records which version of the desired state produced the silence. Sidecars in different replicas see a given Secret write at different moments, so a silence may legitimately be newer than the file a particular sidecar is holding. Comparing the two revisions lets a sidecar recognize that case and stand down, in both directions: it will not overwrite a silence written from a newer revision, and it will not expire one as an orphan. A single document-level revision covers both checks, which is why entries in the Secret carry no version of their own.
 
 **The sidecar only touches silences it created.** Silences without the `monitoring.coreos.com/silence-uid` annotation — created through the UI, `amtool`, or any other client — are never examined, modified or deleted. Declarative management and ad-hoc silences coexist on the same Alertmanager without interference.
 
@@ -314,7 +357,9 @@ Users who tamper with the annotation are on their own: removing it causes the si
 
 **UUID replacement on matcher edits.** Alertmanager keeps the silence UUID only where the change cannot alter the historic view of silencing; otherwise it expires the existing silence and stores the replacement under a fresh UUID. The annotation-based approach handles this naturally: each POST includes the annotation in the request body, so the replacement silence carries the same annotation UID. The original expired silence also retains its annotation. The sidecar's list pass finds the active silence (by annotation) and reconciles against it; the expired one is left as history.
 
-Alertmanager silence expiry is two-phased: once `endsAt` passes the silence enters `expired` state but remains accessible via the API; once `endsAt + spec.retention` passes (default 120h) it is purged. An expired silence reached by the list pass is treated the same as a missing one — the sidecar creates a new silence — provided the Silence CR itself has not also expired (which the operator checks before writing to the Secret).
+Matcher edits are the only change that triggers replacement. Edits to `comment`, `createdBy` or `endsAt` are applied in place and the silence keeps its UUID, because the sidecar preserves the live `startsAt` on update — see [Alertmanager API Translation](#alertmanager-api-translation).
+
+Alertmanager silence expiry is two-phased: once `endsAt` passes the silence enters `expired` state but remains accessible via the API; once `endsAt + spec.retention` passes (default 120h) it is purged. An expired silence reached by the list pass is treated the same as a missing one — the sidecar creates a new silence — **but only while the corresponding entry's own `endsAt` is still in the future**. Once the entry itself has expired the sidecar skips it entirely ([Reconcile loop](#reconcile-loop) step 3) rather than attempting a create that Alertmanager would reject. The operator independently drops expired entries from the Secret ([Controller](#controller)); the sidecar's check stands on its own so that neither clock skew nor a lagging Secret write can start an error loop.
 
 ### Alertmanager API Translation
 
@@ -334,6 +379,17 @@ This matches the convention already used by `AlertmanagerConfig` matchers.
 **Timing:** the API requires `startsAt` and `endsAt` as absolute RFC3339 timestamps; there is no `duration` at the API level. The operator computes `endsAt = startsAt + duration` before writing to the Secret, defaulting `startsAt` to the resource's creation timestamp. Because exactly one of `endsAt` or `duration` is always present, a concrete `endsAt` can always be computed and no synthetic far-future expiry is ever written.
 
 **`startsAt` normalization.** When a silence is posted with a `startsAt` in the past — which is the common case for a Silence CR that was created before its start time elapsed — Alertmanager normalizes `startsAt` to the current time. The value stored in Alertmanager will therefore differ from the `startsAt` written to the Secret. The sidecar's update-detection logic must not compare `startsAt`, or it will trigger a spurious update on every reconcile cycle. Only `endsAt`, matchers, `comment`, and `createdBy` are used to decide whether an update is needed.
+
+**`startsAt` on update: send back what Alertmanager holds.** Detecting the change correctly is not sufficient; the update must also be *expressed* in a way Alertmanager can apply in place. Alertmanager will only modify a silence without replacing it when the change cannot alter the historic view of silencing, and for an **active** silence that requires the submitted `startsAt` to equal the stored one. Because the stored value was normalized at creation, resending the Secret's `startsAt` fails that test on every update: Alertmanager expires the silence and creates a replacement under a fresh UUID. Each `comment` or `endsAt` edit would then leave an expired copy behind for the whole retention window (120h by default), for no benefit.
+
+The sidecar therefore chooses `startsAt` according to the live silence's state:
+
+| Live silence state | `startsAt` sent on update | Rationale                                                                          |
+|--------------------|---------------------------|------------------------------------------------------------------------------------|
+| Active             | the live silence's value  | Keeps the update in place and preserves the UUID                                   |
+| Pending            | the entry's value         | Not yet started, so Alertmanager accepts a new start time as long as it is not past |
+
+A consequence worth stating plainly: **changing `spec.startsAt` on a Silence that has already started has no effect.** Alertmanager cannot move the start time of a silence that is already in force, and the only way to impose one would be to destroy and recreate the silence. The field remains meaningful for scheduling a silence ahead of its window.
 
 ### Namespace Isolation
 
@@ -366,15 +422,23 @@ so Silence inherits the operator-wide semantics rather than reimplementing them.
 
 ### Authentication
 
-The operator's access to Alertmanager is mediated by the Secret, not by a direct API connection. The sidecar runs as a container in the Alertmanager pod and calls `localhost:9093` — in the unauthenticated default no additional credentials are needed.
+The operator's access to Alertmanager is mediated by the Secret, not by a direct API connection. The sidecar runs as a container in the Alertmanager pod and calls the local Alertmanager over the pod's loopback interface.
 
-**Credentials belong to the Alertmanager resource, not individual Silences.** One Alertmanager serves many Silences, so per-Silence credentials would be redundant and would push secret references into a resource application teams create for themselves. When Alertmanager has HTTP authentication configured via `spec.web.httpConfig`, the operator injects the necessary credentials into the sidecar container when it adds it to the StatefulSet — the same information already used elsewhere in the operator's StatefulSet management. This keeps credential surface area proportional to Alertmanager instances, not to the number of Silence resources.
+**There are no credentials to configure, because the operator does not expose authentication on Alertmanager's web server.** `spec.web` carries only `tlsConfig` and `httpConfig`, and `httpConfig` in turn carries only `http2` and `headers`; the generated web config file is built from those fields alone. An earlier revision of this proposal claimed the operator would inject credentials configured through `spec.web.httpConfig` — no such fields exist, so there is nothing to inject.
 
-**Auth failures must be distinguishable from connectivity failures.** The sidecar must classify Alertmanager API responses: a `401` or `403` is a credential problem and must be exposed as a distinct counter or metric label (e.g. `reason="unauthorized"`) so operators can tell it apart from a connectivity failure (`reason="unreachable"`). A refused request is not an outage.
+What the sidecar does have to handle is **transport**: when `spec.web.tlsConfig` is set, Alertmanager serves HTTPS, and where that configuration demands client certificates the sidecar must present one. Both are satisfied by the `--web-config-file` flag described under [Configuration](#configuration), which hands the sidecar the same server web config the `config-reloader` already receives. This keeps connection configuration proportional to Alertmanager instances rather than to the number of Silence resources, and keeps secret references out of a resource that application teams create for themselves.
+
+Should the operator later grow real authentication fields for the Alertmanager web server, the sidecar inherits them by the same route, and nothing in the Silence API changes.
+
+**Auth failures must still be distinguishable from connectivity failures.** Even though the operator configures no authentication itself, a `401` or `403` remains a distinct and diagnosable outcome — deployments commonly front Alertmanager with an authenticating proxy, and a TLS configuration requiring client certificates can reject the sidecar outright. The sidecar must classify Alertmanager API responses and expose `401`/`403` under a distinct counter or metric label (e.g. `reason="unauthorized"`) so operators can tell it apart from a connectivity failure (`reason="unreachable"`). A refused request is not an outage.
 
 **The sidecar reads a mounted file, not the Kubernetes API.** The operator mounts the silence Secret as a volume into the Alertmanager pod (alongside the generated config Secret, following the same pattern in `makeStatefulSetSpec`). The sidecar watches the file at `/etc/alertmanager/silences/silences.json`. The kubelet handles reading the Secret and updating the mounted file when the operator writes a new version — the Alertmanager service account requires no additional RBAC for this.
 
-**Immediate propagation via pod nudge.** After writing the Secret, the operator updates an annotation on the Alertmanager StatefulSet pods (e.g., `operator.prometheus.io/silences-updated: <timestamp>`). This triggers the kubelet to reconcile the pod spec and remount volumes immediately, avoiding the default sync period delay (typically around one minute). The sidecar's filesystem watch detects the file change and reconciles within seconds of the Secret write.
+**Propagation is bounded by the kubelet, and that is accepted.** After the operator writes the Secret, the mounted file is refreshed on the kubelet's own schedule — in the usual configuration within about a minute. The sidecar's filesystem watch then reconciles within seconds. Note that the sidecar's 30-second poll does not shorten this: the latency is the kubelet updating the file, not the sidecar noticing that it changed.
+
+An earlier revision of this proposal closed that gap by having the operator patch an annotation onto each Alertmanager pod after every Secret write, prompting an immediate remount. That mechanism is not adopted. It would require granting the operator `patch` on `pods` cluster-wide — the operator holds only `list` today — which is a broad escalation to buy seconds. It also depends on the kubelet re-reconciling volumes in response to an unrelated pod update, which is observed behavior rather than a documented guarantee. Against that, [Non-Goals](#non-goals) already states that real-time sync is not promised and eventual consistency is sufficient, so the RBAC table in [Feature Gate](#feature-gate) needs no `pods` entry at all.
+
+If propagation latency ever proves to be a real constraint, the remedy is the API-watching sidecar recorded under [Alternatives](#per-namespace-or-sharded-secrets), which removes the kubelet from the path entirely.
 
 The operator's own RBAC to write the silence Secret in each Alertmanager's namespace is shown in [Feature Gate](#feature-gate).
 
@@ -392,7 +456,9 @@ The gate is necessary but not sufficient. Even when enabled, the controller perf
 
 Enabling the `SilenceCRD` gate requires **Alertmanager >= 0.32.0**, which introduced annotation support for silences ([prometheus/alertmanager#4965](https://github.com/prometheus/alertmanager/pull/4965)). This requirement is recorded in the compatibility matrix (`Documentation/getting-started/compatibility.md`).
 
-The version check is not part of the startup pre-flight. The operator manages the Alertmanager StatefulSet and always knows the version — either from `spec.image` on the Alertmanager CR, or from the operator's built-in default (a compile-time constant). The check is performed per-Alertmanager during the reconcile loop: if the resolved image tag indicates a version below `0.32.0`, the controller sets `Accepted=False` with `reason: AlertmanagerVersionTooOld` on the binding and skips the Secret write for that instance.
+The version check is not part of the startup pre-flight. The operator manages the Alertmanager StatefulSet and always knows the version, so the check is performed per-Alertmanager during the reconcile loop: if the resolved version is below `0.32.0`, the controller sets `Accepted=False` with `reason: AlertmanagerVersionTooOld` on the binding and skips the Secret write for that instance.
+
+**The version comes from `spec.version`, not from the image tag.** `spec.image` takes precedence over `baseImage`/`tag`/`sha` when set, but the API documents that `spec.version` must still be specified so the operator knows which version it is configuring — and an image pinned by digest has no tag to parse at all. The controller resolves the version exactly as `makeStatefulSetSpec` already does, falling back to the operator's compile-time default when the field is empty. Reusing that resolution means the sidecar injection decision ([Deployment](#deployment)) and the binding condition are driven by one value rather than two that could disagree. A `spec.version` that cannot be parsed already fails the Alertmanager StatefulSet reconcile, so the Silence controller never encounters one.
 
 | Resource          | Verbs                                                         |
 |-------------------|---------------------------------------------------------------|
@@ -401,6 +467,8 @@ The version check is not part of the startup pre-flight. The operator manages th
 | `secrets`         | `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` |
 
 `update` on `silences` is needed to write `.status`. `secrets` access is needed to read and write the silence Secret in each Alertmanager's namespace. No finalizer is required and the `silences/finalizers` verb is not needed.
+
+The feature adds **no** verbs on `pods`. The operator's existing `list` access is untouched, because propagation relies on the kubelet refreshing the mounted Secret rather than on the operator patching pods — see [Authentication](#authentication).
 
 ### Testing and Verification
 
@@ -411,6 +479,11 @@ The version check is not part of the startup pre-flight. The operator manages th
 * E2e tests for drift correction: edit a managed silence's `comment` through the Alertmanager API → verify the sidecar's next reconcile restores it; delete the silence through the UI → verify the sidecar recreates it.
 * E2e test for orphan cleanup: delete a Silence CR → verify the sidecar removes the corresponding Alertmanager silence within one reconcile cycle.
 * E2e test for coexistence: create a silence directly through the Alertmanager API without the annotation → verify the sidecar leaves it untouched across reconciles.
+* E2e test for self-expiry: create a Silence with a short `duration` and change nothing → verify that when `endsAt` passes the entry leaves `silences.json`, the binding reports `SilenceExpired`, and the sidecar logs no further writes for it. This is the case that only the `endsAt` requeue catches, since no watch event is produced.
+* E2e test for in-place update: edit a Silence's `comment` → verify the Alertmanager silence keeps its original ID and no expired duplicate is created. Repeat for `endsAt`. Then edit a matcher → verify a replacement silence *is* created and carries the same annotation UID.
+* Unit tests for the revision guard, covering both directions: a sidecar holding an older revision must not update a silence stamped with a newer one, and must not expire it as an orphan. The lagging-replica race (peer creates a silence and gossip replicates it before this pod's file updates) is the motivating case and should be asserted explicitly.
+* Unit tests for sidecar injection: the container and volume appear only when the gate is on, `silenceSelector` is non-null, and the resolved version is >= 0.32.0 — including a digest-pinned `spec.image` with `spec.version` set, which must resolve from `spec.version`.
+* Unit tests for the generated `--alertmanager-url`: default, `spec.web.tlsConfig` set (https), and `spec.routePrefix` set (path prefix).
 * Sidecar convergence metrics and alerting rules verified in the e2e environment.
 
 ## Alternatives
@@ -441,7 +514,7 @@ An alternative is to **assign each silence to a specific pod** — for example, 
 
 2. **Pod churn.** When replicas scale up or down, or a pod is evicted and replaced, the hash-to-pod mapping changes. Silences would need to be reassigned, which either requires coordination (complex) or results in temporarily duplicated work during the transition.
 
-3. **Generation tracking is sufficient.** The `generation` field added to each Secret entry prevents stale writes in edge cases: if a pod is restarting during a Secret update, or if a sidecar's filesystem watch has brief lag, generation tracking ensures the stale content doesn't overwrite a silence already updated by another pod's sidecar. With the pod nudge mechanism, all pods receive the Secret update nearly simultaneously, so routine propagation skew is not a concern.
+3. **Revision tracking is sufficient.** Replicas do receive a Secret update at measurably different times — propagation is bounded by the kubelet's refresh of the mounted file, on the order of a minute, and nothing in the design tries to shorten that ([Authentication](#authentication)). Skew is therefore expected rather than exceptional, and the design must be correct in its presence rather than merely unlikely to encounter it. The `revision` stamp on `silences.json` provides that: a sidecar holding an older revision will neither overwrite a silence written from a newer one nor expire it as an orphan, so a lagging replica is inert rather than destructive. Distribution would address the same skew by making only one pod responsible, at the cost of ownership, failure detection and handoff; the revision comparison achieves it with one field.
 
 4. **Simplicity.** The brute-force approach has no special cases. Every sidecar does the same thing, and the outcome is correct whether zero, one, or all of them succeed. Distribution introduces conditional logic (am I the owner of this silence?), failure detection (is the owner pod healthy?), and handoff (reassign on scale or failure).
 
@@ -515,11 +588,11 @@ The feature gate lands first so that every subsequent step can merge incremental
 
   <gh issue="">
 
-* [ ] Add per-Alertmanager version check to the reconcile loop: resolve version from `spec.image` or operator default; set `AlertmanagerVersionTooOld` binding condition and skip Secret write if below 0.32.0; update `Documentation/getting-started/compatibility.md` with the minimum AM version requirement (with unit tests)
+* [ ] Add per-Alertmanager version check to the reconcile loop: resolve version from `spec.version` or operator default, reusing the resolution `makeStatefulSetSpec` already performs; set `AlertmanagerVersionTooOld` binding condition and skip Secret write if below 0.32.0; update `Documentation/getting-started/compatibility.md` with the minimum AM version requirement (with unit tests)
 
   <gh issue="">
 
-* [ ] Implement `SilenceReconciler`: reconcile Silence CRs into per-Alertmanager Secrets, update Alertmanager pod annotations to trigger immediate kubelet remount, and handle selector resolution via the namespace informer (with unit tests)
+* [ ] Implement `SilenceReconciler`: reconcile Silence CRs into per-Alertmanager Secrets, stamp each write with a `revision`, requeue each Silence at its effective `endsAt`, and handle selector resolution via the namespace informer (with unit tests)
 
   <gh issue="">
 
@@ -531,11 +604,11 @@ The feature gate lands first so that every subsequent step can merge incremental
 
   <gh issue="">
 
-* [ ] Implement the `silence-sidecar` binary: Secret watcher, Alertmanager v2 API client, annotation-based identity tracking, orphan cleanup, and convergence metrics (with unit and integration tests)
+* [ ] Implement the `silence-sidecar` binary: Secret watcher, Alertmanager v2 API client with TLS derived from `--web-config-file`, annotation-based identity and revision tracking, the past-`endsAt` skip, the live-`startsAt` update rule, revision-guarded orphan cleanup, and convergence metrics (with unit and integration tests)
 
   <gh issue="">
 
-* [ ] Wire the `silence-sidecar` into the Alertmanager StatefulSet template
+* [ ] Wire the `silence-sidecar` into the Alertmanager StatefulSet template: inject the container and the `optional: true` Secret volume only when the gate is on, `silenceSelector` is non-null and the resolved version is >= 0.32.0, and pass `--alertmanager-url` and `--web-config-file` derived from the same values used for the `config-reloader` container
 
   <gh issue="">
 
