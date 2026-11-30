@@ -55,7 +55,6 @@ type PrometheusSpecApplyConfiguration struct {
 	// shardRetentionPolicy defines the retention policy for the Prometheus shards.
 	//
 	// (Beta) Using this mode requires the `PrometheusShardRetentionPolicy` feature gate (enabled by default).
-	//
 	ShardRetentionPolicy *ShardRetentionPolicyApplyConfiguration `json:"shardRetentionPolicy,omitempty"`
 	// disableCompaction when true, the Prometheus compaction is disabled.
 	//
@@ -130,7 +129,6 @@ type PrometheusSpecApplyConfiguration struct {
 	// remoteRead defines the list of remote read configurations.
 	RemoteRead []RemoteReadSpecApplyConfiguration `json:"remoteRead,omitempty"`
 	// thanos defines the configuration of the optional Thanos sidecar.
-	//
 	Thanos *ThanosSpecApplyConfiguration `json:"thanos,omitempty"`
 	// queryLogFile specifies where the file to which PromQL queries are logged.
 	//
