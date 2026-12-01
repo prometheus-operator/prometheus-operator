@@ -38,38 +38,36 @@ Users currently define PDB manifests outside the operator (for example in `kube-
 * Add an opt-in `spec.podDisruptionBudget` field to `Prometheus`, `PrometheusAgent` (StatefulSet mode), `Alertmanager`, and `ThanosRuler`.
 * Manage one `policy/v1` `PodDisruptionBudget` per StatefulSet, scoped to that StatefulSet's exact pod selector.
 * Keep operator upgrades non-breaking on clusters without `policy/poddisruptionbudgets` RBAC permissions or with existing external PDBs.
-* Keep PDB errors isolated so a PDB conflict or disabled feature gate never blocks StatefulSet, configuration, or rule reconciliation.
-* Reconcile PDB lifecycle across shard scaling, `ShardRetentionPolicy`, StatefulSet recreation, `spec.paused`, `controller-id` handoff, `PrometheusAgent` mode switches, and CR deletion.
-* Document a safe migration sequence from externally managed PDBs.
+* Reconcile PDB lifecycle across shard scaling, `ShardRetentionPolicy`, StatefulSet recreation, `spec.paused`, and CR deletion.
+* Document manual migration steps for end users moving from externally managed PDBs.
 
 ## Non-Goals
 
 * Auto-creating PDBs when `spec.podDisruptionBudget` is unset.
 * Managing pod placement (`podAntiAffinity`, `topologySpreadConstraints`, or a `spreadStrategy` abstraction). `CommonPrometheusFields.topologySpreadConstraints` already supports `additionalLabelSelectors` (`OnShard` / `OnResource`).
-* Supporting PDBs for `PrometheusAgent` in `DaemonSet` mode.
+* Supporting PDBs for `PrometheusAgent` in `DaemonSet` mode, or cleaning up legacy StatefulSet resources during a mode change.
 * Adding user-defined PDB `metadata` (`labels`/`annotations`) in the initial release.
-* Exposing `unhealthyPodEvictionPolicy` in the initial release. `policy/v1` PDBs require Kubernetes 1.21+, whereas `unhealthyPodEvictionPolicy` reached GA in Kubernetes 1.31; deferring it avoids accepting a CRD field that older clusters cannot enforce.
-* Changing the operator's overall minimum Kubernetes version; only this feature requires Kubernetes 1.21+ (`policy/v1`).
+* Changing the operator's overall minimum Kubernetes version; only this feature requires Kubernetes 1.31 or newer (where `policy/v1` `unhealthyPodEvictionPolicy` is GA).
 
 ## How
 
-### Feature gate and RBAC rollout
+### Feature gate, Kubernetes version, and RBAC rollout
 
-The operator's `ClusterRole` (`jsonnet/prometheus-operator/prometheus-operator.libsonnet` and generated manifests) does not currently grant permissions on `policy/poddisruptionbudgets`. To avoid breaking upgrades on clusters with older RBAC:
+The operator's `ClusterRole` (`jsonnet/prometheus-operator/prometheus-operator.libsonnet` and generated manifests) does not currently grant permissions on `policy/poddisruptionbudgets`. To keep upgrades non-breaking on clusters with older RBAC or older Kubernetes versions:
 
 * Introduce an alpha feature gate `PodDisruptionBudget` in `pkg/operator/feature_gates.go`, **disabled by default** (`--feature-gates=PodDisruptionBudget=true`).
 * Add `apiGroups: ["policy"]`, `resources: ["poddisruptionbudgets"]`, `verbs: ["get", "list", "watch", "create", "update", "delete"]` to the operator's `ClusterRole` manifests.
 
 Startup preflight when `PodDisruptionBudget=true`:
 
-1. First determine which workload controllers are enabled (CRDs present and accessible), then derive each enabled controller's PDB watch scope (`PrometheusAllowList` for `Prometheus`/`PrometheusAgent`, `AlertmanagerAllowList` for `Alertmanager`, `ThanosRulerAllowList` for `ThanosRuler`). Controllers whose CRDs are absent do not trigger RBAC checks.
-2. When a controller watches all namespaces (including when `--deny-namespaces` is set with an empty allowlist), `SelfSubjectAccessReviews` must verify cluster-wide `list`/`watch` (as well as `get`, `create`, `update`, `delete`), not just individual namespaces. When an explicit allowlist is set, verify permissions in each allowed namespace.
-3. Run discovery for `policy/v1` `poddisruptionbudgets` and `SelfSubjectAccessReviews` before starting informers and waiting for cache sync. Distinguish and log API unavailable (`policy/v1` unsupported), RBAC `Forbidden`, and discovery errors, and fail startup fast when the gate is explicitly enabled without prerequisites (matching `PrometheusAgentDaemonSet` in `cmd/operator/main.go`).
+1. Verify that the cluster runs Kubernetes 1.31 or newer (`cfg.KubernetesVersion.GTE(semver.MustParse("1.31.0"))`), matching existing capability checks in `cmd/operator/main.go`.
+2. Determine which workload controllers are enabled (CRDs present and accessible), then derive each enabled controller's PDB watch scope (`PrometheusAllowList` for `Prometheus`/`PrometheusAgent`, `AlertmanagerAllowList` for `Alertmanager`, `ThanosRulerAllowList` for `ThanosRuler`). Controllers whose CRDs are absent do not trigger RBAC checks.
+3. Run discovery for `policy/v1` `poddisruptionbudgets` and `SelfSubjectAccessReviews` before starting informers and waiting for cache sync. When a controller watches all namespaces (including with `--deny-namespaces` and an empty allowlist), verify cluster-wide permissions; when an explicit allowlist is set, verify permissions in each allowed namespace. Distinguish API unavailable, RBAC `Forbidden`, and discovery errors, and fail startup fast when the gate is enabled without prerequisites.
 
 Behavior when `PodDisruptionBudget=false` (default):
 
-* No PDB informer is started and no PDB API calls are made.
-* If a CR sets `spec.podDisruptionBudget`, workload reconciliation (StatefulSets, configuration Secrets, rule ConfigMaps) continues normally. The controller logs a warning and emits a `Warning` Event with reason `FeatureGateDisabled` stating that the operator is not reconciling `spec.podDisruptionBudget` while the `PodDisruptionBudget` feature gate is disabled (without claiming pods are unprotected, since an existing PDB may still be active if the gate was recently turned off).
+* No Kubernetes version check, PDB informer, or PDB API call is performed, so clusters on older Kubernetes versions or older RBAC upgrade normally.
+* If a CR sets `spec.podDisruptionBudget`, workload reconciliation continues normally. The controller logs a warning, emits a `Warning` Event, and records `operator.IgnoredFieldsReason` in the CR's `Reconciled` status condition (via `SetReasonAndMessage`) when no higher-priority reason such as `NoSelectedResourcesReason` or `UnbalancedTopologyShardingReason` is already set. The message states that `spec.podDisruptionBudget` is not reconciled while the feature gate is disabled, without claiming pods are unprotected since an existing PDB may still be active. The ignored-field message clears automatically once the gate is enabled or the field is removed (retaining `IgnoredFieldsReason` only if another ignored field is present).
 
 Disabling the feature gate safely:
 
@@ -77,10 +75,26 @@ Disabling the feature gate safely:
 
 ### API changes
 
-Add `PodDisruptionBudgetSpec` in `pkg/apis/monitoring/v1/types.go` (named with the `Spec` suffix to distinguish it from the Kubernetes `policy/v1` `PodDisruptionBudget` type) and expose an optional `PodDisruptionBudget *PodDisruptionBudgetSpec` field (`json:"podDisruptionBudget,omitempty"`) on `CommonPrometheusFields` (`Prometheus` and `PrometheusAgent`), `AlertmanagerSpec`, and `ThanosRulerSpec`.
+Add `PodDisruptionBudgetSpec` and `UnhealthyPodEvictionPolicyType` in `pkg/apis/monitoring/v1/types.go` (using the `Spec` suffix to distinguish from the Kubernetes `policy/v1` `PodDisruptionBudget` type) and expose an optional `PodDisruptionBudget *PodDisruptionBudgetSpec` field (`json:"podDisruptionBudget,omitempty"`) on `CommonPrometheusFields` (`Prometheus` and `PrometheusAgent`), `AlertmanagerSpec`, and `ThanosRulerSpec`.
 
 ```go
-// PodDisruptionBudgetSpec defines the PodDisruptionBudget managed by the operator.
+// UnhealthyPodEvictionPolicyType defines the criteria for when unhealthy pods
+// should be considered for eviction.
+// +kubebuilder:validation:Enum=IfHealthyBudget;AlwaysAllow
+type UnhealthyPodEvictionPolicyType string
+
+const (
+	// IfHealthyBudgetPolicy allows evicting running but unhealthy pods only when
+	// the guarded application has at least its desired number of healthy pods.
+	IfHealthyBudgetPolicy UnhealthyPodEvictionPolicyType = "IfHealthyBudget"
+
+	// AlwaysAllowPolicy allows evicting unhealthy pods regardless of the disruption budget.
+	AlwaysAllowPolicy UnhealthyPodEvictionPolicyType = "AlwaysAllow"
+)
+
+// PodDisruptionBudgetSpec defines the PodDisruptionBudget configuration managed by the operator.
+// The operator creates one PodDisruptionBudget per StatefulSet using that StatefulSet's pod selector.
+// For sharded Prometheus and PrometheusAgent resources, each shard has its own PodDisruptionBudget.
 // +kubebuilder:validation:XValidation:rule="has(self.minAvailable) != has(self.maxUnavailable)",message="exactly one of minAvailable or maxUnavailable must be specified"
 type PodDisruptionBudgetSpec struct {
 	// minAvailable defines the minimum number or percentage of pods that must remain available after eviction.
@@ -98,8 +112,19 @@ type PodDisruptionBudgetSpec struct {
 	// +kubebuilder:validation:XValidation:rule="type(self) == int ? self >= 0 && self <= 2147483647 : self.matches('^(100|[1-9]?[0-9])%$')",message="maxUnavailable must be a non-negative 32-bit integer or a canonical percentage between 0% and 100%"
 	// +optional
 	MaxUnavailable *intstr.IntOrString `json:"maxUnavailable,omitempty"`
+
+	// unhealthyPodEvictionPolicy defines the criteria for when unhealthy pods should be considered for eviction.
+	// When unset, Kubernetes defaults to `IfHealthyBudget`.
+	//
+	// +optional
+	UnhealthyPodEvictionPolicy *UnhealthyPodEvictionPolicyType `json:"unhealthyPodEvictionPolicy,omitempty"`
 }
 ```
+
+Field doc comments on each CRD state the scope for that resource directly:
+
+* `CommonPrometheusFields.PodDisruptionBudget`: creates one `PodDisruptionBudget` per shard StatefulSet targeting the pods matched by that shard's selector (StatefulSet mode only; requires Kubernetes 1.31+ and the `PodDisruptionBudget` feature gate).
+* `AlertmanagerSpec.PodDisruptionBudget` and `ThanosRulerSpec.PodDisruptionBudget`: creates one `PodDisruptionBudget` targeting the pods matched by the resource's StatefulSet selector (requires Kubernetes 1.31+ and the `PodDisruptionBudget` feature gate).
 
 On `PrometheusAgentSpec` (`pkg/apis/monitoring/v1alpha1/prometheusagent_types.go`), reject PDB configuration in `DaemonSet` mode:
 
@@ -109,10 +134,11 @@ On `PrometheusAgentSpec` (`pkg/apis/monitoring/v1alpha1/prometheusagent_types.go
 
 Validation and budget semantics:
 
-* **Presence and empty struct:** Omitting `spec.podDisruptionBudget` (`nil`) means the operator does not manage PDBs for that CR. An empty object (`podDisruptionBudget: {}`) is rejected by CRD validation so there is no implicit default.
-* **Canonical percentage format:** String values must use canonical percentage syntax (`0%` through `100%`, matching `^(100|[1-9]?[0-9])%$`). Non-canonical forms such as `00%`, `01%`, `101%`, `"1"`, or whitespace are intentionally rejected.
+* **Presence and empty struct:** Omitting `spec.podDisruptionBudget` (`nil`) means the operator does not manage PDBs for that CR. An empty object (`podDisruptionBudget: {}`) is rejected by CRD validation so there is no implicit default. The XOR CEL rule applies strictly to `minAvailable` and `maxUnavailable`, independent of `unhealthyPodEvictionPolicy`.
+* **Canonical percentage format:** String values must use canonical percentage syntax (`0%` through `100%`, matching `^(100|[1-9]?[0-9])%$`). Non-canonical forms such as `00%`, `01%`, `101%`, `"1"`, or whitespace are rejected.
 * **Integer bounds:** Integer values are bounded to `[0, 2147483647]` to match `int32` (`intstr.IntOrString.IntVal`).
 * **Zero and single-replica semantics:** `has(...)` distinguishes `0` from unset. `minAvailable: 0` requires zero healthy replicas to remain; `maxUnavailable: 0` forbids evicting any healthy replica via the Eviction API. Setting both fields (even if both are `0`) is rejected. The operator does not skip or delete an explicitly configured PDB when `spec.replicas` is `1` (or `0`): if a user sets `minAvailable: 1` on a single-replica workload, the operator honors it so voluntary eviction of that healthy pod is blocked, while `maxUnavailable: 1` or `maxUnavailable: "1%"` (which Kubernetes rounds up to `1` on a 1-replica workload) allows eviction.
+* **`unhealthyPodEvictionPolicy`:** Validated by the CRD enum (`IfHealthyBudget` or `AlwaysAllow`). When `nil`, the field is omitted on the generated PDB so Kubernetes applies its own default (`IfHealthyBudget`).
 
 Example on a sharded `Prometheus`:
 
@@ -127,6 +153,7 @@ spec:
   shards: 3
   podDisruptionBudget:
     maxUnavailable: 1
+    unhealthyPodEvictionPolicy: AlwaysAllow
 ```
 
 ### Naming, selector, metadata, and ownership
@@ -136,7 +163,7 @@ For each StatefulSet managed by a CR, the operator manages one `policy/v1` `PodD
 * **Name:** Reuses the StatefulSet name (`statefulSet.Name`), such as `prometheus-k8s`, `prometheus-k8s-shard-1`, `prometheus-agent-main`, `alertmanager-main`, or `thanos-ruler-main`.
 * **Selector:** Deep copy of the StatefulSet's `spec.selector`, asserted non-empty before writing (an empty `{}` selector in `policy/v1` matches every pod in the namespace). Reusing the StatefulSet's selector guarantees exact pod targeting across all four CRDs, including `operator.prometheus.io/shard` and custom `--labels`.
 * **Ownership:** Controller `OwnerReference` points to the CR (`operator.WithManagingOwner(cr)`), **not** the StatefulSet. When `k8s.ForceUpdateStatefulSet` deletes and recreates a StatefulSet after an HTTP 422 immutable-field update, CR ownership keeps the PDB object alive instead of triggering Kubernetes garbage collection. Deleting the CR garbage-collects all of its PDBs automatically.
-* **Metadata ownership:** To avoid ambiguity when labels are removed from the CR versus added manually on the PDB, the operator does **not** mirror arbitrary CR labels or annotations onto the PDB. Instead, the operator owns and restores only a fixed set of keys:
+* **Metadata ownership:** To avoid ambiguity between labels removed from the CR and labels added manually on the PDB, the operator does **not** mirror arbitrary CR labels or annotations onto the PDB. Instead, the operator owns and restores only a fixed set of keys:
   * Management labels (`managed-by: prometheus-operator`, `app.kubernetes.io/managed-by: prometheus-operator`)
   * Workload selector/identity labels (including `operator.prometheus.io/name`, `operator.prometheus.io/shard`, and `operator.prometheus.io/mode` for `Prometheus`/`PrometheusAgent`, taking precedence over `--labels` on key collision)
   * Operator-configured `--labels` and `--annotations`
@@ -144,89 +171,74 @@ For each StatefulSet managed by a CR, the operator manages one `policy/v1` `PodD
 
 ### Reconciliation, state transitions, and safety guards
 
+Reconciliation follows the operator's fail-fast model: StatefulSet reconciliation runs first (with `IsStatefulSetUpToDate` ending only the StatefulSet step, not returning early out of `sync()`), followed by PDB reconciliation. If any step fails, `sync()` returns the error immediately and reports `Reconciled: False`.
+
+Evaluation precedence: `spec.paused: true`, disabled feature gate, and `PrometheusAgent` in `DaemonSet` mode skip the PDB step entirely (no PDB reads, writes, or deletes) before checking whether `spec.podDisruptionBudget` is set. The active, `DeletionInProgress`, retained-shard, and foreign-collision rows below apply when the gate is enabled and `spec.podDisruptionBudget` is set.
+
 #### State matrix
 
-| State                                       | Workload action                      | PDB action                                                                                                                | User signal                                                |
-|:--------------------------------------------|:-------------------------------------|:--------------------------------------------------------------------------------------------------------------------------|:-----------------------------------------------------------|
-| `spec.paused: true`                         | Skip StatefulSet sync                | Skip all PDB reads/writes/deletes                                                                                         | `status.paused: true`                                      |
-| Gate disabled, field unset                  | Normal sync                          | No PDB API calls                                                                                                          | Normal `Reconciled: True`                                  |
-| Gate disabled, field set                    | Normal sync (not blocked)            | No PDB API calls                                                                                                          | Warning log + `FeatureGateDisabled` Warning Event          |
-| Gate enabled, field unset (`nil`)           | Normal sync                          | Delete managed PDBs for this CR (see cleanup below)                                                                       | Normal `Reconciled: True`                                  |
-| Gate enabled, new StatefulSet               | Create StatefulSet                   | Create PDB first with validated desired selector; if PDB fails, still create StatefulSet                                  | Surface PDB error on `Reconciled: False` + Warning Event   |
-| Gate enabled, existing StatefulSet          | Normal update/skip                   | Reconcile PDB independently of StatefulSet `IsStatefulSetUpToDate` early returns                                          | Normal or PDB error                                        |
-| StatefulSet `DeletionInProgress`            | Wait for deletion to complete        | Keep existing PDB untouched (do not delete or rewrite selector while old pods may still run)                              | Reconcile selector after replacement exists                |
-| Retained shard (`whenScaled: Retain`)       | Keep StatefulSet until deadline      | Create/update PDB to CR's current budget using retained StatefulSet's selector; delete PDB only after StatefulSet is gone | Normal                                                     |
-| `PrometheusAgent` in `DaemonSet` mode       | Sync DaemonSet                       | Delete any remaining operator-managed PDBs owned by this `PrometheusAgent` (skipped if `paused`)                          | Normal                                                     |
-| Foreign PDB name collision                  | Continue workload sync (not blocked) | Refuse to adopt, update, or delete foreign PDB; abort creating remaining shard PDBs                                       | `Reconciled: False` + Warning Event naming conflicting PDB |
-| `controller-id` changed to another operator | Old operator ignores CR              | Old operator makes no writes/deletes; new operator adopts seamlessly (same CR UID)                                        | Normal                                                     |
+| State                                 | Workload action                  | PDB action                                                                                                                | User signal                                                                                  |
+|:--------------------------------------|:---------------------------------|:--------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------|
+| `spec.paused: true`                   | Skip StatefulSet sync            | Skip all PDB reads/writes/deletes                                                                                         | `status.paused: true`                                                                        |
+| `PrometheusAgent` in `DaemonSet` mode | Sync DaemonSet                   | Skip all PDB reads/writes/deletes (leave any legacy StatefulSet PDBs untouched)                                           | Normal `Reconciled: True`                                                                    |
+| Gate disabled, field unset            | Normal sync                      | No PDB API calls                                                                                                          | Normal `Reconciled: True`                                                                    |
+| Gate disabled, field set              | Normal sync                      | No PDB API calls (existing PDBs left untouched)                                                                           | Warning log + Warning Event + `IgnoredFieldsReason` in status (if no higher-priority reason) |
+| Gate enabled, field unset (`nil`)     | Normal sync                      | Delete owned PDBs for this CR (skip any foreign PDB at the expected name)                                                 | Normal `Reconciled: True`                                                                    |
+| Gate enabled, StatefulSet active      | Create/update StatefulSet        | Create/update PDB for each active StatefulSet (independently of `IsStatefulSetUpToDate`)                                  | Return error (`Reconciled: False`) if any step fails                                         |
+| StatefulSet `DeletionInProgress`      | Wait for deletion to complete    | Keep existing PDB untouched (do not delete or rewrite selector while old pods may still run)                              | Reconcile selector after replacement exists                                                  |
+| Retained shard (`whenScaled: Retain`) | Keep StatefulSet until deadline  | Create/update PDB to CR's current budget using retained StatefulSet's selector; delete PDB only after StatefulSet is gone | Normal                                                                                       |
+| Foreign PDB name collision            | Stop reconciliation on PDB error | Refuse to adopt, update, or delete foreign PDB; abort creating remaining shard PDBs                                       | Return error (`Reconciled: False`) + Warning Event naming conflicting PDB                    |
 
 Note on `ForceUpdateStatefulSet` selector changes: if a StatefulSet is recreated with the same selector, protection is continuous. If an immutable selector change alters pod labels between old and replacement StatefulSets, continuous simultaneous protection of both pod sets is not guaranteed; the PDB selector is updated once the replacement StatefulSet exists.
 
-#### Informers, `ResourceReconciler`, and controller-id scoping
+#### Informers and `ResourceReconciler`
 
 * Each enabled controller starts a `PodDisruptionBudget` informer scoped with the same label selector as its StatefulSet informer, avoiding caching unrelated cluster PDBs.
 * `operator.ResourceReconciler` adds `policy/v1` `PodDisruptionBudget` handling in `OnAdd`, `OnUpdate`, and `OnDelete` via `FindOwner(obj)`:
-  * Because `rr.hasStateChanged(old, cur)` checks only `Generation`, `Labels`, and `Annotations`, `OnUpdate` must **also** check for changes to `OwnerReferences` (using Kubernetes semantic equality on `old.GetOwnerReferences()` vs `cur.GetOwnerReferences()`) and the transition to terminating (`old.GetDeletionTimestamp() == nil && cur.GetDeletionTimestamp() != nil`). Checking the transition rather than `cur.GetDeletionTimestamp() != nil` ensures subsequent status-only updates on an already-terminating PDB do not trigger reconcile loops. If none of those changed, return immediately without enqueueing reconciliation or status updates.
-  * When `OwnerReferences` changed, resolve and enqueue **both** the previous owner (`FindOwner(old)`) and the current owner (`FindOwner(cur)`).
-  * On spec, managed-label, owner, terminating, or deletion drift, enqueue only the owning CR key(s). Before any write or delete, reconciliation validates the parent CR through the controller's normal namespace allowlist/denylist and `operator.prometheus.io/controller-id` check (never trusting annotations copied onto the PDB).
+  * `OnUpdate` triggers reconciliation only when the PDB's `Spec`, operator-managed labels/annotations, `OwnerReferences`, or initial `DeletionTimestamp` transition (`old.GetDeletionTimestamp() == nil && cur.GetDeletionTimestamp() != nil`) changed. Status-only updates from the Kubernetes disruption controller (including on already-terminating PDBs) are ignored to avoid reconcile loops.
+  * When the controller `ownerReference` changes (removed or replaced), `OnUpdate` resolves and enqueues both `FindOwner(old)` and `FindOwner(cur)` (deduplicated). Because `cur` no longer identifies the original CR, checking `old` ensures the original CR reconciles and detects the ownership conflict without force-reclaiming the object.
 
-#### Safe Create, Update, and Delete helpers (`pkg/k8s`)
+#### Ownership, updates, and cleanup
 
-1. **Create and `AlreadyExists` race:**
-   * Try reading from cache; if absent, call `Create`.
-   * If `Create` returns `AlreadyExists`, perform a live `Get` by name.
-   * If `Get` returns `NotFound`, requeue.
-   * If the object is terminating (`DeletionTimestamp != nil`), do not update it and **explicitly requeue** the CR (returning a retryable error after workload sync completes). Do not rely solely on `OnDelete`, since an uncached or foreign terminating PDB will not deliver a delete event for this CR.
-   * If `metav1.IsControlledBy(existing, cr)` is `false`, do not adopt, modify, or delete it; return an ownership conflict error.
-   * If `metav1.IsControlledBy(existing, cr)` is `true` (normal informer cache lag), pass `existing` into the standard compare/update path using its `ResourceVersion`.
-   * For sharded CRs, reconcile shard 0 (`prometheus-<name>`) before creating PDBs for shards `1..N-1`; abort remaining PDB creates if shard 0 hits an ownership conflict.
-2. **Update:**
-   * `policy/v1` PDB `spec.selector` and budget fields are mutable via standard `Update`; no delete-and-recreate path is needed.
-   * Inside every `retry.RetryOnConflict` attempt, re-fetch the live PDB and re-verify `metav1.IsControlledBy(existing, cr)` before updating.
-   * Build `desired.Spec` from scratch (setting only `MinAvailable` or `MaxUnavailable`, plus `Selector`) so switching between `minAvailable` and `maxUnavailable` clears the previous field.
-   * Never copy or compare `PDB.Status` or server-managed metadata; skip `Update` when `Spec`, operator-owned labels/annotations, and `OwnerReferences` already match.
-3. **Race-safe Delete:**
-   * Before deleting any PDB, verify `metav1.IsControlledBy(pdb, cr)` and issue `Delete` with `Preconditions: &metav1.Preconditions{UID: &pdb.UID, ResourceVersion: &pdb.ResourceVersion}`.
-   * `UID` prevents deleting a newly created foreign PDB that reused the same name; `ResourceVersion` prevents deleting a PDB whose ownership changed concurrently.
-   * On `Conflict` (409), re-fetch, re-verify `IsControlledBy`, and retry; treat `NotFound` as success.
-4. **Cleanup coverage without per-resync namespace scans:**
-   * While `spec.podDisruptionBudget != nil`, retain PDBs for `expectedActiveShards ∪ existingStatefulSets` (covering active shards mid-recreation, retained shards under `ShardRetentionPolicy`, and scaled-down shards still in `DeletionInProgress`). Delete an excess managed PDB only after its StatefulSet is confirmed gone (absent from the StatefulSet informer and confirmed `NotFound` via `Get` if needed), and re-verify immediately before deleting that the shard is not back in `expectedActiveShards`.
-   * When `spec.podDisruptionBudget == nil` (or when `PrometheusAgent` is in `DaemonSet` mode), delete all matching PDBs from the scoped informer for that CR **and** check each existing StatefulSet name of that CR via direct `Get` (guarded by `IsControlledBy` and preconditions `Delete`). This cleans up active-workload PDBs even if their management label was stripped before disabling the field, without requiring a namespace-wide `List` (and with zero API calls when the feature gate is disabled). Manually stripping reserved `managed-by` labels from an orphaned PDB whose StatefulSet is already gone remains outside operator recovery, matching existing StatefulSet informer semantics.
+* **Ownership safety:** Never adopt, modify, or delete a PDB unless `metav1.IsControlledBy(existing, cr)` is true (re-verified on live `Get` after `AlreadyExists` and inside every `RetryOnConflict` attempt). For sharded CRs, reconcile shard 0 (`prometheus-<name>`) first so a name collision with an external PDB fails before creating budgets for shards `1..N-1`. If the existing PDB is terminating (`DeletionTimestamp != nil`) on cache lookup, after `AlreadyExists`, or inside `RetryOnConflict`, return a retryable error rather than updating it or relying on `OnDelete`.
+* **Updates:** `policy/v1` PDB spec and selector fields are mutable via standard `Update`. Build `desired.Spec` cleanly on each update (clearing the previous `minAvailable`/`maxUnavailable` field when switching), never write or compare `PDB.Status`, and skip API writes when spec, operator-owned metadata, and owner reference match.
+* **Race-safe deletes:** Guard every `Delete` with `Preconditions: &metav1.Preconditions{UID: &pdb.UID, ResourceVersion: &pdb.ResourceVersion}` so a stale delete cannot remove a foreign PDB recreated with the same name or changed owner. Treat `NotFound` as success.
+* **Cleanup scope:** Only runs when `PodDisruptionBudget=true`, `spec.paused` is false, and (for `PrometheusAgent`) mode is `StatefulSet`. While `spec.podDisruptionBudget != nil`, retain PDBs for `expectedActiveShards ∪ existingStatefulSets` (covering active shards mid-recreation, retained shards under `ShardRetentionPolicy`, and scaled-down shards still in `DeletionInProgress`); delete an excess PDB only after its StatefulSet is confirmed gone and re-verify the shard is not back in `expectedActiveShards`. When `spec.podDisruptionBudget == nil`, delete matching owned PDBs from the scoped informer and also check each existing StatefulSet name of that CR via direct `Get` (skipping foreign PDBs, and guarding deletes with `IsControlledBy` and preconditions `Delete`). Manually stripping reserved `managed-by` labels from an orphaned PDB whose StatefulSet is already gone is outside operator recovery, matching StatefulSet informer semantics.
 
-### Migration from `kube-prometheus` and Helm charts
+### End-user migration guidance
 
-Name collision detection on shard 0 catches conflicts with `kube-prometheus`'s `prometheus-k8s`, but the operator cannot detect arbitrary differently named PDBs whose selectors overlap with workload pods. Before enabling `spec.podDisruptionBudget`, inspect all PDBs in the namespace matching the workload's pods:
+The operator does not adopt or migrate external PDBs automatically. The steps below are intended as manual migration guidance for end-user documentation when moving from static manifests (such as `kube-prometheus` or Helm charts):
 
-1. Upgrade `prometheus-operator`, add `policy/poddisruptionbudgets` permissions to its `ClusterRole`, and enable `--feature-gates=PodDisruptionBudget=true`.
-2. Check for any existing PDB in the namespace whose selector matches the workload's pods (regardless of PDB name).
-3. Stop external tooling (Helm, Argo CD, Flux, or Jsonnet) from recreating those static PDB manifests.
-4. Delete the overlapping unmanaged PDB(s).
-5. Add `spec.podDisruptionBudget` to the CR (`Prometheus`, `PrometheusAgent`, `Alertmanager`, or `ThanosRuler`).
-6. Wait until every operator-managed PDB exists, is controlled by the CR, and reports `status.observedGeneration == metadata.generation` with the expected `status.expectedPods` and `status.disruptionsAllowed` before running any node drain.
-
-The unprotected window starts at step 4 and ends only when step 6 completes (after the Kubernetes disruption controller has processed each new PDB's generation). Schedule migration outside active node drains or upgrades.
+* **Risks to document:** An external PDB with the same name (`prometheus-k8s`, `alertmanager-main`) causes a reconciliation error; an external PDB with a different name whose selector overlaps with workload pods causes Kubernetes eviction failures (`Multiple PodDisruptionBudgets match this pod`).
+* **Migration steps:**
+  1. Upgrade `prometheus-operator` on Kubernetes 1.31+, add `policy/poddisruptionbudgets` permissions to its `ClusterRole`, and enable `--feature-gates=PodDisruptionBudget=true`.
+  2. Identify all existing PDBs in the namespace whose selector matches the workload's pods (regardless of name) and stop external tooling (Helm, Argo CD, Flux, or Jsonnet) from recreating them.
+  3. Delete the overlapping unmanaged PDB(s) and add `spec.podDisruptionBudget` to the CR.
+  4. Verify that every expected shard PDB exists, is owned by the CR, and reports `status.observedGeneration == metadata.generation` with the expected `status.expectedPods` and `status.disruptionsAllowed` before running any node drain.
+* **Unprotected window:** Pods are without PDB protection from step 3 until step 4 completes; schedule migration outside active node drains or upgrades.
 
 ### Testing and verification
 
 1. **CRD / CEL validation tests (against a real Kubernetes API server with raw JSON):**
-   * Mutual exclusivity and empty `{}` rejection.
+   * Mutual exclusivity of `minAvailable`/`maxUnavailable` (with and without `unhealthyPodEvictionPolicy`) and empty `{}` rejection.
    * Valid/invalid integers including `0`, `-1`, `2147483647`, `2147483648`, and values exceeding int64 (assert request rejection for >int64 rather than a specific CEL error message).
    * Canonical percentages (`0%`, `9%`, `10%`, `100%`) vs rejected forms (`00%`, `01%`, `101%`, `"1"`, whitespace).
+   * `unhealthyPodEvictionPolicy` enum validation (`IfHealthyBudget`, `AlwaysAllow`, and invalid values).
    * `PrometheusAgent` `DaemonSet` mode rejection.
 2. **Controller unit tests (all four CRDs):**
    * Selector isolation: generated PDB matches its own StatefulSet's pods and does not match pods of an adjacent shard or another CR instance in the same namespace.
-   * Disabled feature gate: modifying `spec.podDisruptionBudget` and workload config simultaneously still reconciles the workload and emits `FeatureGateDisabled` without making PDB API calls.
-   * `AlreadyExists` cache lag (owned PDB updated cleanly), terminating PDB (not updated and CR explicitly requeued), and foreign PDB collision on shard 0 (foreign PDB untouched, no shard `1..N-1` PDBs created, workload sync still succeeds).
-   * Race-safe `Delete` and label-strip cleanup: replacing a PDB with a foreign PDB of the same name (new UID) before a stale `Delete` runs leaves the foreign PDB intact; stripping the management label and then unsetting `spec.podDisruptionBudget` still deletes the active StatefulSet's owned PDB via direct `Get`.
-   * Update & drift healing: distinguish CR budget change (including switching `minAvailable` to `maxUnavailable` with old field cleared), manual tampering with PDB spec, ownerReference change/removal (re-enqueues previous CR), terminating transition (enqueues CR once while subsequent status-only updates on the terminating PDB are ignored), and PDB status-only update (ignored, zero API writes).
-   * Normal scale-down (without `Retain`) keeps the departing shard's PDB while the StatefulSet is in `DeletionInProgress`, deletes it only after the StatefulSet is confirmed gone, and skips deletion if the shard is scaled back up before cleanup completes.
+   * Startup preflight: reject Kubernetes < 1.31 or missing RBAC when `PodDisruptionBudget=true`; allow startup when `PodDisruptionBudget=false`.
+   * Disabled feature gate: modifying `spec.podDisruptionBudget` and workload config simultaneously still reconciles the workload, emits a Warning Event, sets `IgnoredFieldsReason` in status without overwriting higher-priority reasons, makes zero PDB API calls, and clears the ignored-field message once the gate is enabled or the field is removed.
+   * `AlreadyExists` cache lag (owned PDB updated cleanly), terminating PDB (requeued without updating across cache, `AlreadyExists`, and `RetryOnConflict` paths), and foreign PDB collision on shard 0 when `spec.podDisruptionBudget != nil` (reconciliation fails with error, foreign PDB untouched, no shard `1..N-1` PDBs created) vs foreign PDB skipped when `spec.podDisruptionBudget == nil`.
+   * Race-safe `Delete` and label-strip cleanup: replacing a PDB with a foreign PDB of the same name (new UID) before a stale `Delete` runs leaves the foreign PDB intact; stripping the management label and unsetting `spec.podDisruptionBudget` still deletes the active StatefulSet's owned PDB via direct `Get`.
+   * Update and drift healing: distinguish CR budget change (including switching `minAvailable` to `maxUnavailable` with old field cleared, and setting/clearing `unhealthyPodEvictionPolicy`), manual tampering with PDB spec (healed even when StatefulSet is up to date), controller `ownerReference` removal/replacement (re-enqueues previous CR), terminating transition (enqueues CR once while subsequent status-only updates are ignored), and PDB status-only update (ignored, zero API writes).
    * `ForceUpdateStatefulSet`: PDB stays alive and selector matches active pods before and after recreation.
+   * Normal scale-down (without `Retain`) keeps the departing shard's PDB while the StatefulSet is in `DeletionInProgress`, deletes it only after the StatefulSet is confirmed gone, and skips deletion if the shard is scaled back up before cleanup completes.
    * `ShardRetentionPolicy` (`whenScaled: Retain`): retain shard, enable/change budget after scale-down, verify retained shard PDB updates and survives replica changes, verify cleanup both on removing `spec.podDisruptionBudget` and after StatefulSet deletion completes.
-   * `PrometheusAgent` transition from `StatefulSet` to `DaemonSet` mode removes prior PDB (unless `paused`).
-   * Multi-operator `controller-id` handoff and `--deny-namespaces` isolation.
+   * `PrometheusAgent` switch from `StatefulSet` to `DaemonSet` mode (with `spec.podDisruptionBudget` unset) skips PDB reconciliation and leaves existing StatefulSet PDBs untouched.
    * `spec.paused: true` leaves PDBs untouched.
 3. **End-to-end tests (feature-gated e2e suite):**
-   * Wait for Ready pods and `status.observedGeneration == metadata.generation` on a multi-replica sharded `Prometheus` and `Alertmanager`.
+   * Wait for Ready pods, `status.observedGeneration == metadata.generation`, and expected `status.disruptionsAllowed` on a multi-replica sharded `Prometheus` and `Alertmanager`.
    * Exercise the Kubernetes Eviction API directly: confirm first eviction in shard 0 succeeds, second concurrent eviction in shard 0 is rejected specifically due to disruption budget exhaustion (not a multiple-PDB conflict), and eviction in shard 1 remains allowed.
    * Verify drift healing after manual PDB deletion and cleanup on shard scale-down and field removal.
 
@@ -241,7 +253,7 @@ The unprotected window starts at step 4 and ends only when step 6 completes (aft
 ## Action Plan
 
 * [ ] Approve design proposal ([#3917](https://github.com/prometheus-operator/prometheus-operator/issues/3917))
-* [ ] Add `PodDisruptionBudget` feature gate, `ClusterRole` RBAC rules, startup preflight checks, `PodDisruptionBudgetSpec` CRD types with CEL validations, race-safe `pkg/k8s` PDB helpers, and `ResourceReconciler` PDB handlers
+* [ ] Add `PodDisruptionBudget` feature gate, `ClusterRole` RBAC rules, startup preflight checks (Kubernetes 1.31+ and RBAC), `PodDisruptionBudgetSpec` CRD types with CEL validations, race-safe `pkg/k8s` PDB helpers, and `ResourceReconciler` PDB handlers
 * [ ] Wire PDB reconciliation and cleanup into `Prometheus`, `PrometheusAgent`, `Alertmanager`, and `ThanosRuler` controllers with unit tests
-* [ ] Add feature-gated e2e tests and user documentation (including migration guide from `kube-prometheus`)
+* [ ] Add feature-gated e2e tests and end-user documentation (including manual migration guide)
 * [ ] Graduate `PodDisruptionBudget` feature gate from Alpha to Beta and GA in subsequent releases
