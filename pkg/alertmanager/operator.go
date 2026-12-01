@@ -66,6 +66,8 @@ const (
 	applicationNameLabelValue = "alertmanager"
 
 	selectingAlertmanagerConfigResourcesAction = "SelectingAlertmanagerConfigResources"
+
+	slackBotAPIURL = "https://slack.com/api/chat.postMessage"
 )
 
 // Config defines the operator's parameters for the Alertmanager controller.
@@ -734,8 +736,8 @@ func (c *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 	}
 	operator.SanitizeSTS(sset)
 
-	if newSSetInputHash == existingStatefulSet.Annotations[operator.InputHashAnnotationKey] {
-		logger.Debug("new statefulset generation inputs match current, skipping any actions")
+	if operator.IsStatefulSetUpToDate(existingStatefulSet, newSSetInputHash, am) {
+		logger.Debug("statefulset is up to date, skipping any actions")
 		return closure, nil
 	}
 
@@ -1098,7 +1100,7 @@ func (c *Operator) createOrUpdateGeneratedConfigSecret(ctx context.Context, am *
 	// Compress config to avoid 1mb secret limit for a while
 	var buf bytes.Buffer
 	if err := operator.GzipConfig(&buf, conf); err != nil {
-		return fmt.Errorf("couldnt gzip config: %w", err)
+		return fmt.Errorf("could not gzip config: %w", err)
 	}
 	generatedConfigSecret.Data[alertmanagerConfigFileCompressed] = buf.Bytes()
 
@@ -1532,8 +1534,9 @@ func checkDiscordConfigs(
 		return nil
 	}
 
-	if amVersion.LT(semver.MustParse("0.25.0")) {
-		return fmt.Errorf(`'discordConfigs' is available in Alertmanager >= 0.25.0 only - current %s`, amVersion)
+	version25 := semver.MustParse("0.25.0")
+	if amVersion.LT(version25) {
+		return unsupportedCRIntegrationErr("discord", amVersion, version25)
 	}
 
 	for _, config := range configs {
@@ -1543,6 +1546,19 @@ func checkDiscordConfigs(
 
 		if err := configureHTTPConfigInStore(ctx, config.HTTPConfig, namespace, store); err != nil {
 			return err
+		}
+
+		version28 := semver.MustParse("0.28.0")
+		if amVersion.LT(version28) {
+			if ptr.Deref(config.Content, "") != "" {
+				return unsupportedCRFieldErr("content", amVersion, version28)
+			}
+			if ptr.Deref(config.Username, "") != "" {
+				return unsupportedCRFieldErr("username", amVersion, version28)
+			}
+			if ptr.Deref(config.AvatarURL, "") != "" {
+				return unsupportedCRFieldErr("avatarURL", amVersion, version28)
+			}
 		}
 
 		url, err := store.GetSecretKey(ctx, namespace, config.APIURL)
@@ -1568,8 +1584,9 @@ func checkRocketChatConfigs(
 		return nil
 	}
 
-	if amVersion.LT(semver.MustParse("0.28.0")) {
-		return fmt.Errorf(`'rocketChatConfigs' is available in Alertmanager >= 0.28.0 only - current %s`, amVersion)
+	version28 := semver.MustParse("0.28.0")
+	if amVersion.LT(version28) {
+		return unsupportedCRIntegrationErr("rocketchat", amVersion, version28)
 	}
 
 	for _, config := range configs {
@@ -1587,6 +1604,11 @@ func checkRocketChatConfigs(
 
 		if _, err := store.GetSecretKey(ctx, namespace, config.TokenID); err != nil {
 			return fmt.Errorf("failed to retrieve RocketChat token ID: %w", err)
+		}
+
+		version35 := semver.MustParse("0.35.0")
+		if config.MessageText != nil && amVersion.LT(version35) {
+			return unsupportedCRFieldErr("messageText", amVersion, version35)
 		}
 	}
 
@@ -1617,24 +1639,38 @@ func checkSlackConfigs(
 			}
 		}
 
-		if config.MessageText != nil && amVersion.LT(semver.MustParse("0.31.0")) {
-			return fmt.Errorf(`'messageText' is available in Alertmanager >= 0.31.0 only - current %s`, amVersion)
+		version31 := semver.MustParse("0.31.0")
+		if config.MessageText != nil && amVersion.LT(version31) {
+			return unsupportedCRFieldErr("messageText", amVersion, version31)
 		}
 
-		if config.UpdateMessage != nil {
-			if amVersion.LT(semver.MustParse("0.32.0")) {
-				return fmt.Errorf(`'updateMessage' is available in Alertmanager >= 0.32.0 only - current %s`, amVersion)
-			}
-			if *config.UpdateMessage && slackAPIURL != "" {
-				if slackAPIURL != "https://slack.com/api/chat.postMessage" {
-					return fmt.Errorf(`'updateMessage' can only be used with bot tokens. API URL must be set to https://slack.com/api/chat.postMessage`)
-				}
-			}
+		if err := checkSlackBotTokenOption("updateMessage", config.UpdateMessage, "0.32.0", amVersion, slackAPIURL); err != nil {
+			return err
+		}
+
+		if err := checkSlackBotTokenOption("postUpdatesToThread", config.PostUpdatesToThread, "0.35.0", amVersion, slackAPIURL); err != nil {
+			return err
 		}
 
 		if err := configureHTTPConfigInStore(ctx, config.HTTPConfig, namespace, store); err != nil {
 			return err
 		}
+	}
+
+	return nil
+}
+
+func checkSlackBotTokenOption(name string, enabled *bool, minVersion string, amVersion semver.Version, slackAPIURL string) error {
+	if enabled == nil {
+		return nil
+	}
+
+	if v := semver.MustParse(minVersion); amVersion.LT(v) {
+		return unsupportedCRFieldErr(name, amVersion, v)
+	}
+
+	if *enabled && slackAPIURL != "" && slackAPIURL != slackBotAPIURL {
+		return fmt.Errorf("'%s' can only be used with bot tokens. API URL must be set to %s", name, slackBotAPIURL)
 	}
 
 	return nil
@@ -1663,8 +1699,9 @@ func checkWebhookConfigs(
 			}
 		}
 
-		if config.Payload != nil && amVersion.LT(semver.MustParse("0.32.0")) {
-			return fmt.Errorf(`'payload' is available in Alertmanager >= 0.32.0 only - current %s`, amVersion)
+		version32 := semver.MustParse("0.32.0")
+		if config.Payload != nil && amVersion.LT(version32) {
+			return unsupportedCRFieldErr("payload", amVersion, version32)
 		}
 
 		if err := configureHTTPConfigInStore(ctx, config.HTTPConfig, namespace, store); err != nil {
@@ -1712,8 +1749,9 @@ func checkWebexConfigs(
 		return nil
 	}
 
-	if amVersion.LT(semver.MustParse("0.25.0")) {
-		return fmt.Errorf(`'webexConfigs' is available in Alertmanager >= 0.25.0 only - current %s`, amVersion)
+	version25 := semver.MustParse("0.25.0")
+	if amVersion.LT(version25) {
+		return unsupportedCRIntegrationErr("webex", amVersion, version25)
 	}
 
 	for _, config := range configs {
@@ -1767,12 +1805,14 @@ func checkEmailConfigs(
 			return err
 		}
 
-		if config.ForceImplicitTLS != nil && amVersion.LT(semver.MustParse("0.31.0")) {
-			return fmt.Errorf(`'forceImplicitTLS' is available in Alertmanager >= 0.31.0 only - current %s`, amVersion)
+		version31 := semver.MustParse("0.31.0")
+		if config.ForceImplicitTLS != nil && amVersion.LT(version31) {
+			return unsupportedCRFieldErr("forceImplicitTLS", amVersion, version31)
 		}
 
-		if config.Threading != nil && amVersion.LT(semver.MustParse("0.30.0")) {
-			return fmt.Errorf(`'threading' is available in Alertmanager >= 0.30.0 only - current %s`, amVersion)
+		version30 := semver.MustParse("0.30.0")
+		if config.Threading != nil && amVersion.LT(version30) {
+			return unsupportedCRFieldErr("threading", amVersion, version30)
 		}
 	}
 
@@ -1849,16 +1889,20 @@ func checkPushoverConfigs(
 			}
 		}
 
-		if amVersion.LT(semver.MustParse("0.26.0")) && config.UserKeyFile != nil {
-			return fmt.Errorf(`'userKeyFile' is available in Alertmanager >= 0.26.0 only - current %s`, amVersion)
-		}
+		version26 := semver.MustParse("0.26.0")
 
-		if amVersion.LT(semver.MustParse("0.26.0")) && config.TokenFile != nil {
-			return fmt.Errorf(`'tokenFile' is available in Alertmanager >= 0.26.0 only - current %s`, amVersion)
-		}
+		if amVersion.LT(version26) {
+			if config.UserKeyFile != nil {
+				return unsupportedCRFieldErr("userKeyFile", amVersion, version26)
+			}
 
-		if amVersion.LT(semver.MustParse("0.26.0")) && config.Device != nil {
-			return fmt.Errorf(`'device' is available in Alertmanager >= 0.26.0 only - current %s`, amVersion)
+			if config.TokenFile != nil {
+				return unsupportedCRFieldErr("tokenFile", amVersion, version26)
+			}
+
+			if config.Device != nil {
+				return unsupportedCRFieldErr("device", amVersion, version26)
+			}
 		}
 
 		if err := configureHTTPConfigInStore(ctx, config.HTTPConfig, namespace, store); err != nil {
@@ -1877,8 +1921,9 @@ func checkSnsConfigs(
 	amVersion semver.Version,
 ) error {
 	for _, config := range configs {
-		if amVersion.LT(semver.MustParse("0.33.0")) && config.UseAWSHTTPClient != nil {
-			return fmt.Errorf(`'useAWSHTTPClient' is available in Alertmanager >= 0.33.0 only - current %s`, amVersion)
+		version33 := semver.MustParse("0.33.0")
+		if amVersion.LT(version33) && config.UseAWSHTTPClient != nil {
+			return unsupportedCRFieldErr("useAWSHTTPClient", amVersion, version33)
 		}
 
 		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
@@ -1907,13 +1952,15 @@ func checkTelegramConfigs(
 		return nil
 	}
 
-	if amVersion.LT(semver.MustParse("0.24.0")) {
-		return fmt.Errorf(`'telegramConfigs' is available in Alertmanager >= 0.24.0 only - current %s`, amVersion)
+	version24 := semver.MustParse("0.24.0")
+	if amVersion.LT(version24) {
+		return unsupportedCRIntegrationErr("telegram", amVersion, version24)
 	}
 
 	for _, config := range configs {
-		if amVersion.LT(semver.MustParse("0.26.0")) && config.BotTokenFile != nil {
-			return fmt.Errorf(`'botTokenFile' is available in Alertmanager >= 0.26.0 only - current %s`, amVersion)
+		version26 := semver.MustParse("0.26.0")
+		if amVersion.LT(version26) && config.BotTokenFile != nil {
+			return unsupportedCRFieldErr("botTokenFile", amVersion, version26)
 		}
 
 		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
@@ -1945,8 +1992,9 @@ func checkMSTeamsConfigs(
 		return nil
 	}
 
-	if amVersion.LT(semver.MustParse("0.26.0")) {
-		return fmt.Errorf(`invalid syntax in receivers config; msteams integration is only available in Alertmanager >= 0.26.0`)
+	version26 := semver.MustParse("0.26.0")
+	if amVersion.LT(version26) {
+		return unsupportedCRIntegrationErr("msteams", amVersion, version26)
 	}
 
 	for _, config := range configs {
@@ -1954,8 +2002,8 @@ func checkMSTeamsConfigs(
 			return err
 		}
 
-		if _, err := store.GetSecretKey(ctx, namespace, config.WebhookURL); err != nil {
-			return err
+		if _, err := store.GetSecretKey(ctx, namespace, config.WebhookURL, validation.NotEmpty); err != nil {
+			return fmt.Errorf("webhookURL: %w", err)
 		}
 
 		if err := configureHTTPConfigInStore(ctx, config.HTTPConfig, namespace, store); err != nil {
@@ -2009,8 +2057,9 @@ func checkMSTeamsV2Configs(
 		return nil
 	}
 
-	if amVersion.LT(semver.MustParse("0.28.0")) {
-		return fmt.Errorf(`invalid syntax in receivers config; msteamsv2 integration is only available in Alertmanager >= 0.28.0`)
+	version28 := semver.MustParse("0.28.0")
+	if amVersion.LT(version28) {
+		return unsupportedCRIntegrationErr("msteamsv2", amVersion, version28)
 	}
 
 	for _, config := range configs {
@@ -2224,4 +2273,16 @@ func ApplyConfigurationFromAlertmanager(a *monitoringv1.Alertmanager, updateScal
 	}
 
 	return monitoringv1ac.Alertmanager(a.Name, a.Namespace).WithStatus(asac)
+}
+
+func unsupportedCRFieldErr(fieldName string, currentVersion, supportedVersion semver.Version) error {
+	return fmt.Errorf("field '%s' requires Alertmanager version greater than or equal to %s, current version %s", fieldName, supportedVersion.String(), currentVersion.String())
+}
+
+// unsupportedCRIntegrationErr is a helper function for emitting error
+// when the integration is added in the unsupported version. The integrationName
+// in the input is the ingeration name, not integration field name.
+func unsupportedCRIntegrationErr(integrationName string, currentVersion, supportedVersion semver.Version) error {
+	// Integration field is the integration name, not the field name.
+	return fmt.Errorf("%s integration requires Alertmanager version greater than or equal to %s, current version %s", integrationName, supportedVersion, currentVersion)
 }
