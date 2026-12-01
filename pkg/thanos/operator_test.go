@@ -50,7 +50,6 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 				{
 					URL:                  "http://example.com",
 					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
-					Mode:                 new(monitoringv1.RemoteWriteModeStatelessST),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 				},
@@ -315,6 +314,19 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 				},
 			},
 			golden: "sigv4_externalId_remote_write_config.golden",
+		},
+		{
+			name:    "mode not supported in any thanos version",
+			version: operator.DefaultThanosVersion,
+			remoteWrite: []monitoringv1.RemoteWriteSpec{
+				{
+					URL:                  "http://example.com",
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
+					Mode:                 new(monitoringv1.RemoteWriteModeStatelessST),
+					SendNativeHistograms: new(true),
+				},
+			},
+			golden: "mode_remote_write_config.golden",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
