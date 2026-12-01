@@ -3833,7 +3833,7 @@ func (cb *ConfigBuilder) checkGlobalVictorOpsConfig(
 
 	if vc.APIKey != nil {
 		if _, err := cb.store.GetSecretKey(ctx, namespace, *vc.APIKey); err != nil {
-			return retrieveSecretErr("apiKey", err)
+			return fmt.Errorf("'apiKey': %w", err)
 		}
 	}
 
@@ -3855,13 +3855,13 @@ func (cb *ConfigBuilder) checkGlobalRocketChatConfig(
 
 	if rc.Token != nil {
 		if _, err := cb.store.GetSecretKey(ctx, namespace, *rc.Token); err != nil {
-			return retrieveSecretErr("token", err)
+			return fmt.Errorf("'token': %w", err)
 		}
 	}
 
 	if rc.TokenID != nil {
 		if _, err := cb.store.GetSecretKey(ctx, namespace, *rc.TokenID); err != nil {
-			return retrieveSecretErr("tokenID", err)
+			return fmt.Errorf("'tokenID': %w", err)
 		}
 	}
 
@@ -3891,7 +3891,7 @@ func (cb *ConfigBuilder) checkGlobalWeChatConfig(
 
 	if wc.APISecret != nil {
 		if _, err := cb.store.GetSecretKey(ctx, namespace, *wc.APISecret); err != nil {
-			return retrieveSecretErr("apiSecret", err)
+			return fmt.Errorf("'apiSecret': %w", err)
 		}
 	}
 
