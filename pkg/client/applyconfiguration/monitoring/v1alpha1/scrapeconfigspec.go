@@ -33,7 +33,6 @@ type ScrapeConfigSpecApplyConfiguration struct {
 	// The `job_name` field in the rendered scrape configuration is always controlled by the
 	// operator to prevent duplicate job names, which Prometheus does not allow. Instead the
 	// `job` label is set by means of relabeling configs.
-	//
 	JobName *string `json:"jobName,omitempty"`
 	// staticConfigs defines a list of static targets with a common label set.
 	StaticConfigs []StaticConfigApplyConfiguration `json:"staticConfigs,omitempty"`
@@ -99,7 +98,6 @@ type ScrapeConfigSpecApplyConfiguration struct {
 	// If unset, Prometheus uses its default value.
 	//
 	// It requires Prometheus >= v2.49.0.
-	//
 	ScrapeProtocols []monitoringv1.ScrapeProtocol `json:"scrapeProtocols,omitempty"`
 	// fallbackScrapeProtocol defines the protocol to use if a scrape returns blank, unparseable, or otherwise invalid Content-Type.
 	//
@@ -110,7 +108,6 @@ type ScrapeConfigSpecApplyConfiguration struct {
 	// These metrics help monitor how close targets are to their configured limits.
 	//
 	// It requires Prometheus >= v3.10.0.
-	//
 	ExtraScrapeMetrics *bool `json:"extraScrapeMetrics,omitempty"`
 	// honorTimestamps defines whether Prometheus preserves the timestamps
 	// when exposed by the target.
@@ -119,7 +116,6 @@ type ScrapeConfigSpecApplyConfiguration struct {
 	// the metrics that have an explicit timestamp present in scraped data.
 	// Has no effect if `honorTimestamps` is false.
 	// It requires Prometheus >= v2.48.0.
-	//
 	TrackTimestampsStaleness *bool `json:"trackTimestampsStaleness,omitempty"`
 	// honorLabels defines when true the metric's labels when they collide
 	// with the target's labels.
@@ -162,14 +158,12 @@ type ScrapeConfigSpecApplyConfiguration struct {
 	// a body larger than this many bytes will cause the scrape to fail.
 	//
 	// It requires Prometheus >= v2.28.0.
-	//
 	BodySizeLimit                              *monitoringv1.ByteSize `json:"bodySizeLimit,omitempty"`
 	v1.NativeHistogramConfigApplyConfiguration `json:""`
 	// keepDroppedTargets defines the per-scrape limit on the number of targets dropped by relabeling
 	// that will be kept in memory. 0 means no limit.
 	//
 	// It requires Prometheus >= v2.47.0.
-	//
 	KeepDroppedTargets *int64 `json:"keepDroppedTargets,omitempty"`
 	// metricRelabelings defines the metricRelabelings to apply to samples before ingestion.
 	MetricRelabelConfigs []v1.RelabelConfigApplyConfiguration `json:"metricRelabelings,omitempty"`
@@ -178,15 +172,16 @@ type ScrapeConfigSpecApplyConfiguration struct {
 	// nameValidationScheme defines the validation scheme for metric and label names.
 	//
 	// It requires Prometheus >= v3.0.0.
-	//
 	NameValidationScheme *monitoringv1.NameValidationSchemeOptions `json:"nameValidationScheme,omitempty"`
 	// nameEscapingScheme defines the metric name escaping mode to request through content negotiation.
 	//
 	// It requires Prometheus >= v3.4.0.
-	//
 	NameEscapingScheme *monitoringv1.NameEscapingSchemeOptions `json:"nameEscapingScheme,omitempty"`
 	// scrapeClass defines the scrape class to apply.
 	ScrapeClassName *string `json:"scrapeClass,omitempty"`
+	// scrapeFailureLogFile defines the file to which scrape failures are logged.
+	// It requires Prometheus >= v2.55.0
+	ScrapeFailureLogFile *string `json:"scrapeFailureLogFile,omitempty"`
 }
 
 // ScrapeConfigSpecApplyConfiguration constructs a declarative configuration of the ScrapeConfigSpec type for use with
@@ -827,5 +822,13 @@ func (b *ScrapeConfigSpecApplyConfiguration) WithNameEscapingScheme(value monito
 // If called multiple times, the ScrapeClassName field is set to the value of the last call.
 func (b *ScrapeConfigSpecApplyConfiguration) WithScrapeClassName(value string) *ScrapeConfigSpecApplyConfiguration {
 	b.ScrapeClassName = &value
+	return b
+}
+
+// WithScrapeFailureLogFile sets the ScrapeFailureLogFile field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the ScrapeFailureLogFile field is set to the value of the last call.
+func (b *ScrapeConfigSpecApplyConfiguration) WithScrapeFailureLogFile(value string) *ScrapeConfigSpecApplyConfiguration {
+	b.ScrapeFailureLogFile = &value
 	return b
 }
