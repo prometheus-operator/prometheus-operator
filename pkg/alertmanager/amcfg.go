@@ -1972,7 +1972,7 @@ func (cb *ConfigBuilder) convertProxyConfig(ctx context.Context, in monitoringv1
 			for i, vv := range v {
 				value, err := cb.store.GetSecretKey(ctx, crKey.Namespace, vv)
 				if err != nil {
-					return out, fmt.Errorf("proxyConnectHeader[%d][%d]: %w", k, i, err)
+					return out, fmt.Errorf("proxyConnectHeader[%s][%d]: %w", k, i, err)
 				}
 				proxyConnectHeader[k] = append(proxyConnectHeader[k], value)
 			}

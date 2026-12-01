@@ -68,8 +68,6 @@ const (
 	selectingAlertmanagerConfigResourcesAction = "SelectingAlertmanagerConfigResources"
 
 	slackBotAPIURL = "https://slack.com/api/chat.postMessage"
-
-	retrieveSecretErrMsg = "failed to retrieve secret '%s': %w"
 )
 
 // Config defines the operator's parameters for the Alertmanager controller.
