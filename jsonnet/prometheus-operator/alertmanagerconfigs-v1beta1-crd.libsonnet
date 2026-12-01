@@ -2047,7 +2047,7 @@
                       type: 'array',
                     },
                     msteamsConfigs: {
-                      description: 'msteamsConfigs defines the list of MSTeams configurations.\nIt requires Alertmanager >= 0.26.0.',
+                      description: 'msteamsConfigs defines the list of MSTeams configurations.\nIt requires Alertmanager >= 0.26.0.\nDeprecated: Microsoft is deprecating the creation and usage\nof Microsoft 365 connectors via Microsoft Teams.\nConsider migrating to Flow-based MSTeamsV2.\nhttps://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/',
                       items: {
                         description: 'MSTeamsConfig configures notifications via Microsoft Teams.\nIt requires Alertmanager >= 0.26.0.',
                         properties: {
@@ -8920,7 +8920,7 @@
                             type: 'string',
                           },
                           messageThreadID: {
-                            description: 'messageThreadID defines the Telegram Group Topic ID for threaded messages.\nThis allows sending messages to specific topics within Telegram groups.\nIt requires Alertmanager >= 0.26.0.',
+                            description: 'messageThreadID defines the Telegram Group Topic ID for threaded messages.\nThis allows sending messages to specific topics within Telegram groups.\nIt requires Alertmanager >= 0.28.0.',
                             format: 'int64',
                             type: 'integer',
                           },

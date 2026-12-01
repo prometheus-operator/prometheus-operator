@@ -2432,6 +2432,10 @@ spec:
                       description: |-
                         msteamsConfigs defines the list of MSTeams configurations.
                         It requires Alertmanager >= 0.26.0.
+                        Deprecated: Microsoft is deprecating the creation and usage
+                        of Microsoft 365 connectors via Microsoft Teams.
+                        Consider migrating to Flow-based MSTeamsV2.
+                        https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/
                       items:
                         description: |-
                           MSTeamsConfig configures notifications via Microsoft Teams.
@@ -10199,7 +10203,7 @@ spec:
                             description: |-
                               messageThreadID defines the Telegram Group Topic ID for threaded messages.
                               This allows sending messages to specific topics within Telegram groups.
-                              It requires Alertmanager >= 0.26.0.
+                              It requires Alertmanager >= 0.28.0.
                             format: int64
                             type: integer
                           parseMode:
@@ -15917,6 +15921,10 @@ spec:
                       description: |-
                         msteamsConfigs defines the list of MSTeams configurations.
                         It requires Alertmanager >= 0.26.0.
+                        Deprecated: Microsoft is deprecating the creation and usage
+                        of Microsoft 365 connectors via Microsoft Teams.
+                        Consider migrating to Flow-based MSTeamsV2.
+                        https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/
                       items:
                         description: |-
                           MSTeamsConfig configures notifications via Microsoft Teams.
@@ -23553,7 +23561,7 @@ spec:
                             description: |-
                               messageThreadID defines the Telegram Group Topic ID for threaded messages.
                               This allows sending messages to specific topics within Telegram groups.
-                              It requires Alertmanager >= 0.26.0.
+                              It requires Alertmanager >= 0.28.0.
                             format: int64
                             type: integer
                           parseMode:

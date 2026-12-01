@@ -223,6 +223,10 @@ type Receiver struct {
 	WebexConfigs []WebexConfig `json:"webexConfigs,omitempty"`
 	// msteamsConfigs defines the list of MSTeams configurations.
 	// It requires Alertmanager >= 0.26.0.
+	// Deprecated: Microsoft is deprecating the creation and usage
+	// of Microsoft 365 connectors via Microsoft Teams.
+	// Consider migrating to Flow-based MSTeamsV2.
+	// https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/
 	// +optional
 	MSTeamsConfigs []MSTeamsConfig `json:"msteamsConfigs,omitempty"`
 	// msteamsv2Configs defines the list of MSTeamsV2 configurations.
@@ -1161,7 +1165,7 @@ type TelegramConfig struct {
 	ChatID int64 `json:"chatID,omitempty"`
 	// messageThreadID defines the Telegram Group Topic ID for threaded messages.
 	// This allows sending messages to specific topics within Telegram groups.
-	// It requires Alertmanager >= 0.26.0.
+	// It requires Alertmanager >= 0.28.0.
 	// +optional
 	MessageThreadID *int64 `json:"messageThreadID,omitempty"`
 	// message defines the message template for the Telegram notification.
