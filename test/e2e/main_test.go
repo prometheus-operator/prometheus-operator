@@ -257,6 +257,7 @@ func testAllNSAlertmanager(t *testing.T) {
 		"AMServiceName":                           testAlertManagerServiceName,
 		"AMScaleUpWithoutLabels":                  testAMScaleUpWithoutLabels,
 		"AMZeroDuration":                          testAlertmanagerZeroDuration,
+		"AMAutoGomemlimit":                        testAlertmanagerAutoGomemlimit,
 	}
 
 	for name, f := range testFuncs {
@@ -287,6 +288,7 @@ func testAllNSPrometheus(t *testing.T) {
 		"PromtestInvalidRulesAreRejected":           testInvalidRulesAreRejected,
 		"PromOnlyUpdatedOnRelevantChanges":          testPromOnlyUpdatedOnRelevantChanges,
 		"PromWhenDeleteCRDCleanUpViaOwnerRef":       testPromWhenDeleteCRDCleanUpViaOwnerRef,
+		"PromStatefulSetOwnerRefAfterRecreation":    testPromStatefulSetOwnerRefAfterRecreation,
 		"PromDiscovery":                             testPromDiscovery,
 		"ShardingProvisioning":                      testShardingProvisioning,
 		"Resharding":                                testResharding,
