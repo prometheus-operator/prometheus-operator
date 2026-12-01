@@ -13250,16 +13250,6 @@ func TestScrapeConfigSpecConfigWithIonosSD(t *testing.T) {
 	}
 }
 func TestScrapeConfigSpecConfigWithAWSSD(t *testing.T) {
-	sec := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      "aws-access-api",
-			Namespace: "default",
-		},
-		Data: map[string][]byte{
-			"accessKey": []byte("access-key"),
-			"secretKey": []byte("secret-key"),
-		},
-	}
 	for _, tc := range []struct {
 		name        string
 		scSpec      monitoringv1alpha1.ScrapeConfigSpec
@@ -13538,6 +13528,19 @@ func TestScrapeConfigSpecConfigWithAWSSD(t *testing.T) {
 			golden:  "ScrapeConfigSpecConfig_AWSSD_with_ExternalID_unsupported_version.golden",
 		}} {
 		t.Run(tc.name, func(t *testing.T) {
+			store := assets.NewTestStoreBuilder(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "aws-access-api",
+						Namespace: "default",
+					},
+					Data: map[string][]byte{
+						"accessKey": []byte("access-key"),
+						"secretKey": []byte("secret-key"),
+					},
+				},
+			)
+
 			scs := map[string]*monitoringv1alpha1.ScrapeConfig{
 				"sc": {
 					ObjectMeta: metav1.ObjectMeta{
@@ -13555,7 +13558,7 @@ func TestScrapeConfigSpecConfigWithAWSSD(t *testing.T) {
 				ConfigResources{
 					ScrapeConfigs: scs,
 				},
-				nil,
+				store,
 				nil,
 				nil,
 				nil,
