@@ -75,7 +75,7 @@ Arguments:
     	  PrometheusShardRetentionPolicy: Enables shard retention policy for Prometheus (enabled: true)
     	  PrometheusTopologySharding: Enables the zone aware sharding for Prometheus (enabled: true)
     	  RemoteWriteCustomResourceDefinition: Enables the RemoteWrite CRD support (enabled: false)
-    	  StatusForConfigurationResources: Updates the status subresource for configuration resources (enabled: false)
+    	  StatusForConfigurationResources: Updates the status subresource for configuration resources (enabled: true)
   -key-file string
     	- NOT RECOMMENDED FOR PRODUCTION - Path to private TLS certificate file.
   -kubelet-endpoints
@@ -103,7 +103,7 @@ Arguments:
   -namespaces value
     	Namespaces to scope the interaction of the Prometheus Operator and the apiserver (allow list). This is mutually exclusive with --deny-namespaces.
   -prometheus-config-reloader string
-    	Prometheus config reloader image (default "quay.io/prometheus-operator/prometheus-config-reloader:v0.94.2")
+    	Prometheus config reloader image (default "quay.io/prometheus-operator/prometheus-config-reloader:v0.95.2")
   -prometheus-default-base-image string
     	Prometheus default base image (path without tag/version) (default "quay.io/prometheus/prometheus")
   -prometheus-instance-namespaces value

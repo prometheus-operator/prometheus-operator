@@ -48,6 +48,7 @@ type HTTPConfigWithoutTLSApplyConfiguration struct {
 	//
 	// Cannot be set at the same time as `authorization`, `basicAuth` or `oauth2`.
 	//
+	//
 	// Deprecated: use `authorization` instead.
 	BearerTokenSecret *corev1.SecretKeySelector `json:"bearerTokenSecret,omitempty"`
 	// followRedirects defines whether the client should follow HTTP 3xx

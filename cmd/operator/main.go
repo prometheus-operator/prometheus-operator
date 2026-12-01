@@ -297,9 +297,6 @@ func start() int {
 		"enable_config_reloader_probes", cfg.ReloaderConfig.EnableProbes)
 	goruntime.SetMemLimit(logger, memlimitRatio)
 
-	if len(cfg.Namespaces.AllowList) > 0 && len(cfg.Namespaces.DenyList) > 0 {
-		return 1
-	}
 	if err := cfg.Namespaces.Finalize(); err != nil {
 		logger.Error("failed to parse namespaces configuration", "configuration", cfg.Namespaces.String(), "error", err)
 		return 1
@@ -357,7 +354,7 @@ func start() int {
 		logger.Info("Disabling support for unmanaged Prometheus configurations")
 		promControllerOptions = append(promControllerOptions, prometheuscontroller.WithoutUnmanagedConfiguration())
 	}
-	// Check if we can read the storage classs
+	// Check if we can read the storage class
 	canReadStorageClass, err := checkPrerequisites(
 		ctx,
 		logger,
@@ -545,9 +542,9 @@ func start() int {
 		if !allowed {
 			for _, reason := range errs {
 				logger.Error("missing permissions to manage Daemonset resource for Prometheus Agent", "reason", reason)
-				cancel()
-				return 1
 			}
+			cancel()
+			return 1
 		}
 	}
 

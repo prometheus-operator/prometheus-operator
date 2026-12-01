@@ -882,6 +882,34 @@ process incoming alerts.</p>
 </tr>
 <tr>
 <td>
+<code>alertmanagerConfigFileSystemMode</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.AlertmanagerConfigFileSystemMode">
+AlertmanagerConfigFileSystemMode
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>alertmanagerConfigFileSystemMode defines how the operator handles
+AlertmanagerConfig resources which have references to the Alertmanager
+container&rsquo;s filesystem (as opposed to secret key references). Users
+controlling the receiver&rsquo;s service may create an AlertmanagerConfig
+resource with a reference to a container&rsquo;s file (for instance using
+<code>botTokenFile</code> for the Telegram receiver) and exfiltrate sensitive
+content from files located in the Alertmanager container.</p>
+<p>Supported values are:
+- &ldquo;DenyAll&rdquo; denies any AlertmanagerConfig resource referencing files from the container&rsquo;s filesystem, non-compliant resources are rejected.
+- &ldquo;FromAlertmanagerConfigMatcherStrategy&rdquo; uses the <code>alertmanagerConfigNamespaceSelector</code> field to make a decision
+- When <code>alertmanagerConfigNamespaceSelector</code> is &ldquo;None&rdquo;, it is equivalent to &ldquo;AllowAll&rdquo;
+- When <code>alertmanagerConfigNamespaceSelector</code> is &ldquo;OnNamespaceExceptForAlertmanagerNamespace&rdquo;, it is equivalent to &ldquo;AllowAll&rdquo; for the AlertmanagerConfig resources located in the Alertmanager&rsquo;s namespace and &ldquo;DenyAll&rdquo; for all other resources.
+- When <code>alertmanagerConfigNamespaceSelector</code> is &ldquo;OnNamespace&rdquo;, it is equivalent to &ldquo;AllowAll&rdquo; for the main AlertmanagerConfig resource (defined in <code>.spec.alertmanagerConfig.name</code>) and &ldquo;DenyAll&rdquo; for all other resources.
+- &ldquo;AllowAll&rdquo; allows any AlertmanagerConfig resource to reference files from the container&rsquo;s filesystem (use with caution).</p>
+<p>By default, the operator uses the &ldquo;FromAlertmanagerConfigMatcherStrategy&rdquo; mode.</p>
+</td>
+</tr>
+<tr>
+<td>
 <code>minReadySeconds</code><br/>
 <em>
 int32
@@ -958,6 +986,22 @@ AlertmanagerLimitsSpec
 <td>
 <em>(Optional)</em>
 <p>limits defines the limits command line flags when starting Alertmanager.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>autoGomemlimit</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.AutoGomemlimitSpec">
+AutoGomemlimitSpec
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>autoGomemlimit defines the automatic GOMEMLIMIT command line flags when
+starting Alertmanager.</p>
+<p>It requires Alertmanager &gt;= v0.35.0.</p>
 </td>
 </tr>
 <tr>
@@ -4014,6 +4058,26 @@ namespace only.</p>
 </tr>
 <tr>
 <td>
+<code>ruleConfigMapsMinimumCount</code><br/>
+<em>
+int32
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>ruleConfigMapsMinimumCount defines the minimum number of rule ConfigMap volumes
+mounted in each Prometheus Pod. Unused volumes reference ConfigMaps that do
+not exist and are mounted with optional: true.
+Reserving volumes avoids a Pod rollout when the number of generated rule
+ConfigMaps changes within this minimum. ConfigMaps that are no longer needed
+are still deleted.
+All generated rule ConfigMaps are mounted even if their count exceeds this
+value. Changing the number of mounted volumes triggers a Pod rollout.
+Defaults to 3. Set to 0 to mount only the generated rule ConfigMaps.</p>
+</td>
+</tr>
+<tr>
+<td>
 <code>query</code><br/>
 <em>
 <a href="#monitoring.coreos.com/v1.QuerySpec">
@@ -6123,6 +6187,39 @@ proxies during CONNECT requests.</p>
 <td></td>
 </tr></tbody>
 </table>
+<h3 id="monitoring.coreos.com/v1.AlertmanagerConfigFileSystemMode">AlertmanagerConfigFileSystemMode
+(<code>string</code> alias)</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.AlertmanagerSpec">AlertmanagerSpec</a>)
+</p>
+<div>
+</div>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr><td><p>&#34;AllowAll&#34;</p></td>
+<td><p>AllowAllAlertmanagerConfigFileSystemMode (&ldquo;AllowAll&rdquo;) allows any
+AlertmanagerConfig resource to reference files from the Alertmanager
+container&rsquo;s filesystem.</p>
+</td>
+</tr><tr><td><p>&#34;DenyAll&#34;</p></td>
+<td><p>DenyAllAlertmanagerConfigFileSystemMode (&ldquo;DenyAll&rdquo;) denies any
+AlertmanagerConfig resource which references files from the Alertmanager
+container&rsquo;s filesystem.</p>
+</td>
+</tr><tr><td><p>&#34;FromAlertmanagerConfigMatcherStrategy&#34;</p></td>
+<td><p>FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode
+(&ldquo;FromAlertmanagerConfigMatcherStrategy&rdquo;) uses the
+<code>alertmanagerConfigNamespaceSelector</code> field to make a decision on
+denying/allowing AlertmanagerConfig resources which reference files from
+the Alertmanager container&rsquo;s filesystem.</p>
+</td>
+</tr></tbody>
+</table>
 <h3 id="monitoring.coreos.com/v1.AlertmanagerConfigMatcherStrategy">AlertmanagerConfigMatcherStrategy
 </h3>
 <p>
@@ -7596,6 +7693,34 @@ process incoming alerts.</p>
 </tr>
 <tr>
 <td>
+<code>alertmanagerConfigFileSystemMode</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.AlertmanagerConfigFileSystemMode">
+AlertmanagerConfigFileSystemMode
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>alertmanagerConfigFileSystemMode defines how the operator handles
+AlertmanagerConfig resources which have references to the Alertmanager
+container&rsquo;s filesystem (as opposed to secret key references). Users
+controlling the receiver&rsquo;s service may create an AlertmanagerConfig
+resource with a reference to a container&rsquo;s file (for instance using
+<code>botTokenFile</code> for the Telegram receiver) and exfiltrate sensitive
+content from files located in the Alertmanager container.</p>
+<p>Supported values are:
+- &ldquo;DenyAll&rdquo; denies any AlertmanagerConfig resource referencing files from the container&rsquo;s filesystem, non-compliant resources are rejected.
+- &ldquo;FromAlertmanagerConfigMatcherStrategy&rdquo; uses the <code>alertmanagerConfigNamespaceSelector</code> field to make a decision
+- When <code>alertmanagerConfigNamespaceSelector</code> is &ldquo;None&rdquo;, it is equivalent to &ldquo;AllowAll&rdquo;
+- When <code>alertmanagerConfigNamespaceSelector</code> is &ldquo;OnNamespaceExceptForAlertmanagerNamespace&rdquo;, it is equivalent to &ldquo;AllowAll&rdquo; for the AlertmanagerConfig resources located in the Alertmanager&rsquo;s namespace and &ldquo;DenyAll&rdquo; for all other resources.
+- When <code>alertmanagerConfigNamespaceSelector</code> is &ldquo;OnNamespace&rdquo;, it is equivalent to &ldquo;AllowAll&rdquo; for the main AlertmanagerConfig resource (defined in <code>.spec.alertmanagerConfig.name</code>) and &ldquo;DenyAll&rdquo; for all other resources.
+- &ldquo;AllowAll&rdquo; allows any AlertmanagerConfig resource to reference files from the container&rsquo;s filesystem (use with caution).</p>
+<p>By default, the operator uses the &ldquo;FromAlertmanagerConfigMatcherStrategy&rdquo; mode.</p>
+</td>
+</tr>
+<tr>
+<td>
 <code>minReadySeconds</code><br/>
 <em>
 int32
@@ -7672,6 +7797,22 @@ AlertmanagerLimitsSpec
 <td>
 <em>(Optional)</em>
 <p>limits defines the limits command line flags when starting Alertmanager.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>autoGomemlimit</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.AutoGomemlimitSpec">
+AutoGomemlimitSpec
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>autoGomemlimit defines the automatic GOMEMLIMIT command line flags when
+starting Alertmanager.</p>
+<p>It requires Alertmanager &gt;= v0.35.0.</p>
 </td>
 </tr>
 <tr>
@@ -7965,6 +8106,21 @@ uint32
 <code>--web.timeout</code> flag.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>corsOrigin</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>corsOrigin is a fully anchored regular expression matching the origins
+allowed to call the API from a browser. This corresponds to the
+Alertmanager&rsquo;s <code>--web.cors.origin</code> flag.
+It requires Alertmanager &gt;= v0.34.2.</p>
+</td>
+</tr>
 </tbody>
 </table>
 <h3 id="monitoring.coreos.com/v1.ArbitraryFSAccessThroughSMsConfig">ArbitraryFSAccessThroughSMsConfig
@@ -8136,6 +8292,73 @@ string
 <td>
 <em>(Optional)</em>
 <p>credentialsFile defines the file to read a secret from, mutually exclusive with <code>credentials</code>.</p>
+</td>
+</tr>
+</tbody>
+</table>
+<h3 id="monitoring.coreos.com/v1.AutoGomemlimitSpec">AutoGomemlimitSpec
+</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.AlertmanagerSpec">AlertmanagerSpec</a>)
+</p>
+<div>
+<p>AutoGomemlimitSpec defines the automatic GOMEMLIMIT command line flags when starting Alertmanager.
+It requires Alertmanager &gt;= v0.35.0.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>enabled</code><br/>
+<em>
+bool
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>enabled sets GOMEMLIMIT to match the
+Linux container or system memory limit. This corresponds to the
+Alertmanager&rsquo;s <code>--auto-gomemlimit</code> flag.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>ratio</code><br/>
+<em>
+<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity">
+k8s.io/apimachinery/pkg/api/resource.Quantity
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>ratio defines the ratio of reserved GOMEMLIMIT memory to the detected
+maximum container or system memory. The value must be greater than 0 and
+less than or equal to 1. This corresponds to the Alertmanager&rsquo;s
+<code>--auto-gomemlimit.ratio</code> flag.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>refreshInterval</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.GoDuration">
+GoDuration
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>refreshInterval defines the interval at which to re-detect the container
+or system memory limit and update GOMEMLIMIT accordingly. It is useful
+when the limit can change at runtime, e.g. with a Vertical Pod Autoscaler.
+This corresponds to the Alertmanager&rsquo;s <code>--auto-gomemlimit.refresh-interval</code> flag.</p>
 </td>
 </tr>
 </tbody>
@@ -12246,7 +12469,7 @@ URL
 <h3 id="monitoring.coreos.com/v1.GoDuration">GoDuration
 (<code>string</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.AlertmanagerSpec">AlertmanagerSpec</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.AlertmanagerSpec">AlertmanagerSpec</a>, <a href="#monitoring.coreos.com/v1.AutoGomemlimitSpec">AutoGomemlimitSpec</a>)
 </p>
 <div>
 <p>GoDuration is a valid time duration that can be parsed by Go&rsquo;s time.ParseDuration() function.
@@ -17397,6 +17620,26 @@ Kubernetes meta/v1.LabelSelector
 <p>ruleNamespaceSelector defines the namespaces to match for PrometheusRule discovery. An empty label selector
 matches all namespaces. A null label selector matches the current
 namespace only.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>ruleConfigMapsMinimumCount</code><br/>
+<em>
+int32
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>ruleConfigMapsMinimumCount defines the minimum number of rule ConfigMap volumes
+mounted in each Prometheus Pod. Unused volumes reference ConfigMaps that do
+not exist and are mounted with optional: true.
+Reserving volumes avoids a Pod rollout when the number of generated rule
+ConfigMaps changes within this minimum. ConfigMaps that are no longer needed
+are still deleted.
+All generated rule ConfigMaps are mounted even if their count exceeds this
+value. Changing the number of mounted volumes triggers a Pod rollout.
+Defaults to 3. Set to 0 to mount only the generated rule ConfigMaps.</p>
 </td>
 </tr>
 <tr>
@@ -35299,7 +35542,11 @@ string
 <td>
 <em>(Optional)</em>
 <p>msteamsConfigs defines the list of MSTeams configurations.
-It requires Alertmanager &gt;= 0.26.0.</p>
+It requires Alertmanager &gt;= 0.26.0.
+Deprecated: Microsoft is deprecating the creation and usage
+of Microsoft 365 connectors via Microsoft Teams.
+Consider migrating to Flow-based MSTeamsV2.
+<a href="https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/">https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/</a></p>
 </td>
 </tr>
 <tr>
@@ -35638,6 +35885,21 @@ When true, @username and #channel references become clickable links.</p>
 <em>(Optional)</em>
 <p>actions defines interactive actions to include in the message.
 These appear as buttons that users can click to trigger responses.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>messageText</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>messageText is a top-level message text, shown above the attachment
+and used in desktop and push notifications.
+If unset, notifications show only a generic placeholder.
+It requires Alertmanager &gt;= v0.35.0.</p>
 </td>
 </tr>
 <tr>
@@ -37678,6 +37940,21 @@ when alert state changes. Please note that Webhook URLs do not support updates.
 It requires Alertmanager &gt;= v0.32.0.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>postUpdatesToThread</code><br/>
+<em>
+bool
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>postUpdatesToThread posts subsequent notifications of an alert group as
+replies in the thread of the initial message instead of new channel messages.
+Please note that Webhook URLs do not support threads.
+It requires Alertmanager &gt;= v0.35.0.</p>
+</td>
+</tr>
 </tbody>
 </table>
 <h3 id="monitoring.coreos.com/v1alpha1.SlackConfirmationField">SlackConfirmationField
@@ -37963,7 +38240,7 @@ int64
 <em>(Optional)</em>
 <p>messageThreadID defines the Telegram Group Topic ID for threaded messages.
 This allows sending messages to specific topics within Telegram groups.
-It requires Alertmanager &gt;= 0.26.0.</p>
+It requires Alertmanager &gt;= 0.28.0.</p>
 </td>
 </tr>
 <tr>
@@ -41176,7 +41453,11 @@ string
 <td>
 <em>(Optional)</em>
 <p>msteamsConfigs defines the list of MSTeams configurations.
-It requires Alertmanager &gt;= 0.26.0.</p>
+It requires Alertmanager &gt;= 0.26.0.
+Deprecated: Microsoft is deprecating the creation and usage
+of Microsoft 365 connectors via Microsoft Teams.
+Consider migrating to Flow-based MSTeamsV2.
+<a href="https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/">https://devblogs.microsoft.com/microsoft365dev/retirement-of-office-365-connectors-within-microsoft-teams/</a></p>
 </td>
 </tr>
 <tr>
@@ -41515,6 +41796,21 @@ When true, @username and #channel references become clickable links.</p>
 <em>(Optional)</em>
 <p>actions defines interactive actions to include in the message.
 These appear as buttons that users can click to trigger responses.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>messageText</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>messageText is a top-level message text, shown above the attachment
+and used in desktop and push notifications.
+If unset, notifications show only a generic placeholder.
+It requires Alertmanager &gt;= v0.35.0.</p>
 </td>
 </tr>
 <tr>
@@ -42426,6 +42722,21 @@ when alert state changes. Please note that Webhook URLs do not support updates.
 It requires Alertmanager &gt;= v0.32.0.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>postUpdatesToThread</code><br/>
+<em>
+bool
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>postUpdatesToThread posts subsequent notifications of an alert group as
+replies in the thread of the initial message instead of new channel messages.
+Please note that Webhook URLs do not support threads.
+It requires Alertmanager &gt;= v0.35.0.</p>
+</td>
+</tr>
 </tbody>
 </table>
 <h3 id="monitoring.coreos.com/v1beta1.SlackConfirmationField">SlackConfirmationField
@@ -42659,7 +42970,7 @@ int64
 <em>(Optional)</em>
 <p>messageThreadID defines the Telegram Group Topic ID for threaded messages.
 This allows sending messages to specific topics within Telegram groups.
-It requires Alertmanager &gt;= 0.26.0.</p>
+It requires Alertmanager &gt;= 0.28.0.</p>
 </td>
 </tr>
 <tr>

@@ -1128,6 +1128,29 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 	_, err = framework.KubeClient.CoreV1().Secrets(configNs).Create(context.Background(), msteamsv2Secret, metav1.CreateOptions{})
 	require.NoError(t, err)
 
+	rocketchatSecret := &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "rocketchat",
+		},
+		Data: map[string][]byte{
+			"token":    []byte("abcdef"),
+			"token-id": []byte("abcdef12345"),
+		},
+	}
+	_, err = framework.KubeClient.CoreV1().Secrets(configNs).Create(context.Background(), rocketchatSecret, metav1.CreateOptions{})
+	require.NoError(t, err)
+
+	discordSecret := &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "discord",
+		},
+		Data: map[string][]byte{
+			"apiurl": []byte("https://discord.api.url"),
+		},
+	}
+	_, err = framework.KubeClient.CoreV1().Secrets(configNs).Create(context.Background(), discordSecret, metav1.CreateOptions{})
+	require.NoError(t, err)
+
 	// A valid AlertmanagerConfig resource with many receivers.
 	configCR := &monitoringv1alpha1.AlertmanagerConfig{
 		ObjectMeta: metav1.ObjectMeta{
@@ -1308,6 +1331,24 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 						Key: "webhook-url",
 					},
 					Title: new("Alert"),
+				}},
+				RocketChatConfigs: []monitoringv1alpha1.RocketChatConfig{{
+					APIURL: ptr.To(monitoringv1alpha1.URL("https://rocketchat.api.url")),
+					Token: corev1.SecretKeySelector{
+						Key:                  "token",
+						LocalObjectReference: corev1.LocalObjectReference{Name: "rocketchat"},
+					},
+					TokenID: corev1.SecretKeySelector{
+						Key:                  "token-id",
+						LocalObjectReference: corev1.LocalObjectReference{Name: "rocketchat"},
+					},
+				}},
+				DiscordConfigs: []monitoringv1alpha1.DiscordConfig{{
+					APIURL: corev1.SecretKeySelector{
+						Key:                  "apiurl",
+						LocalObjectReference: corev1.LocalObjectReference{Name: "discord"},
+					},
+					Title: new("infra-alert"),
 				}},
 			}},
 		},
@@ -1646,6 +1687,9 @@ receivers:
   - api_url: https://telegram.api.url
     bot_token: bipbop
     chat_id: 12345
+  discord_configs:
+  - webhook_url: https://discord.api.url
+    title: infra-alert
   webex_configs:
   - http_config:
       authorization:
@@ -1660,6 +1704,12 @@ receivers:
   msteamsv2_configs:
   - webhook_url: https://msteamsv2.webhook.url
     title: Alert
+  rocketchat_configs:
+  - api_url: https://rocketchat.api.url
+    token_id: abcdef12345
+    token: abcdef
+    short_fields: false
+    link_names: false
 - name: %s/e2e-test-amconfig-sub-routes/e2e
   webhook_configs:
   - url: http://test.url
@@ -2112,7 +2162,8 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
 					},
 					Key: "secret",
 				},
-				RequireTLS: new(true),
+				RequireTLS:       new(true),
+				ForceImplicitTLS: new(true),
 			},
 			ResolveTimeout: "30s",
 			HTTPConfigWithProxy: &monitoringv1.HTTPConfigWithProxy{
@@ -2164,6 +2215,12 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
 			PagerdutyURL: ptr.To(monitoringv1.URL("https://pagerduty.url")),
 			TelegramConfig: &monitoringv1.GlobalTelegramConfig{
 				APIURL: ptr.To(monitoringv1.URL("https://telegram.api.url")),
+				BotToken: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "telegram",
+					},
+					Key: "bottoken",
+				},
 			},
 			WeChatConfig: &monitoringv1.GlobalWeChatConfig{
 				APIURL: ptr.To(monitoringv1.URL("https://wechat.api.url")),
@@ -2328,6 +2385,14 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
 			"apikey": []byte(`abcdef1234567890`),
 		},
 	}
+	telegram := corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "telegram",
+		},
+		Data: map[string][]byte{
+			"bottoken": []byte(`123456:abcdef1234567890`),
+		},
+	}
 
 	ctx := context.Background()
 	_, err = framework.KubeClient.CoreV1().ConfigMaps(ns).Create(ctx, &cm, metav1.CreateOptions{})
@@ -2351,6 +2416,8 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
 	_, err = framework.KubeClient.CoreV1().Secrets(ns).Create(ctx, &slack, metav1.CreateOptions{})
 	require.NoError(t, err)
 	_, err = framework.KubeClient.CoreV1().Secrets(ns).Create(ctx, &opsgenie, metav1.CreateOptions{})
+	require.NoError(t, err)
+	_, err = framework.KubeClient.CoreV1().Secrets(ns).Create(ctx, &telegram, metav1.CreateOptions{})
 	require.NoError(t, err)
 
 	_, err = framework.CreateAlertmanagerAndWaitUntilReady(ctx, alertmanager)
@@ -2376,6 +2443,7 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
   smtp_auth_secret: secret
   smtp_auth_identity: dev@smtp.example.org
   smtp_require_tls: true
+  smtp_force_implicit_tls: true
   slack_api_url: https://slack.api.url
   pagerduty_url: https://pagerduty.url
   opsgenie_api_url: https://opsgenie.api.url
@@ -2386,6 +2454,7 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
   victorops_api_url: https://victorops.api.url
   victorops_api_key: abcdef1234567890
   telegram_api_url: https://telegram.api.url
+  telegram_bot_token: 123456:abcdef1234567890
   webex_api_url: https://webex.api.url
   jira_api_url: https://jira.api.url
   rocketchat_api_url: https://rocketchat.api.url
@@ -2994,6 +3063,59 @@ func testAlertmanagerCRDValidation(t *testing.T) {
 			},
 			expectedError: true,
 		},
+		//
+		// Web CORS Origin Validation:
+		//
+		{
+			name: "valid-cors-origin",
+			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
+				Replicas: &replicas,
+				Web: &monitoringv1.AlertmanagerWebSpec{
+					CORSOrigin: new(`https://example\.com`),
+				},
+			},
+			expectedError: false,
+		},
+		{
+			name: "valid-cors-origin-alternation",
+			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
+				Replicas: &replicas,
+				Web: &monitoringv1.AlertmanagerWebSpec{
+					CORSOrigin: new(`https?://(foo|bar)\.example\.com`),
+				},
+			},
+			expectedError: false,
+		},
+		{
+			name: "invalid-cors-origin-empty",
+			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
+				Replicas: &replicas,
+				Web: &monitoringv1.AlertmanagerWebSpec{
+					CORSOrigin: new(``), // Empty string violates MinLength constraint
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-cors-origin-unclosed-group",
+			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
+				Replicas: &replicas,
+				Web: &monitoringv1.AlertmanagerWebSpec{
+					CORSOrigin: new(`https://(foo`), // Not a valid regular expression
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-cors-origin-bad-char-class",
+			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
+				Replicas: &replicas,
+				Web: &monitoringv1.AlertmanagerWebSpec{
+					CORSOrigin: new(`[a-`), // Not a valid regular expression
+				},
+			},
+			expectedError: true,
+		},
 	}
 
 	for _, test := range tests {
@@ -3307,6 +3429,35 @@ func testAMScaleUpWithoutLabels(t *testing.T) {
 	sts, err := stsClient.Get(ctx, stsName, metav1.GetOptions{})
 	require.NoError(t, err)
 	require.NotEmpty(t, sts.GetLabels(), "expected labels to be restored on the StatefulSet by the operator")
+}
+
+func testAlertmanagerAutoGomemlimit(t *testing.T) {
+	// Don't run Alertmanager tests in parallel. See
+	// https://github.com/prometheus/alertmanager/issues/1835 for details.
+	ctx := context.Background()
+	testCtx := framework.NewTestCtx(t)
+	defer testCtx.Cleanup(t)
+	ns := framework.CreateNamespace(ctx, t, testCtx)
+	framework.SetupPrometheusRBAC(ctx, t, testCtx, ns)
+
+	name := "test"
+	am := framework.MakeBasicAlertmanager(ns, name, 1)
+	am.Spec.AutoGomemlimit = &monitoringv1.AutoGomemlimitSpec{
+		Enabled:         new(true),
+		Ratio:           new(resource.MustParse("0.7")),
+		RefreshInterval: new(monitoringv1.GoDuration("5m")),
+	}
+	// Set a memory limit so that Alertmanager can detect it from the cgroup.
+	am.Spec.Resources = corev1.ResourceRequirements{
+		Limits: corev1.ResourceList{
+			corev1.ResourceMemory: resource.MustParse("200Mi"),
+		},
+	}
+
+	_, err := framework.CreateAlertmanagerAndWaitUntilReady(ctx, am)
+	require.NoError(t, err)
+
+	require.NoError(t, framework.DeleteAlertmanagerAndWaitUntilGone(ctx, ns, name))
 }
 
 func testAlertmanagerZeroDuration(t *testing.T) {
