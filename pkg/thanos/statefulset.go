@@ -481,14 +481,14 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 
 	operatorContainers := append([]corev1.Container{
 		{
-			Name:                     "thanos-ruler",
-			Image:                    trImagePath,
-			ImagePullPolicy:          tr.Spec.ImagePullPolicy,
-			Args:                     containerArgs,
-			Env:                      trEnvVars,
-			VolumeMounts:             trVolumeMounts,
-			Resources:                tr.Spec.Resources,
-			Ports:                    ports,
+			Name:            "thanos-ruler",
+			Image:           trImagePath,
+			ImagePullPolicy: tr.Spec.ImagePullPolicy,
+			Args:            containerArgs,
+			Env:             trEnvVars,
+			VolumeMounts:    trVolumeMounts,
+			Resources:       tr.Spec.Resources,
+			Ports:           ports,
 			// Add only a readiness probe, see https://github.com/prometheus-operator/prometheus-operator/issues/7096 for the rationale.
 			ReadinessProbe:           makeReadinessProbe(tr.Spec.ListenLocal, portName, isHTTPS),
 			TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
