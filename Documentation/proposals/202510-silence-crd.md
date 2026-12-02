@@ -428,7 +428,9 @@ The operator's access to Alertmanager is mediated by the Secret, not by a direct
 
 What the sidecar does have to handle is **transport**: when `spec.web.tlsConfig` is set, Alertmanager serves HTTPS, and where that configuration demands client certificates the sidecar must present one. Both are satisfied by the `--web-config-file` flag described under [Configuration](#configuration), which hands the sidecar the same server web config the `config-reloader` already receives. This keeps connection configuration proportional to Alertmanager instances rather than to the number of Silence resources, and keeps secret references out of a resource that application teams create for themselves.
 
-Should the operator later grow real authentication fields for the Alertmanager web server, the sidecar inherits them by the same route, and nothing in the Silence API changes.
+**This gap is operator-wide, not specific to Alertmanager.** No workload managed by the operator can have authentication configured on its web server today; the long-standing request is [#4200](https://github.com/prometheus-operator/prometheus-operator/issues/4200), and the live design for it is [PR #8577](https://github.com/prometheus-operator/prometheus-operator/pull/8577), which proposes adding `basicAuthUsers` and `internalUser` to the same `WebConfigFileFields` struct discussed above, for `Prometheus`, `Alertmanager` and `ThanosRuler` alike.
+
+That proposal is the right place to solve it, and this one neither duplicates nor blocks on it. Its `internalUser` field exists precisely to keep **in-pod callers** working once authentication is switched on, and it already enumerates three: the kubelet probes, `prometheus-config-reloader`, and the Thanos sidecar. The `silence-sidecar` is simply a fourth. If #8577 lands, the sidecar consumes the `internalUser` credential exactly as the `config-reloader` does — the Secret mounted into the container, the password read from a file and re-read per request so rotation needs no restart, and the username passed as a flag. Nothing in the `Silence` API changes, and nothing in this design has to be revisited.
 
 **Auth failures must still be distinguishable from connectivity failures.** Even though the operator configures no authentication itself, a `401` or `403` remains a distinct and diagnosable outcome — deployments commonly front Alertmanager with an authenticating proxy, and a TLS configuration requiring client certificates can reject the sidecar outright. The sidecar must classify Alertmanager API responses and expose `401`/`403` under a distinct counter or metric label (e.g. `reason="unauthorized"`) so operators can tell it apart from a connectivity failure (`reason="unreachable"`). A refused request is not an outage.
 
@@ -436,7 +438,7 @@ Should the operator later grow real authentication fields for the Alertmanager w
 
 **Propagation is bounded by the kubelet, and that is accepted.** After the operator writes the Secret, the mounted file is refreshed on the kubelet's own schedule — in the usual configuration within about a minute. The sidecar's filesystem watch then reconciles within seconds. Note that the sidecar's 30-second poll does not shorten this: the latency is the kubelet updating the file, not the sidecar noticing that it changed.
 
-An earlier revision of this proposal closed that gap by having the operator patch an annotation onto each Alertmanager pod after every Secret write, prompting an immediate remount. That mechanism is not adopted. It would require granting the operator `patch` on `pods` cluster-wide — the operator holds only `list` today — which is a broad escalation to buy seconds. It also depends on the kubelet re-reconciling volumes in response to an unrelated pod update, which is observed behavior rather than a documented guarantee. Against that, [Non-Goals](#non-goals) already states that real-time sync is not promised and eventual consistency is sufficient, so the RBAC table in [Feature Gate](#feature-gate) needs no `pods` entry at all.
+An earlier revision closed that gap by having the operator patch an annotation onto each Alertmanager pod after every Secret write. That mechanism is not adopted; the reasoning is recorded under [Immediate propagation via pod nudge](#immediate-propagation-via-pod-nudge). Consequently the RBAC table in [Feature Gate](#feature-gate) needs no `pods` entry.
 
 If propagation latency ever proves to be a real constraint, the remedy is the API-watching sidecar recorded under [Alternatives](#per-namespace-or-sharded-secrets), which removes the kubelet from the path entirely.
 
@@ -519,6 +521,20 @@ An alternative is to **assign each silence to a specific pod** — for example, 
 4. **Simplicity.** The brute-force approach has no special cases. Every sidecar does the same thing, and the outcome is correct whether zero, one, or all of them succeed. Distribution introduces conditional logic (am I the owner of this silence?), failure detection (is the owner pod healthy?), and handoff (reassign on scale or failure).
 
 The redundant API calls are cheap relative to the operational complexity of distributed ownership. Alertmanager's silence API is designed for concurrent writes — the annotation UID is the natural deduplication key, and the gossip mesh ensures eventual consistency. The current design leans into this rather than fighting it.
+
+### Immediate propagation via pod nudge
+
+An earlier revision of this proposal shortened Secret propagation by having the operator patch an annotation (e.g. `operator.prometheus.io/silences-updated: <timestamp>`) onto each Alertmanager pod after every Secret write. The intent was to prompt the kubelet to reconcile the pod and remount its volumes at once, so the sidecar's filesystem watch would fire within seconds rather than waiting out the kubelet's sync period of roughly a minute.
+
+It was not adopted:
+
+1. **Cost disproportionate to benefit.** Patching pod annotations requires `patch` on `pods`, which the operator does not hold — its ClusterRole grants only `list`. RBAC is static, so the verb would be granted cluster-wide to every installation, including the majority that never enable the `SilenceCRD` gate. That is a permanent, broad privilege increase bought with a latency improvement measured in seconds.
+
+2. **The benefit is not guaranteed.** The mechanism relies on the kubelet re-reconciling mounted volumes in response to an otherwise irrelevant pod update. That is observed behavior, not a documented contract, so the grant could be paid in full without the latency reliably improving.
+
+3. **The property is already disclaimed.** [Non-Goals](#non-goals) states that real-time sync is not promised and eventual consistency is sufficient. The nudge purchases a guarantee the proposal explicitly does not make.
+
+Dropping it widens the window in which replicas hold different revisions of `silences.json`, which is precisely why the `revision` guard described under [Drift Detection](#drift-detection) is load-bearing rather than merely defensive. Should propagation latency ever become a genuine constraint, the API-watching sidecar discussed under [Per-namespace or sharded Secrets](#per-namespace-or-sharded-secrets) removes the kubelet from the path altogether and offers an actual guarantee, at the cost of RBAC on the Alertmanager service account.
 
 ### Use `createdBy` as the correlation key
 
