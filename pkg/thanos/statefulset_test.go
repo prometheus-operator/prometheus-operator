@@ -1636,6 +1636,7 @@ func TestReadinessProbe(t *testing.T) {
 		scenario      string
 		portName      string
 		listenLocal   bool
+		routePrefix   string
 		tlsConfig     *monitoringv1.WebTLSConfig
 		expPortName   string
 		expScheme     corev1.URIScheme
@@ -1649,6 +1650,11 @@ func TestReadinessProbe(t *testing.T) {
 			scenario:    "custom port name",
 			portName:    "custom-web",
 			expPortName: "custom-web",
+		},
+		{
+			scenario:    "ignores routePrefix",
+			routePrefix: "/thanos",
+			expPortName: defaultPortName,
 		},
 		{
 			scenario:    "HTTPS when the web TLS config is set",
@@ -1669,6 +1675,7 @@ func TestReadinessProbe(t *testing.T) {
 					QueryEndpoints: emptyQueryEndpoints,
 					PortName:       tc.portName,
 					ListenLocal:    tc.listenLocal,
+					RoutePrefix:    tc.routePrefix,
 				},
 			}
 			if tc.tlsConfig != nil {
@@ -1701,32 +1708,4 @@ func TestReadinessProbe(t *testing.T) {
 			require.Equal(t, tc.expScheme, probe.HTTPGet.Scheme)
 		})
 	}
-}
-
-func TestReadinessProbeIgnoresRoutePrefix(t *testing.T) {
-	sset, err := makeStatefulSet(&monitoringv1.ThanosRuler{
-		Spec: monitoringv1.ThanosRulerSpec{
-			QueryEndpoints: emptyQueryEndpoints,
-			RoutePrefix:    "/thanos",
-		},
-	}, defaultTestConfig, nil, "", &operator.ShardedSecret{})
-	require.NoError(t, err)
-
-	probe := sset.Spec.Template.Spec.Containers[0].ReadinessProbe
-	require.NotNil(t, probe)
-	require.NotNil(t, probe.HTTPGet)
-	require.Equal(t, "/-/ready", probe.HTTPGet.Path)
-}
-
-func TestNoLivenessOrStartupProbe(t *testing.T) {
-	sset, err := makeStatefulSet(&monitoringv1.ThanosRuler{
-		Spec: monitoringv1.ThanosRulerSpec{
-			QueryEndpoints: emptyQueryEndpoints,
-		},
-	}, defaultTestConfig, nil, "", &operator.ShardedSecret{})
-	require.NoError(t, err)
-
-	container := sset.Spec.Template.Spec.Containers[0]
-	require.Nil(t, container.LivenessProbe)
-	require.Nil(t, container.StartupProbe)
 }

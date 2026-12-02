@@ -316,8 +316,6 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 		thanosrulerURIScheme = "https"
 	}
 
-	readinessProbe := makeReadinessProbe(tr.Spec.ListenLocal, portName, isHTTPS)
-
 	if tr.Spec.GRPCServerTLSConfig != nil {
 		tls := tr.Spec.GRPCServerTLSConfig
 		if tls.CertFile != "" {
@@ -491,7 +489,8 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 			VolumeMounts:             trVolumeMounts,
 			Resources:                tr.Spec.Resources,
 			Ports:                    ports,
-			ReadinessProbe:           readinessProbe, // only a readiness probe, see issue 7096.
+			// Add only a readiness probe, see https://github.com/prometheus-operator/prometheus-operator/issues/7096 for the rationale.
+			ReadinessProbe:           makeReadinessProbe(tr.Spec.ListenLocal, portName, isHTTPS),
 			TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
 			SecurityContext: &corev1.SecurityContext{
 				AllowPrivilegeEscalation: new(false),
@@ -641,11 +640,6 @@ func rulerConfigSecretName(name string) string {
 	return fmt.Sprintf("%s-config", prefixedName(name))
 }
 
-// makeReadinessProbe returns the readiness probe for the thanos-ruler
-// container. Thanos Ruler reports readiness on /-/ready as soon as its gRPC
-// server is listening, so probing that endpoint also covers the gRPC API
-// consumed by Thanos Query. The handler is registered at the root of the
-// HTTP server, hence spec.routePrefix doesn't apply.
 func makeReadinessProbe(listenLocal bool, portName string, isHTTPS bool) *corev1.Probe {
 	probe := &corev1.Probe{
 		TimeoutSeconds:   probeTimeoutSeconds,
