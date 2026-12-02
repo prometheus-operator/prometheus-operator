@@ -4989,6 +4989,80 @@ func testPrometheusCRDValidation(t *testing.T) {
 			expectedError: true,
 		},
 		{
+			name: "invalid-remote-write-queue-config-negative-capacity",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:         "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{Capacity: -1},
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-remote-write-queue-config-min-shards-greater-than-max-shards",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL: "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{
+								MinShards: 10,
+								MaxShards: 5,
+							},
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-remote-write-queue-config-min-shards-greater-than-default-max-shards",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:         "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{MinShards: 100},
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-remote-write-metadata-config-zero-max-samples-per-send",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL: "http://example.com",
+							MetadataConfig: &monitoringv1.MetadataConfig{
+								Send:              true,
+								MaxSamplesPerSend: new(int32(0)),
+							},
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
 			name: "invalid-empty-remote-write-url",
 			prometheusSpec: monitoringv1.PrometheusSpec{
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{

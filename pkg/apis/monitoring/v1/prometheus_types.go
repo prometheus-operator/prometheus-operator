@@ -1954,19 +1954,26 @@ const (
 
 // QueueConfig allows the tuning of remote write's queue_config parameters.
 // This object is referenced in the RemoteWriteSpec object.
+// +kubebuilder:validation:XValidation:rule="self.maxShards == 0 || self.minShards <= self.maxShards",message="minShards must be less than or equal to maxShards"
 // +k8s:openapi-gen=true
 type QueueConfig struct {
 	// capacity defines the number of samples to buffer per shard before we start
 	// dropping them.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	Capacity int `json:"capacity,omitempty"`
 	// minShards defines the minimum number of shards, i.e. amount of concurrency.
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:default=1
 	// +optional
 	MinShards int `json:"minShards,omitempty"`
 	// maxShards defines the maximum number of shards, i.e. amount of concurrency.
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:default=50
 	// +optional
 	MaxShards int `json:"maxShards,omitempty"`
 	// maxSamplesPerSend defines the maximum number of samples per send.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MaxSamplesPerSend int `json:"maxSamplesPerSend,omitempty"`
 	// batchSendDeadline defines the maximum time a sample will wait in buffer.
@@ -1976,9 +1983,11 @@ type QueueConfig struct {
 	// +optional
 	MaxRetries int `json:"maxRetries,omitempty"`
 	// minBackoff defines the initial retry delay. Gets doubled for every retry.
+	// +kubebuilder:default="30ms"
 	// +optional
 	MinBackoff *Duration `json:"minBackoff,omitempty"`
 	// maxBackoff defines the maximum retry delay.
+	// +kubebuilder:default="5s"
 	// +optional
 	MaxBackoff *Duration `json:"maxBackoff,omitempty"`
 	// retryOnRateLimit defines the retry upon receiving a 429 status code from the remote-write storage.
@@ -2488,7 +2497,7 @@ type MetadataConfig struct {
 	// It requires Prometheus >= v2.29.0.
 	//
 	// +optional
-	// +kubebuilder:validation:Minimum=-1
+	// +kubebuilder:validation:Minimum=1
 	MaxSamplesPerSend *int32 `json:"maxSamplesPerSend,omitempty"`
 }
 

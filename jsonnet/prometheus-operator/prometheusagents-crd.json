@@ -4910,7 +4910,7 @@
                             "maxSamplesPerSend": {
                               "description": "maxSamplesPerSend defines the maximum number of metadata samples per send.\n\nIt requires Prometheus >= v2.29.0.",
                               "format": "int32",
-                              "minimum": -1,
+                              "minimum": 1,
                               "type": "integer"
                             },
                             "send": {
@@ -5293,9 +5293,11 @@
                             },
                             "capacity": {
                               "description": "capacity defines the number of samples to buffer per shard before we start\ndropping them.",
+                              "minimum": 0,
                               "type": "integer"
                             },
                             "maxBackoff": {
+                              "default": "5s",
                               "description": "maxBackoff defines the maximum retry delay.",
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
@@ -5306,19 +5308,25 @@
                             },
                             "maxSamplesPerSend": {
                               "description": "maxSamplesPerSend defines the maximum number of samples per send.",
+                              "minimum": 0,
                               "type": "integer"
                             },
                             "maxShards": {
+                              "default": 50,
                               "description": "maxShards defines the maximum number of shards, i.e. amount of concurrency.",
+                              "minimum": 0,
                               "type": "integer"
                             },
                             "minBackoff": {
+                              "default": "30ms",
                               "description": "minBackoff defines the initial retry delay. Gets doubled for every retry.",
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
                             },
                             "minShards": {
+                              "default": 1,
                               "description": "minShards defines the minimum number of shards, i.e. amount of concurrency.",
+                              "minimum": 0,
                               "type": "integer"
                             },
                             "retryOnRateLimit": {
@@ -5331,7 +5339,13 @@
                               "type": "string"
                             }
                           },
-                          "type": "object"
+                          "type": "object",
+                          "x-kubernetes-validations": [
+                            {
+                              "message": "minShards must be less than or equal to maxShards",
+                              "rule": "self.maxShards == 0 || self.minShards <= self.maxShards"
+                            }
+                          ]
                         },
                         "remoteTimeout": {
                           "description": "remoteTimeout defines the timeout for requests to the remote write endpoint.",
