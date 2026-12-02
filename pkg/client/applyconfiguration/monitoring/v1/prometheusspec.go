@@ -104,7 +104,7 @@ type PrometheusSpecApplyConfiguration struct {
 	//
 	// https://prometheus.io/docs/prometheus/latest/configuration/configuration/#alert_relabel_configs
 	//
-	// The user is responsible for making sure that the configurations are valid
+	// # The user is responsible for making sure that the configurations are valid
 	//
 	// Note that using this feature may expose the possibility to break
 	// upgrades of Prometheus. It is advised to review Prometheus release notes
@@ -119,7 +119,7 @@ type PrometheusSpecApplyConfiguration struct {
 	//
 	// https://prometheus.io/docs/prometheus/latest/configuration/configuration/#alertmanager_config
 	//
-	// The user is responsible for making sure that the configurations are valid
+	// # The user is responsible for making sure that the configurations are valid
 	//
 	// Note that using this feature may expose the possibility to break
 	// upgrades of Prometheus. It is advised to review Prometheus release notes

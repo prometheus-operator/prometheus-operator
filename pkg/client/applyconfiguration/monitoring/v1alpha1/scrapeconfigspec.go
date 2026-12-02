@@ -179,6 +179,9 @@ type ScrapeConfigSpecApplyConfiguration struct {
 	NameEscapingScheme *monitoringv1.NameEscapingSchemeOptions `json:"nameEscapingScheme,omitempty"`
 	// scrapeClass defines the scrape class to apply.
 	ScrapeClassName *string `json:"scrapeClass,omitempty"`
+	// scrapeFailureLogFile defines the file to which scrape failures are logged.
+	// It requires Prometheus >= v2.55.0
+	ScrapeFailureLogFile *string `json:"scrapeFailureLogFile,omitempty"`
 }
 
 // ScrapeConfigSpecApplyConfiguration constructs a declarative configuration of the ScrapeConfigSpec type for use with
@@ -819,5 +822,13 @@ func (b *ScrapeConfigSpecApplyConfiguration) WithNameEscapingScheme(value monito
 // If called multiple times, the ScrapeClassName field is set to the value of the last call.
 func (b *ScrapeConfigSpecApplyConfiguration) WithScrapeClassName(value string) *ScrapeConfigSpecApplyConfiguration {
 	b.ScrapeClassName = &value
+	return b
+}
+
+// WithScrapeFailureLogFile sets the ScrapeFailureLogFile field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the ScrapeFailureLogFile field is set to the value of the last call.
+func (b *ScrapeConfigSpecApplyConfiguration) WithScrapeFailureLogFile(value string) *ScrapeConfigSpecApplyConfiguration {
+	b.ScrapeFailureLogFile = &value
 	return b
 }
