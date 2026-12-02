@@ -1496,7 +1496,7 @@ func checkOpsGenieConfigs(
 
 		if config.APIKey != nil {
 			if _, err := store.GetSecretKey(ctx, namespace, *config.APIKey); err != nil {
-				return err
+				return fmt.Errorf("apiKey: %w", err)
 			}
 		}
 
@@ -1558,7 +1558,7 @@ func checkDiscordConfigs(
 
 		url, err := store.GetSecretKey(ctx, namespace, config.APIURL)
 		if err != nil {
-			return fmt.Errorf("failed to retrieve API URL: %w", err)
+			return fmt.Errorf("apiURL: %w", err)
 		}
 		if err := validation.ValidateSecretURL(strings.TrimSpace(url)); err != nil {
 			return fmt.Errorf("failed to validate API URL: %w", err)
@@ -1594,11 +1594,11 @@ func checkRocketChatConfigs(
 		}
 
 		if _, err := store.GetSecretKey(ctx, namespace, config.Token); err != nil {
-			return fmt.Errorf("failed to retrieve RocketChat token: %w", err)
+			return fmt.Errorf("token: %w", err)
 		}
 
 		if _, err := store.GetSecretKey(ctx, namespace, config.TokenID); err != nil {
-			return fmt.Errorf("failed to retrieve RocketChat token ID: %w", err)
+			return fmt.Errorf("tokenID: %w", err)
 		}
 
 		version35 := semver.MustParse("0.35.0")
@@ -1627,7 +1627,7 @@ func checkSlackConfigs(
 			var err error
 			slackAPIURL, err = store.GetSecretKey(ctx, namespace, *config.APIURL)
 			if err != nil {
-				return err
+				return fmt.Errorf("apiURL: %w", err)
 			}
 			if err := validation.ValidateSecretURL(strings.TrimSpace(slackAPIURL)); err != nil {
 				return fmt.Errorf("failed to validate API URL: %w", err)
@@ -1686,7 +1686,7 @@ func checkWebhookConfigs(
 		if config.URLSecret != nil {
 			url, err := store.GetSecretKey(ctx, namespace, *config.URLSecret)
 			if err != nil {
-				return err
+				return fmt.Errorf("urlSecret: %w", err)
 			}
 
 			if err := validation.ValidateTemplateURL(strings.TrimSpace(url)); err != nil {
@@ -1721,7 +1721,7 @@ func checkWechatConfigs(
 
 		if config.APISecret != nil {
 			if _, err := store.GetSecretKey(ctx, namespace, *config.APISecret); err != nil {
-				return err
+				return fmt.Errorf("apiSecret: %w", err)
 			}
 		}
 
@@ -1787,12 +1787,12 @@ func checkEmailConfigs(
 	for _, config := range configs {
 		if config.AuthPassword != nil {
 			if _, err := store.GetSecretKey(ctx, namespace, *config.AuthPassword); err != nil {
-				return err
+				return fmt.Errorf("authPassword: %w", err)
 			}
 		}
 		if config.AuthSecret != nil {
 			if _, err := store.GetSecretKey(ctx, namespace, *config.AuthSecret); err != nil {
-				return err
+				return fmt.Errorf("authSecret: %w", err)
 			}
 		}
 
@@ -1827,7 +1827,7 @@ func checkVictorOpsConfigs(
 		}
 		if config.APIKey != nil {
 			if _, err := store.GetSecretKey(ctx, namespace, *config.APIKey); err != nil {
-				return err
+				return fmt.Errorf("apiKey: %w", err)
 			}
 		}
 
@@ -1853,7 +1853,7 @@ func checkPushoverConfigs(
 
 		_, err := store.GetSecretKey(ctx, namespace, *secret, validation.NotEmpty)
 		if err != nil {
-			return fmt.Errorf("'%s': %w", name, err)
+			return fmt.Errorf("%s: %w", name, err)
 		}
 
 		return nil
@@ -1964,7 +1964,7 @@ func checkTelegramConfigs(
 
 		if config.BotToken != nil {
 			if _, err := store.GetSecretKey(ctx, namespace, *config.BotToken); err != nil {
-				return err
+				return fmt.Errorf("botToken: %w", err)
 			}
 		}
 
@@ -1997,7 +1997,7 @@ func checkMSTeamsConfigs(
 			return err
 		}
 
-		if _, err := store.GetSecretKey(ctx, namespace, config.WebhookURL, validation.NotEmpty); err != nil {
+		if _, err := store.GetSecretKey(ctx, namespace, config.WebhookURL); err != nil {
 			return fmt.Errorf("webhookURL: %w", err)
 		}
 
@@ -2084,7 +2084,7 @@ func configureHTTPConfigInStore(ctx context.Context, httpConfig *monitoringv1alp
 	var err error
 	if httpConfig.BearerTokenSecret != nil {
 		if _, err = store.GetSecretKey(ctx, namespace, *httpConfig.BearerTokenSecret); err != nil {
-			return err
+			return fmt.Errorf("bearerTokenSecret: %w", err)
 		}
 	}
 
