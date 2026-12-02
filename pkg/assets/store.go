@@ -26,6 +26,7 @@ import (
 	typedcorev1 "k8s.io/client-go/kubernetes/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 
+	"github.com/prometheus-operator/prometheus-operator/pkg/alertmanager/validation"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 )
 
@@ -166,7 +167,7 @@ func (s *StoreBuilder) AddOAuth2(ctx context.Context, ns string, oauth2 *monitor
 		return err
 	}
 
-	_, err := s.GetKey(ctx, ns, oauth2.ClientID)
+	_, err := s.GetKey(ctx, ns, oauth2.ClientID, validation.NotEmpty)
 	if err != nil {
 		return fmt.Errorf("failed to get oauth2 client id: %w", err)
 	}
@@ -254,7 +255,7 @@ func (s *StoreBuilder) AddAzureOAuth(ctx context.Context, ns string, azureAD *mo
 		return nil
 	}
 
-	_, err := s.GetSecretKey(ctx, ns, azureAD.OAuth.ClientSecret)
+	_, err := s.GetSecretKey(ctx, ns, azureAD.OAuth.ClientSecret, validation.NotEmpty)
 	if err != nil {
 		return fmt.Errorf("failed to read AzureOAuth clientSecret: %w", err)
 	}
@@ -263,19 +264,24 @@ func (s *StoreBuilder) AddAzureOAuth(ctx context.Context, ns string, azureAD *mo
 }
 
 // GetKey processes the given SecretOrConfigMap selector and returns the referenced data.
-func (s *StoreBuilder) GetKey(ctx context.Context, namespace string, sel monitoringv1.SecretOrConfigMap) (string, error) {
+// The optional validators are run against the retrieved value in order and the
+// first error encountered is returned. They aren't run if the selector
+// references neither a Secret nor a ConfigMap.
+func (s *StoreBuilder) GetKey(ctx context.Context, namespace string, sel monitoringv1.SecretOrConfigMap, validators ...func(string) error) (string, error) {
 	switch {
 	case sel.Secret != nil:
-		return s.GetSecretKey(ctx, namespace, *sel.Secret)
+		return s.GetSecretKey(ctx, namespace, *sel.Secret, validators...)
 	case sel.ConfigMap != nil:
-		return s.GetConfigMapKey(ctx, namespace, *sel.ConfigMap)
+		return s.GetConfigMapKey(ctx, namespace, *sel.ConfigMap, validators...)
 	default:
 		return "", nil
 	}
 }
 
 // GetConfigMapKey processes the given ConfigMapKeySelector and returns the referenced data.
-func (s *StoreBuilder) GetConfigMapKey(ctx context.Context, namespace string, sel corev1.ConfigMapKeySelector) (string, error) {
+// The optional validators are run against the retrieved value in order and the
+// first error encountered is returned.
+func (s *StoreBuilder) GetConfigMapKey(ctx context.Context, namespace string, sel corev1.ConfigMapKeySelector, validators ...func(string) error) (string, error) {
 	if namespace == "" {
 		return "", errors.New("namespace cannot be empty")
 	}
@@ -308,7 +314,14 @@ func (s *StoreBuilder) GetConfigMapKey(ctx context.Context, namespace string, se
 		return "", fmt.Errorf("key %q in configmap %q not found", sel.Key, sel.Name)
 	}
 
-	return cm.Data[sel.Key], nil
+	value := cm.Data[sel.Key]
+	for _, validate := range validators {
+		if err := validate(value); err != nil {
+			return "", err
+		}
+	}
+
+	return value, nil
 }
 
 // GetSecretKey processes the given SecretKeySelector and returns the referenced data.
