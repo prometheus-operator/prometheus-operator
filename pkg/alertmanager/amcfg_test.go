@@ -8649,6 +8649,29 @@ func TestSanitizePagerDutyConfig(t *testing.T) {
 			golden: "test_templated_urls_pass_validation_in_pagerduty_config.golden",
 		},
 		{
+			// URL templates calling Alertmanager functions are rejected by design:
+			// the operator's validation matches Alertmanager's own load-time parse,
+			// which also rejects them (see
+			// https://github.com/prometheus/alertmanager/issues/5777).
+			name:           "Test templated urls with functions return error",
+			againstVersion: semver.Version{Major: 0, Minor: 25},
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						PagerdutyConfigs: []*pagerdutyConfig{
+							{
+								ClientURL: `{{ .CommonLabels.namespace | toUpper }}`,
+								Links: []pagerdutyLink{
+									{Href: `{{ if match "^env-" .CommonLabels.namespace }}https://env.example.com{{ else }}https://example.com{{ end }}`},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
+		{
 			name:           "Test invalid template in client_url returns error",
 			againstVersion: semver.Version{Major: 0, Minor: 25},
 			in: &alertmanagerConfig{
