@@ -3110,6 +3110,7 @@ func (tc *telegramConfig) sanitize(amVersion semver.Version, logger *slog.Logger
 	telegramAllowed := amVersion.GTE(semver.MustParse("0.24.0"))
 	lessThanV0_28 := amVersion.LT(semver.MustParse("0.28.0"))
 	lessThanV0_31 := amVersion.LT(semver.MustParse("0.31.0"))
+	lessThanV0_35 := amVersion.LT(semver.MustParse("0.35.0"))
 
 	if !telegramAllowed {
 		return unsupportedIntegrationErr("telegram", "0.24.0")
@@ -3154,6 +3155,11 @@ func (tc *telegramConfig) sanitize(amVersion semver.Version, logger *slog.Logger
 		if _, err := validation.ValidateURL(tc.APIUrl); err != nil {
 			return fmt.Errorf("invalid 'api_url': %w", err)
 		}
+	}
+
+	if tc.Timeout != nil && lessThanV0_35 {
+		warnUnsupportedField(logger, "timeout", amVersion, semver.MustParse("0.35.0"))
+		tc.Timeout = nil
 	}
 
 	return tc.HTTPConfig.sanitize(amVersion, logger)

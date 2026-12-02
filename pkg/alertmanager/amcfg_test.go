@@ -10408,6 +10408,9 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 	versionWithGlobalTelegramBotToken := semver.Version{Major: 0, Minor: 31}
 	versionWithoutGlobalTelegramBotToken := semver.Version{Major: 0, Minor: 30}
 
+	versionTelegramTimeoutAllowed := semver.Version{Major: 0, Minor: 35}
+	versionTelegramTimeoutNotAllowed := semver.Version{Major: 0, Minor: 34}
+
 	for _, tc := range []struct {
 		name           string
 		againstVersion semver.Version
@@ -10484,6 +10487,44 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 				},
 			},
 			golden: "telegram_no_bot_token_specified_with_global_bot_token_version.golden",
+		},
+		{
+			name:           "timeout field for Telegram config",
+			againstVersion: versionTelegramTimeoutAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:   12345,
+								BotToken: "test",
+								Timeout:  new(model.Duration(time.Minute)),
+							},
+						},
+					},
+				},
+			},
+			golden: "timeout_field_for_Telegram_config.golden",
+		},
+		{
+			name:           "timeout field is dropped for unsupported versions for Telegram config",
+			againstVersion: versionTelegramTimeoutNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:   12345,
+								BotToken: "test",
+								Timeout:  new(model.Duration(time.Minute)),
+							},
+						},
+					},
+				},
+			},
+			golden: "timeout_field_is_dropped_for_unsupported_versions_for_Telegram_config.golden",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
