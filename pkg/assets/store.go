@@ -26,7 +26,6 @@ import (
 	typedcorev1 "k8s.io/client-go/kubernetes/typed/core/v1"
 	"k8s.io/client-go/tools/cache"
 
-	"github.com/prometheus-operator/prometheus-operator/pkg/alertmanager/validation"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 )
 
@@ -167,7 +166,7 @@ func (s *StoreBuilder) AddOAuth2(ctx context.Context, ns string, oauth2 *monitor
 		return err
 	}
 
-	_, err := s.GetKey(ctx, ns, oauth2.ClientID, validation.NotEmpty)
+	_, err := s.GetKey(ctx, ns, oauth2.ClientID, notEmpty)
 	if err != nil {
 		return fmt.Errorf("failed to get oauth2 client id: %w", err)
 	}
@@ -255,7 +254,7 @@ func (s *StoreBuilder) AddAzureOAuth(ctx context.Context, ns string, azureAD *mo
 		return nil
 	}
 
-	_, err := s.GetSecretKey(ctx, ns, azureAD.OAuth.ClientSecret, validation.NotEmpty)
+	_, err := s.GetSecretKey(ctx, ns, azureAD.OAuth.ClientSecret, notEmpty)
 	if err != nil {
 		return fmt.Errorf("failed to read AzureOAuth clientSecret: %w", err)
 	}
@@ -266,7 +265,8 @@ func (s *StoreBuilder) AddAzureOAuth(ctx context.Context, ns string, azureAD *mo
 // GetKey processes the given SecretOrConfigMap selector and returns the referenced data.
 // The optional validators are run against the retrieved value in order and the
 // first error encountered is returned. They aren't run if the selector
-// references neither a Secret nor a ConfigMap.
+// references neither a Secret nor a ConfigMap since the value isn't configured
+// (e.g. an optional TLS CA).
 func (s *StoreBuilder) GetKey(ctx context.Context, namespace string, sel monitoringv1.SecretOrConfigMap, validators ...func(string) error) (string, error) {
 	switch {
 	case sel.Secret != nil:
@@ -368,6 +368,15 @@ func (s *StoreBuilder) GetSecretKey(ctx context.Context, namespace string, sel c
 	}
 
 	return value, nil
+}
+
+// notEmpty is a validator that returns an error if the provided value is empty.
+func notEmpty(value string) error {
+	if value == "" {
+		return errors.New("value cannot be empty")
+	}
+
+	return nil
 }
 
 // ForNamespace returns a StoreGetter scoped to the given namespace.
