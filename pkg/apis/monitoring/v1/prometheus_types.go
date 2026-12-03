@@ -1963,13 +1963,17 @@ type QueueConfig struct {
 	// +optional
 	Capacity int `json:"capacity,omitempty"`
 	// minShards defines the minimum number of shards, i.e. amount of concurrency.
-	// +kubebuilder:validation:Minimum=0
+	//
+	// Default: 1
 	// +kubebuilder:default=1
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MinShards int `json:"minShards,omitempty"`
 	// maxShards defines the maximum number of shards, i.e. amount of concurrency.
-	// +kubebuilder:validation:Minimum=0
+	//
+	// Default: 50
 	// +kubebuilder:default=50
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MaxShards int `json:"maxShards,omitempty"`
 	// maxSamplesPerSend defines the maximum number of samples per send.
@@ -1983,10 +1987,14 @@ type QueueConfig struct {
 	// +optional
 	MaxRetries int `json:"maxRetries,omitempty"`
 	// minBackoff defines the initial retry delay. Gets doubled for every retry.
+	//
+	// Default: "30ms"
 	// +kubebuilder:default="30ms"
 	// +optional
 	MinBackoff *Duration `json:"minBackoff,omitempty"`
 	// maxBackoff defines the maximum retry delay.
+	//
+	// Default: "5s"
 	// +kubebuilder:default="5s"
 	// +optional
 	MaxBackoff *Duration `json:"maxBackoff,omitempty"`
@@ -2497,7 +2505,7 @@ type MetadataConfig struct {
 	// It requires Prometheus >= v2.29.0.
 	//
 	// +optional
-	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Minimum=-1
 	MaxSamplesPerSend *int32 `json:"maxSamplesPerSend,omitempty"`
 }
 

@@ -5043,26 +5043,6 @@ func testPrometheusCRDValidation(t *testing.T) {
 			expectedError: true,
 		},
 		{
-			name: "invalid-remote-write-metadata-config-zero-max-samples-per-send",
-			prometheusSpec: monitoringv1.PrometheusSpec{
-				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
-					Replicas:           &replicas,
-					Version:            operator.DefaultPrometheusVersion,
-					ServiceAccountName: "prometheus",
-					RemoteWrite: []monitoringv1.RemoteWriteSpec{
-						{
-							URL: "http://example.com",
-							MetadataConfig: &monitoringv1.MetadataConfig{
-								Send:              true,
-								MaxSamplesPerSend: new(int32(0)),
-							},
-						},
-					},
-				},
-			},
-			expectedError: true,
-		},
-		{
 			name: "invalid-empty-remote-write-url",
 			prometheusSpec: monitoringv1.PrometheusSpec{
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{

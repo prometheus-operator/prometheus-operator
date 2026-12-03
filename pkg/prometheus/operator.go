@@ -280,9 +280,10 @@ func validateRemoteHeaders(headers map[string]string) error {
 	return nil
 }
 
-// validateQueueConfig returns an error if the queue configuration would make
-// Prometheus fail to load its configuration. The other fields are validated by
-// the CRD but CEL can't compare durations within the cost budget.
+// validateQueueConfig returns an error if maxBackoff is less than minBackoff,
+// which makes Prometheus fail to load its configuration. These fields aren't
+// validated by the CRD because CEL can't compare durations within the cost
+// budget.
 func validateQueueConfig(qc *monitoringv1.QueueConfig) error {
 	// The CRD sets the default values of both fields.
 	if qc == nil || qc.MinBackoff == nil || qc.MaxBackoff == nil {
@@ -301,15 +302,16 @@ func validateQueueConfig(qc *monitoringv1.QueueConfig) error {
 
 	// The values contradict each other. Prometheus rejects them since v3.12.0.
 	if maxBackoff < minBackoff {
-		return fmt.Errorf("maxBackoff (%s) must not be less than minBackoff (%s)", maxBackoff, minBackoff)
+		return fmt.Errorf("maxBackoff (%s) must not be less than minBackoff (%s)", *qc.MaxBackoff, *qc.MinBackoff)
 	}
 
 	return nil
 }
 
-// validateMetadataConfig returns an error if the metadata configuration would
-// make Prometheus crash. Prometheus sends the metadata on its own only when
-// sending is enabled with Remote Write 1.0.
+// validateMetadataConfig returns an error if sendInterval is zero, which makes
+// Prometheus panic when the metadata is sent with Remote Write 1.0. This field
+// isn't validated by the CRD because CEL can't parse durations within the cost
+// budget.
 func validateMetadataConfig(spec monitoringv1.RemoteWriteSpec) error {
 	mc := spec.MetadataConfig
 	if mc == nil || !mc.Send || ptr.Deref(spec.MessageVersion, "") == monitoringv1.RemoteWriteMessageVersion2_0 {
@@ -328,7 +330,7 @@ func validateMetadataConfig(spec monitoringv1.RemoteWriteSpec) error {
 
 	// A zero interval makes Prometheus panic.
 	if sendInterval <= 0 {
-		return fmt.Errorf("sendInterval must be greater than 0")
+		return fmt.Errorf("sendInterval (%s) must be greater than 0", mc.SendInterval)
 	}
 
 	return nil

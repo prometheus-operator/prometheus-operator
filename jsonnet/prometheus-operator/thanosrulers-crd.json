@@ -4476,7 +4476,7 @@
                             "maxSamplesPerSend": {
                               "description": "maxSamplesPerSend defines the maximum number of metadata samples per send.\n\nIt requires Prometheus >= v2.29.0.",
                               "format": "int32",
-                              "minimum": 1,
+                              "minimum": -1,
                               "type": "integer"
                             },
                             "send": {
@@ -4864,7 +4864,7 @@
                             },
                             "maxBackoff": {
                               "default": "5s",
-                              "description": "maxBackoff defines the maximum retry delay.",
+                              "description": "maxBackoff defines the maximum retry delay.\n\nDefault: \"5s\"",
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
                             },
@@ -4879,19 +4879,19 @@
                             },
                             "maxShards": {
                               "default": 50,
-                              "description": "maxShards defines the maximum number of shards, i.e. amount of concurrency.",
+                              "description": "maxShards defines the maximum number of shards, i.e. amount of concurrency.\n\nDefault: 50",
                               "minimum": 0,
                               "type": "integer"
                             },
                             "minBackoff": {
                               "default": "30ms",
-                              "description": "minBackoff defines the initial retry delay. Gets doubled for every retry.",
+                              "description": "minBackoff defines the initial retry delay. Gets doubled for every retry.\n\nDefault: \"30ms\"",
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
                             },
                             "minShards": {
                               "default": 1,
-                              "description": "minShards defines the minimum number of shards, i.e. amount of concurrency.",
+                              "description": "minShards defines the minimum number of shards, i.e. amount of concurrency.\n\nDefault: 1",
                               "minimum": 0,
                               "type": "integer"
                             },

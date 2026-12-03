@@ -18236,6 +18236,7 @@ int
 <td>
 <em>(Optional)</em>
 <p>minShards defines the minimum number of shards, i.e. amount of concurrency.</p>
+<p>Default: 1</p>
 </td>
 </tr>
 <tr>
@@ -18248,6 +18249,7 @@ int
 <td>
 <em>(Optional)</em>
 <p>maxShards defines the maximum number of shards, i.e. amount of concurrency.</p>
+<p>Default: 50</p>
 </td>
 </tr>
 <tr>
@@ -18300,6 +18302,7 @@ Duration
 <td>
 <em>(Optional)</em>
 <p>minBackoff defines the initial retry delay. Gets doubled for every retry.</p>
+<p>Default: &ldquo;30ms&rdquo;</p>
 </td>
 </tr>
 <tr>
@@ -18314,6 +18317,7 @@ Duration
 <td>
 <em>(Optional)</em>
 <p>maxBackoff defines the maximum retry delay.</p>
+<p>Default: &ldquo;5s&rdquo;</p>
 </td>
 </tr>
 <tr>
