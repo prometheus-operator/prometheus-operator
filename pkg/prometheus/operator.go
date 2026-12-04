@@ -326,9 +326,9 @@ func describeBackoff(set *monitoringv1.Duration, value monitoringv1.Duration) st
 	return string(value)
 }
 
-// validateMetadataConfig returns an error if sendInterval is zero, which makes
-// Prometheus panic when the metadata is sent with Remote Write 1.0. This field
-// isn't validated by the CRD because CEL can't parse durations within the cost
+// validateMetadataConfig returns an error if sendInterval isn't greater than
+// zero when the metadata is sent with Remote Write 1.0. This field isn't
+// validated by the CRD because CEL can't parse durations within the cost
 // budget.
 func validateMetadataConfig(spec monitoringv1.RemoteWriteSpec) error {
 	mc := spec.MetadataConfig
@@ -346,7 +346,6 @@ func validateMetadataConfig(spec monitoringv1.RemoteWriteSpec) error {
 		return fmt.Errorf("invalid sendInterval: %w", err)
 	}
 
-	// A zero interval makes Prometheus panic.
 	if sendInterval <= 0 {
 		return fmt.Errorf("sendInterval (%s) must be greater than 0", mc.SendInterval)
 	}
