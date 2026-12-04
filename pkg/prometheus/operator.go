@@ -281,28 +281,32 @@ func validateRemoteHeaders(headers map[string]string) error {
 }
 
 // validateQueueConfig returns an error if maxBackoff is less than minBackoff,
-// which makes Prometheus fail to load its configuration. These fields aren't
-// validated by the CRD because CEL can't compare durations within the cost
-// budget.
+// which makes Prometheus fail to load its configuration. Prometheus compares
+// them after applying its default values to the unset fields. These fields
+// aren't validated by the CRD because CEL can't compare durations within the
+// cost budget.
 func validateQueueConfig(qc *monitoringv1.QueueConfig) error {
-	// The CRD sets the default values of both fields.
-	if qc == nil || qc.MinBackoff == nil || qc.MaxBackoff == nil {
+	if qc == nil || (qc.MinBackoff == nil && qc.MaxBackoff == nil) {
 		return nil
 	}
 
-	minBackoff, err := model.ParseDuration(string(*qc.MinBackoff))
+	// The default values used by Prometheus.
+	minBackoff := ptr.Deref(qc.MinBackoff, monitoringv1.Duration("30ms"))
+	maxBackoff := ptr.Deref(qc.MaxBackoff, monitoringv1.Duration("5s"))
+
+	minDuration, err := model.ParseDuration(string(minBackoff))
 	if err != nil {
 		return fmt.Errorf("invalid minBackoff: %w", err)
 	}
 
-	maxBackoff, err := model.ParseDuration(string(*qc.MaxBackoff))
+	maxDuration, err := model.ParseDuration(string(maxBackoff))
 	if err != nil {
 		return fmt.Errorf("invalid maxBackoff: %w", err)
 	}
 
 	// The values contradict each other. Prometheus rejects them since v3.12.0.
-	if maxBackoff < minBackoff {
-		return fmt.Errorf("maxBackoff (%s) must not be less than minBackoff (%s)", *qc.MaxBackoff, *qc.MinBackoff)
+	if maxDuration < minDuration {
+		return fmt.Errorf("maxBackoff (%s) must not be less than minBackoff (%s)", maxBackoff, minBackoff)
 	}
 
 	return nil

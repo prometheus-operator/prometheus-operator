@@ -472,23 +472,6 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 			expectErr: true,
 		},
 		{
-			name: "with_empty_queueConfig",
-			spec: monitoringv1.RemoteWriteSpec{
-				URL:         monitoringv1.URL("http://example.com"),
-				QueueConfig: &monitoringv1.QueueConfig{},
-			},
-		},
-		{
-			name: "with_valid_queueConfig",
-			spec: monitoringv1.RemoteWriteSpec{
-				URL: monitoringv1.URL("http://example.com"),
-				QueueConfig: &monitoringv1.QueueConfig{
-					MinBackoff: new(monitoringv1.Duration("30ms")),
-					MaxBackoff: new(monitoringv1.Duration("5s")),
-				},
-			},
-		},
-		{
 			name: "with_empty_queueConfig_minBackoff",
 			spec: monitoringv1.RemoteWriteSpec{
 				URL: monitoringv1.URL("http://example.com"),
@@ -517,6 +500,35 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 				QueueConfig: &monitoringv1.QueueConfig{
 					MinBackoff: new(monitoringv1.Duration("1s")),
 					MaxBackoff: new(monitoringv1.Duration("500ms")),
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_queueConfig_minBackoff_only",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					MinBackoff: new(monitoringv1.Duration("1s")),
+				},
+			},
+		},
+		{
+			name: "with_queueConfig_minBackoff_only_greater_than_default_maxBackoff",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					MinBackoff: new(monitoringv1.Duration("10s")),
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_queueConfig_maxBackoff_only_less_than_default_minBackoff",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					MaxBackoff: new(monitoringv1.Duration("10ms")),
 				},
 			},
 			expectErr: true,

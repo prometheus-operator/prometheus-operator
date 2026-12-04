@@ -1954,7 +1954,7 @@ const (
 
 // QueueConfig allows the tuning of remote write's queue_config parameters.
 // This object is referenced in the RemoteWriteSpec object.
-// +kubebuilder:validation:XValidation:rule="self.maxShards == 0 || self.minShards <= self.maxShards",message="minShards must be less than or equal to maxShards"
+// +kubebuilder:validation:XValidation:rule="has(self.minShards) ? self.minShards <= (has(self.maxShards) && self.maxShards != 0 ? self.maxShards : 50) : true",message="minShards must be less than or equal to maxShards (50 if unset or zero)"
 // +k8s:openapi-gen=true
 type QueueConfig struct {
 	// capacity defines the number of samples to buffer per shard before we start
@@ -1964,15 +1964,13 @@ type QueueConfig struct {
 	Capacity int `json:"capacity,omitempty"`
 	// minShards defines the minimum number of shards, i.e. amount of concurrency.
 	//
-	// Default: 1
-	// +kubebuilder:default=1
+	// If unset or zero, Prometheus uses its default value which is 1.
 	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MinShards int `json:"minShards,omitempty"`
 	// maxShards defines the maximum number of shards, i.e. amount of concurrency.
 	//
-	// Default: 50
-	// +kubebuilder:default=50
+	// If unset or zero, Prometheus uses its default value which is 50.
 	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MaxShards int `json:"maxShards,omitempty"`
@@ -1988,14 +1986,12 @@ type QueueConfig struct {
 	MaxRetries int `json:"maxRetries,omitempty"`
 	// minBackoff defines the initial retry delay. Gets doubled for every retry.
 	//
-	// Default: "30ms"
-	// +kubebuilder:default="30ms"
+	// If unset, Prometheus uses its default value which is 30ms.
 	// +optional
 	MinBackoff *Duration `json:"minBackoff,omitempty"`
 	// maxBackoff defines the maximum retry delay.
 	//
-	// Default: "5s"
-	// +kubebuilder:default="5s"
+	// If unset, Prometheus uses its default value which is 5s.
 	// +optional
 	MaxBackoff *Duration `json:"maxBackoff,omitempty"`
 	// retryOnRateLimit defines the retry upon receiving a 429 status code from the remote-write storage.

@@ -4863,8 +4863,7 @@
                               "type": "integer"
                             },
                             "maxBackoff": {
-                              "default": "5s",
-                              "description": "maxBackoff defines the maximum retry delay.\n\nDefault: \"5s\"",
+                              "description": "maxBackoff defines the maximum retry delay.\n\nIf unset, Prometheus uses its default value which is 5s.",
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
                             },
@@ -4878,20 +4877,17 @@
                               "type": "integer"
                             },
                             "maxShards": {
-                              "default": 50,
-                              "description": "maxShards defines the maximum number of shards, i.e. amount of concurrency.\n\nDefault: 50",
+                              "description": "maxShards defines the maximum number of shards, i.e. amount of concurrency.\n\nIf unset or zero, Prometheus uses its default value which is 50.",
                               "minimum": 0,
                               "type": "integer"
                             },
                             "minBackoff": {
-                              "default": "30ms",
-                              "description": "minBackoff defines the initial retry delay. Gets doubled for every retry.\n\nDefault: \"30ms\"",
+                              "description": "minBackoff defines the initial retry delay. Gets doubled for every retry.\n\nIf unset, Prometheus uses its default value which is 30ms.",
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
                             },
                             "minShards": {
-                              "default": 1,
-                              "description": "minShards defines the minimum number of shards, i.e. amount of concurrency.\n\nDefault: 1",
+                              "description": "minShards defines the minimum number of shards, i.e. amount of concurrency.\n\nIf unset or zero, Prometheus uses its default value which is 1.",
                               "minimum": 0,
                               "type": "integer"
                             },
@@ -4908,8 +4904,8 @@
                           "type": "object",
                           "x-kubernetes-validations": [
                             {
-                              "message": "minShards must be less than or equal to maxShards",
-                              "rule": "self.maxShards == 0 || self.minShards <= self.maxShards"
+                              "message": "minShards must be less than or equal to maxShards (50 if unset or zero)",
+                              "rule": "has(self.minShards) ? self.minShards <= (has(self.maxShards) && self.maxShards != 0 ? self.maxShards : 50) : true"
                             }
                           ]
                         },

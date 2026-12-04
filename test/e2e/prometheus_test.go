@@ -5043,6 +5043,23 @@ func testPrometheusCRDValidation(t *testing.T) {
 			expectedError: true,
 		},
 		{
+			name: "valid-remote-write-queue-config-min-shards-only",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:         "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{MinShards: 50},
+						},
+					},
+				},
+			},
+			expectedError: false,
+		},
+		{
 			name: "invalid-empty-remote-write-url",
 			prometheusSpec: monitoringv1.PrometheusSpec{
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
