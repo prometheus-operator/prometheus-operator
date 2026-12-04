@@ -4560,9 +4560,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 	replicas := int32(1)
 
 	tests := []struct {
-		name           string
-		prometheusSpec monitoringv1.PrometheusSpec
-		expectedError  bool
+		name                 string
+		prometheusSpec       monitoringv1.PrometheusSpec
+		expectedError        bool
+		expectedErrorMessage string
 	}{
 		//
 		// RetentionSize Validation:
@@ -4989,6 +4990,134 @@ func testPrometheusCRDValidation(t *testing.T) {
 			expectedError: true,
 		},
 		{
+			name: "valid-remote-write-mode",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+						"st-storage",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:                  "http://example.com/none",
+							Mode:                 new(monitoringv1.RemoteWriteModeNone),
+							SendNativeHistograms: new(false),
+						},
+						{
+							URL:            "http://example.com/stateless",
+							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStateless),
+						},
+						{
+							URL:                  "http://example.com/stateless-st",
+							MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:                 new(monitoringv1.RemoteWriteModeStatelessST),
+							SendNativeHistograms: new(true),
+						},
+					},
+				},
+			},
+			expectedError: false,
+		},
+		{
+			name: "invalid-remote-write-mode-value",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteMode("Invalid")),
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-without-message-version",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:  "http://example.com",
+							Mode: new(monitoringv1.RemoteWriteModeStateless),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "mode 'Stateless' or 'StatelessST' requires messageVersion to be 'V2.0'",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-st-with-v1",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion1_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "mode 'Stateless' or 'StatelessST' requires messageVersion to be 'V2.0'",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-no-native-histograms",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:                  "http://example.com",
+							MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:                 new(monitoringv1.RemoteWriteModeStateless),
+							SendNativeHistograms: new(false),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "sendNativeHistograms cannot be false when mode is 'Stateless' or 'StatelessST'",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-st-no-native-histograms",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:                  "http://example.com",
+							MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:                 new(monitoringv1.RemoteWriteModeStatelessST),
+							SendNativeHistograms: new(false),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "sendNativeHistograms cannot be false when mode is 'Stateless' or 'StatelessST'",
+		},
+		{
 			name: "invalid-empty-remote-write-url",
 			prometheusSpec: monitoringv1.PrometheusSpec{
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
@@ -5137,6 +5266,9 @@ func testPrometheusCRDValidation(t *testing.T) {
 				}
 				if !apierrors.IsInvalid(err) {
 					t.Fatalf("expected Invalid error but got %v", err)
+				}
+				if test.expectedErrorMessage != "" && !strings.Contains(err.Error(), test.expectedErrorMessage) {
+					t.Fatalf("expected error to contain %q but got %v", test.expectedErrorMessage, err)
 				}
 				return
 			}
