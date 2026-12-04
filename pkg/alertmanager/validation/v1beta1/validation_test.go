@@ -24,14 +24,13 @@ import (
 	monitoringv1beta1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1beta1"
 )
 
-type testCaseType struct {
+type amcfgTestCaseType struct {
 	name      string
 	in        *monitoringv1beta1.AlertmanagerConfig
 	expectErr bool
 }
 
 func TestValidateAlertmanagerConfig(t *testing.T) {
-
 	t.Run("opsGenie", func(t *testing.T) {
 		runReceiverValidation(t, opsGenieTestCases)
 	})
@@ -541,7 +540,7 @@ func TestValidatePagerDutyAlertmanagerConfig(t *testing.T) {
 	}
 }
 
-var opsGenieTestCases = []testCaseType{
+var opsGenieTestCases = []amcfgTestCaseType{
 	{
 		name: "validate opsgenie config - url validation failed",
 		in: &monitoringv1beta1.AlertmanagerConfig{
@@ -678,7 +677,7 @@ var opsGenieTestCases = []testCaseType{
 	},
 }
 
-var slackTestCases = []testCaseType{
+var slackTestCases = []amcfgTestCaseType{
 	{
 		name: "Test validate on slack config - all fields valid",
 		in: &monitoringv1beta1.AlertmanagerConfig{
@@ -879,7 +878,7 @@ var slackTestCases = []testCaseType{
 	},
 }
 
-var webhookTestCases = []testCaseType{
+var webhookTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate webhook config - missing required fields",
 		in: &monitoringv1beta1.AlertmanagerConfig{
@@ -964,7 +963,7 @@ var webhookTestCases = []testCaseType{
 	},
 }
 
-var wechatTestCases = []testCaseType{
+var wechatTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate wechat config - invalid URL",
 		in: &monitoringv1beta1.AlertmanagerConfig{
@@ -988,7 +987,7 @@ var wechatTestCases = []testCaseType{
 	},
 }
 
-var telegramTestCases = []testCaseType{
+var telegramTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate telegram config - missing chatID",
 		in: &monitoringv1beta1.AlertmanagerConfig{
@@ -1103,7 +1102,7 @@ var telegramTestCases = []testCaseType{
 	},
 }
 
-var emailTestCases = []testCaseType{
+var emailTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate email config - missing to field",
 		in: &monitoringv1beta1.AlertmanagerConfig{
@@ -1221,7 +1220,7 @@ var emailTestCases = []testCaseType{
 	},
 }
 
-var pushoverTestCases = []testCaseType{
+var pushoverTestCases = []amcfgTestCaseType{
 	{
 		name: "Test validate PushoverConfigs - userKey and token are specified",
 		in: &monitoringv1beta1.AlertmanagerConfig{
@@ -1537,7 +1536,7 @@ var pushoverTestCases = []testCaseType{
 	},
 }
 
-var snsTestCases = []testCaseType{
+var snsTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate SNSConfigs - valid",
 		in: &monitoringv1beta1.AlertmanagerConfig{
@@ -1604,7 +1603,7 @@ var snsTestCases = []testCaseType{
 	},
 }
 
-var rocketChatTestCases = []testCaseType{
+var rocketChatTestCases = []amcfgTestCaseType{
 	{
 		name: "Test validate on rocketchat config - valid",
 		in: &monitoringv1beta1.AlertmanagerConfig{
@@ -1939,7 +1938,7 @@ func TestValidateMSTeamsV2ConfigsRequireWebhookURL(t *testing.T) {
 	}
 }
 
-func runReceiverValidation(t *testing.T, testCases []testCaseType) {
+func runReceiverValidation(t *testing.T, testCases []amcfgTestCaseType) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			err := ValidateAlertmanagerConfig(tc.in)
