@@ -264,9 +264,7 @@ func (s *StoreBuilder) AddAzureOAuth(ctx context.Context, ns string, azureAD *mo
 
 // GetKey processes the given SecretOrConfigMap selector and returns the referenced data.
 // The optional validators are run against the retrieved value in order and the
-// first error encountered is returned. They aren't run if the selector
-// references neither a Secret nor a ConfigMap since the value isn't configured
-// (e.g. an optional TLS CA).
+// first error encountered is returned.
 func (s *StoreBuilder) GetKey(ctx context.Context, namespace string, sel monitoringv1.SecretOrConfigMap, validators ...func(string) error) (string, error) {
 	switch {
 	case sel.Secret != nil:
