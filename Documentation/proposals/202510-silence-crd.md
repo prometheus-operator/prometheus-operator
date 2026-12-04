@@ -74,7 +74,7 @@ spec:
     - name: severity
       value: critical
       matchType: "="
-  startsAt: "2024-01-15T10:00:00Z"    # required; immutable
+  startsAt: "2024-01-15T10:00:00Z"    # optional; defaults to creation time, immutable
   duration: 4h                        # required unless endsAt is set
   comment: "CHANGE-12345"             # required; passed through to Alertmanager
   createdBy: "platform-team"          # optional; defaults to prometheus-operator
@@ -99,17 +99,19 @@ status:
 | `matchers[].name`      | string             | Yes                                  | 256        | Label name                                                                                                                        |
 | `matchers[].value`     | string             | No                                   | 1024       | Label value or regex; empty matches alerts where the label is absent or empty                                                     |
 | `matchers[].matchType` | enum               | No (default `=`)                     | —          | One of `=`, `!=`, `=~`, `!~`                                                                                                      |
-| `startsAt`             | RFC3339            | Yes                                  | —          | Start time; immutable after creation                                                                                              |
+| `startsAt`             | RFC3339            | No (defaults to creation timestamp)  | —          | Start time; immutable after creation                                                                                              |
 | `endsAt`               | RFC3339            | Exactly one of `endsAt` / `duration` | —          | Expiry time                                                                                                                       |
 | `duration`             | `NonEmptyDuration` | Exactly one of `endsAt` / `duration` | —          | Expiry as an offset from `startsAt`                                                                                               |
 | `comment`              | string             | Yes                                  | 1024       | Human-readable annotation passed through to Alertmanager's `comment` field; useful for referencing change IDs or incident tickets |
 | `createdBy`            | string             | No (default `prometheus-operator`)   | 256        | Passed through to Alertmanager's `createdBy` field                                                                                |
 
-CEL validation: exactly one of `endsAt` or `duration` must be set; when `endsAt` is present, `startsAt` must precede it; and `startsAt` is immutable (`self == oldSelf`).
+CEL validation: exactly one of `endsAt` or `duration` must be set; when both `startsAt` and `endsAt` are present, `startsAt` must precede `endsAt`; and `startsAt` is immutable, including whether it is set at all.
 
-**`startsAt` is required rather than defaulted.** An omitted start time would have to mean "now", and CRD defaulting takes constants only — the API server has no clock expression — so the value could only be injected by a mutating webhook, which is too much to require in order to create a Silence. Making the field explicit also removes the question of what an omitted `startsAt` means when `duration` is edited later.
+**`startsAt` is optional, and omitting it is the common case.** Most silences mean "suppress this now, for the next few hours". Requiring an absolute timestamp would make every author of such a silence write out a value that means "now", is already stale by the time Alertmanager receives it, and is then clamped forward anyway (see [Alertmanager API Translation](#alertmanager-api-translation)). The field exists for the case that genuinely needs it — a maintenance window declared in advance — and gets out of the way otherwise.
 
-**`startsAt` is immutable because Alertmanager will not move it.** An active silence cannot have its start time changed; Alertmanager expires it and stores a replacement under a fresh UUID instead (see [Alertmanager API Translation](#alertmanager-api-translation)). Rather than accept the edit and silently not apply it, the CEL rule rejects it outright. This is marginally stricter than Alertmanager, which would allow a *pending* silence to be rescheduled — CEL cannot read the clock, so "immutable once started" is not expressible, and a not-yet-active silence is cheap to delete and recreate.
+**When omitted, the operator substitutes `metadata.creationTimestamp`.** The substituted value has to be a pure function of the resource: the operator rebuilds the Secret in full on every reconcile, so a value derived from the operator's clock at render time would drift on each rebuild, carrying `endsAt` forward with it and preventing the silence from ever expiring. The creation timestamp is stable, requires no additional state, and means what the user intended — the moment the silence was asked for. Editing `duration` later therefore recomputes `endsAt` from that same fixed point rather than from a moving one.
+
+**`startsAt` is immutable because Alertmanager will not move it.** An active silence cannot have its start time changed; Alertmanager expires it and stores a replacement under a fresh UUID instead. Rather than accept the edit and silently not apply it, the CEL rule rejects it outright. Immutability covers presence as well as value — a `startsAt` cannot be added to a Silence that was created without one, since by then the silence has already started and the field could not take effect. The rule is marginally stricter than Alertmanager, which would allow a *pending* silence to be rescheduled: CEL cannot read the clock, so "immutable once started" is not expressible, and a not-yet-active silence is cheap to delete and recreate.
 
 **Printer columns.** `kubectl get silences` shows `StartsAt`, `EndsAt`, `Duration` and `Age`, declared with the same `kubebuilder` printer-column markers already used on `Prometheus`. `EndsAt` and `Duration` are mutually exclusive, so exactly one of the two is populated on any given row.
 
@@ -402,9 +404,9 @@ The Alertmanager v2 API differs from the CRD spec in two ways. The **operator** 
 
 This matches the convention already used by `AlertmanagerConfig` matchers. The conversion is applied by the operator, so the Secret stores matchers in their v2 form (see [Secret Format](#secret-format)).
 
-**Timing:** the API requires `startsAt` and `endsAt` as absolute RFC3339 timestamps; there is no `duration` at the API level. The operator computes `endsAt = startsAt + duration` before writing to the Secret. Because `startsAt` is required and exactly one of `endsAt` or `duration` is always present, a concrete `endsAt` can always be computed and no synthetic far-future expiry is ever written.
+**Timing:** the API requires `startsAt` and `endsAt` as absolute RFC3339 timestamps; there is no `duration` at the API level. The operator resolves both before writing to the Secret — substituting `metadata.creationTimestamp` for an omitted `startsAt`, then computing `endsAt = startsAt + duration` where `duration` was given. Because a `startsAt` is always available and exactly one of `endsAt` or `duration` is always present, a concrete `endsAt` can always be computed and no synthetic far-future expiry is ever written.
 
-**`startsAt` is clamped on creation.** A silence created with a `startsAt` already in the past has it rewritten to the creation time; one whose `startsAt` is still in the future is stored as given. The first case covers most silences in practice, because propagation through the Secret and the kubelet takes about a minute — anything authored with a `startsAt` of "now" has elapsed before the sidecar posts it. Since `startsAt` is immutable, the Secret keeps the authored value for the life of the resource, so for those silences the stored and authored values differ permanently.
+**`startsAt` is clamped on creation.** A silence created with a `startsAt` already in the past has it rewritten to the creation time; one whose `startsAt` is still in the future is stored as given. The first case covers most silences in practice: an omitted `startsAt` resolves to the resource's creation timestamp, and propagation through the Secret and the kubelet takes about a minute, so the value has elapsed before the sidecar posts it. Because `startsAt` is immutable and the substitution is derived from the resource rather than from a clock, the Secret holds the same value for the life of the resource — so for those silences the stored and resolved values differ permanently.
 
 Two consequences follow.
 
@@ -505,7 +507,8 @@ The feature adds **no** verbs on `pods`. The operator's existing `list` access i
 
 ### Testing and Verification
 
-* Unit tests for helper functions: namespace matcher injection logic across all three `alertmanagerConfigMatcherStrategy` values, resolution of `endsAt` from `startsAt` plus `duration`, and Secret JSON serialization.
+* Unit tests for helper functions: namespace matcher injection logic across all three `alertmanagerConfigMatcherStrategy` values, substitution of `metadata.creationTimestamp` for an omitted `startsAt` — including that repeated renders of an unchanged Silence produce byte-identical output — resolution of `endsAt` from `startsAt` plus `duration`, and Secret JSON serialization.
+* CEL validation tests: `startsAt` cannot be changed, added to a Silence created without one, or removed from a Silence created with one.
 * Integration tests for the reconcile loop: the full controller logic (informer interactions, selector resolution, Secret write, status updates) is tested at the e2e level due to the many Kubernetes component interactions involved.
 * E2e tests against a real Alertmanager >= 0.32.0: create a Silence → verify the silence appears in Alertmanager with the `operator.prometheus.io/silence-uid` annotation; delete the Silence → verify the silence is eventually deleted from Alertmanager.
 * E2e test for namespace isolation: verify `namespace=<ns>` matcher is injected under `OnNamespace`, absent for a Silence in the AM namespace under `OnNamespaceExceptForAlertmanagerNamespace`, and absent under `None`.
