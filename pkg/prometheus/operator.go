@@ -306,10 +306,24 @@ func validateQueueConfig(qc *monitoringv1.QueueConfig) error {
 
 	// The values contradict each other. Prometheus rejects them since v3.12.0.
 	if maxDuration < minDuration {
-		return fmt.Errorf("maxBackoff (%s) must not be less than minBackoff (%s)", maxBackoff, minBackoff)
+		return fmt.Errorf(
+			"maxBackoff (%s) must not be less than minBackoff (%s)",
+			describeBackoff(qc.MaxBackoff, maxBackoff),
+			describeBackoff(qc.MinBackoff, minBackoff),
+		)
 	}
 
 	return nil
+}
+
+// describeBackoff returns the value to print in an error message, telling
+// whether it's the default value used by Prometheus.
+func describeBackoff(set *monitoringv1.Duration, value monitoringv1.Duration) string {
+	if set == nil {
+		return "default " + string(value)
+	}
+
+	return string(value)
 }
 
 // validateMetadataConfig returns an error if sendInterval is zero, which makes
