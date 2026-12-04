@@ -272,6 +272,12 @@ func (s *StoreBuilder) GetKey(ctx context.Context, namespace string, sel monitor
 	case sel.ConfigMap != nil:
 		return s.GetConfigMapKey(ctx, namespace, *sel.ConfigMap, validators...)
 	default:
+		for _, validate := range validators {
+			if err := validate(""); err != nil {
+				return "", err
+			}
+		}
+
 		return "", nil
 	}
 }

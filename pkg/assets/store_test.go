@@ -141,6 +141,18 @@ func TestGetSecretKey(t *testing.T) {
 	}
 }
 
+func TestGetKeyUnsetSelector(t *testing.T) {
+	c := fake.NewClientset()
+	store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+
+	s, err := store.GetKey(context.Background(), "ns1", monitoringv1.SecretOrConfigMap{})
+	require.NoError(t, err)
+	require.Empty(t, s)
+
+	_, err = store.GetKey(context.Background(), "ns1", monitoringv1.SecretOrConfigMap{}, notEmpty)
+	require.Error(t, err)
+}
+
 func TestAddBasicAuth(t *testing.T) {
 	c := fake.NewClientset(
 		&corev1.Secret{
