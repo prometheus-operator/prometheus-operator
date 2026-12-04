@@ -782,6 +782,8 @@ type BasicAuth struct {
 	Password v1.SecretKeySelector `json:"password,omitempty"`
 }
 
+type HTTPHeaders []HTTPHeader
+
 // HTTPHeader defines a HTTP header configuration.
 // See https://prometheus.io/docs/alerting/latest/configuration/#http_header
 // +k8s:openapi-gen=true
