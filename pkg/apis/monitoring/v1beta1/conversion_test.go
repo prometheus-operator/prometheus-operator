@@ -104,7 +104,7 @@ func TestAlertmanagerConfigConversion(t *testing.T) {
 			},
 			v1alpha1Spec: v1alpha1.AlertmanagerConfigSpec{
 				Receivers: []v1alpha1.Receiver{{
-					Name:            "rocketchat",
+					Name:            "telegram",
 					TelegramConfigs: []v1alpha1.TelegramConfig{{Timeout: new(monitoringv1.Duration("10s"))}},
 				}},
 			},
