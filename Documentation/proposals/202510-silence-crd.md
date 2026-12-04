@@ -43,7 +43,7 @@ Platform engineers and SREs operating Kubernetes clusters with prometheus-operat
 * Support multi-prometheus-operator deployments with per-operator silence scoping (see [Per-operator scoping](#per-operator-scoping)).
 * Provide namespace isolation via automatic matcher injection.
 * Track silence identity in a reliable fashion.
-* Keep connection configuration at the Alertmanager level: the sidecar inherits whatever TLS configuration the Alertmanager resource already declares, rather than taking secret references on individual Silence CRs, and `401`/`403` responses from the sidecar must be surfaced as a distinct metric from connectivity failures.
+* Keep connection configuration at the Alertmanager level: the sidecar reaches its local Alertmanager using values the operator already derives from the Alertmanager resource, rather than taking secret references on individual Silence CRs, and `401`/`403` responses from the sidecar must be surfaced as a distinct metric from connectivity failures.
 
 ## Non-Goals
 
@@ -99,7 +99,7 @@ status:
 | `matchers[].name`      | string             | Yes                                  | 256        | Label name                                                                                                                        |
 | `matchers[].value`     | string             | No                                   | 1024       | Label value or regex; empty matches alerts where the label is absent or empty                                                     |
 | `matchers[].matchType` | enum               | No (default `=`)                     | —          | One of `=`, `!=`, `=~`, `!~`                                                                                                      |
-| `startsAt`             | RFC3339            | Yes                                  | —          | Start time; immutable once set                                                                                                    |
+| `startsAt`             | RFC3339            | Yes                                  | —          | Start time; immutable after creation                                                                                              |
 | `endsAt`               | RFC3339            | Exactly one of `endsAt` / `duration` | —          | Expiry time                                                                                                                       |
 | `duration`             | `NonEmptyDuration` | Exactly one of `endsAt` / `duration` | —          | Expiry as an offset from `startsAt`                                                                                               |
 | `comment`              | string             | Yes                                  | 1024       | Human-readable annotation passed through to Alertmanager's `comment` field; useful for referencing change IDs or incident tickets |
@@ -166,7 +166,7 @@ The controller follows the **Secret-backed sidecar** pattern used by the existin
 
 ```
 SilenceReconciler (operator)
-  watches Silence CRs and Alertmanager CRs
+  watches Silence CRs, Alertmanager CRs and Namespaces
   for each Alertmanager instance that selects a Silence:
     writes/updates a Secret in the Alertmanager's namespace
 
@@ -207,7 +207,7 @@ Nothing malfunctions without this. Alertmanager expires the silence itself when 
 
 Scoping for multi-operator deployments is **inherited rather than re-implemented**. The operator already honours the `operator.prometheus.io/controller-id` annotation on workload resources: an operator reconciles an `Alertmanager` only when that annotation matches its own `--controller-id`.
 
-A Silence reaches an Alertmanager only through that Alertmanager's `silenceSelector`, so an operator that does not manage an Alertmanager never writes its silence Secret. Two operators sharing a cluster partition silences exactly as they already partition Alertmanagers, with no `controller-id` field on the `Silence` resource and no new API surface.
+A Silence reaches an Alertmanager only through that Alertmanager's own selectors, so an operator that does not manage an Alertmanager never writes its silence Secret. Two operators sharing a cluster partition silences exactly as they already partition Alertmanagers, with no `controller-id` field on the `Silence` resource and no new API surface.
 
 #### Secret Format
 
@@ -241,6 +241,8 @@ The Secret holds a JSON document under the key `silences.json`:
 **The Secret is only rewritten when its contents change.** Before writing, the operator compares the rendered silence list against the one already stored and skips the write entirely when they match — a hash makes that comparison cheap, but it is an implementation detail and not part of the format. An edit that leaves the rendered list untouched, such as relabelling a Silence, therefore produces no Secret update and no sidecar reconcile. `revision` advances only when a write actually happens, which is what keeps it usable as an ordering key rather than merely a change marker.
 
 The revision is what lets a sidecar recognize desired state it has not yet seen. Replicas of the same Alertmanager receive a Secret update at different moments, so a sidecar must be able to tell "this silence should not exist" apart from "this silence comes from a newer revision than mine". It is used for that purpose in both the update check and the orphan pass — see [Reconcile loop](#reconcile-loop). A single document-level revision serves both, so individual entries carry no version of their own.
+
+**Once created, the Secret is kept even when nothing is selected.** It is created on the first reconcile in which an Alertmanager selects at least one Silence, and when the last one goes away the operator writes `"silences": []` rather than deleting it. Deleting would remove the mounted file, leaving a sidecar with an empty list and no `revision` to compare against; the orphan pass could then not distinguish "everything should go" from "my mount has not caught up yet", which is precisely the race the revision exists to settle. An empty list stamped with a current revision keeps that distinction intact. An Alertmanager that has never selected a Silence has no Secret at all, which is why the volume is `optional` (see [Deployment](#deployment)).
 
 The operator owns the Secret. The sidecar reads it but never writes back to it.
 
@@ -480,14 +482,15 @@ The version check is not part of the startup pre-flight. The operator manages th
 | `silences`        | `get`, `list`, `watch`, `update`                              |
 | `silences/status` | `update`                                                      |
 | `secrets`         | `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` |
+| `namespaces`      | `get`, `list`, `watch`                                        |
 
-`update` on `silences` is needed to write `.status`. `secrets` access is needed to read and write the silence Secret in each Alertmanager's namespace. No finalizer is required and the `silences/finalizers` verb is not needed.
+`update` on `silences` is needed to write `.status`. `secrets` access is needed to read and write the silence Secret in each Alertmanager's namespace. `namespaces` access backs the namespace informer that resolves `silenceNamespaceSelector` and detects the label changes described in [Controller](#controller); the operator already holds it for `AlertmanagerConfig` and ServiceMonitor namespace selection, so in practice no ClusterRole change is needed — it is listed because the startup pre-flight checks every verb the controller depends on. No finalizer is required and the `silences/finalizers` verb is not needed.
 
 The feature adds **no** verbs on `pods`. The operator's existing `list` access is untouched, because propagation relies on the kubelet refreshing the mounted Secret rather than on the operator patching pods — see [Authentication](#authentication).
 
 ### Testing and Verification
 
-* Unit tests for helper functions: namespace matcher injection logic across all three `alertmanagerConfigMatcherStrategy` values, timing field resolution (`startsAt` / `endsAt` / `duration`), and Secret JSON serialization.
+* Unit tests for helper functions: namespace matcher injection logic across all three `alertmanagerConfigMatcherStrategy` values, resolution of `endsAt` from `startsAt` plus `duration`, and Secret JSON serialization.
 * Integration tests for the reconcile loop: the full controller logic (informer interactions, selector resolution, Secret write, status updates) is tested at the e2e level due to the many Kubernetes component interactions involved.
 * E2e tests against a real Alertmanager >= 0.32.0: create a Silence → verify the silence appears in Alertmanager with the `operator.prometheus.io/silence-uid` annotation; delete the Silence → verify the silence is eventually deleted from Alertmanager.
 * E2e test for namespace isolation: verify `namespace=<ns>` matcher is injected under `OnNamespace`, absent for a Silence in the AM namespace under `OnNamespaceExceptForAlertmanagerNamespace`, and absent under `None`.
@@ -623,7 +626,7 @@ The feature gate lands first so that every subsequent step can merge incremental
 
   <gh issue="">
 
-* [ ] Implement `SilenceReconciler`: reconcile Silence CRs into per-Alertmanager Secrets, stamp each write with a `revision`, requeue each Silence at its effective `endsAt`, and handle selector resolution via the namespace informer (with unit tests)
+* [ ] Implement `SilenceReconciler`: reconcile Silence CRs into per-Alertmanager Secrets, stamp each write with a `revision`, skip the write when the rendered list is unchanged, requeue the affected Alertmanager resources at each Silence's effective `endsAt`, and handle selector resolution and namespace label changes via the namespace informer (with unit tests)
 
   <gh issue="">
 
