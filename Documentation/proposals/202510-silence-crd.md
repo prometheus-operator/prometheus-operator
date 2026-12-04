@@ -421,7 +421,7 @@ When injection applies, the operator prepends `namespace=<resource namespace>` b
 
 The API documentation for the `alertmanagerConfigMatcherStrategy` field will need updating to cover the `OnNamespaceExceptForAlertmanagerNamespace` and `None` behaviors for Silence resources.
 
-**Matcher order is significant.** Alertmanager compares matchers as an ordered list, not a set, so the controller emits them in a stable order with the injected `namespace` matcher always in the same position. Reordering alone would be read as a matcher change and replace the silence with a new UUID.
+**Matcher order is significant to update detection.** Which alerts a silence matches does not depend on the order of its matchers, but whether Alertmanager can apply an update *in place* does: it compares the submitted matchers against the stored ones as an ordered list rather than as a set. The controller therefore emits them in a stable order, with the injected `namespace` matcher always in the same position. Reordering alone would otherwise be read as a matcher change, expiring the silence and replacing it under a new UUID for no functional difference.
 
 #### Namespace selection
 
