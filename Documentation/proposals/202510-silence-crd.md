@@ -175,8 +175,10 @@ Secret  (one per Alertmanager instance)
   key:  silences.json
 
 silence-sidecar  (one per Alertmanager pod, like config-reloader)
+  waits for the local Alertmanager /-/ready before the first reconcile
   watches /etc/alertmanager/silences/silences.json (Secret mounted as a volume by the operator)
   calls local Alertmanager v2 API to create, update, or delete silences
+  collapses duplicate silences sharing an annotation UID, keeping the lowest ID
   uses the Silence CR UID stored in an Alertmanager annotation to track identity
   uses the file's revision, also stored as an annotation, to recognize state newer than its own
   orphan pass: deletes any Alertmanager silence whose annotation UID is absent from the mounted
@@ -315,17 +317,24 @@ The operator composes the sidecar's URL from exactly the same three values it al
 
 #### Reconcile loop
 
-The sidecar reconciles on two triggers: process start, and whenever the mounted `silences.json` file changes (via filesystem watch; polling every 30 seconds as a fallback). Each reconcile cycle:
+**The sidecar waits for Alertmanager to be ready before its first reconcile.** On startup it polls `/-/ready` — derived from `--alertmanager-url`, so `spec.routePrefix` is honoured — and does nothing until it returns `200`. In a clustered Alertmanager that endpoint does not succeed until the gossip cluster has settled, which is precisely the condition the sidecar needs: see [Clustered Alertmanager](#clustered-alertmanager) for why reconciling before then produces duplicates.
+
+The sidecar reconciles on two triggers: process start (after the readiness gate above), and whenever the mounted `silences.json` file changes (via filesystem watch; polling every 30 seconds as a fallback). Each reconcile cycle:
 
 1. Read and unmarshal `silences.json` from the mounted path, noting the document's `revision`. If the file is absent or empty, treat it as an empty list (all operator-managed silences should be deleted).
 2. List all Alertmanager silences carrying the `operator.prometheus.io/silence-uid` annotation.
-3. For each entry in the file, **skipping any whose `endsAt` has already passed**: look up the Alertmanager silence by annotation UID.
+3. **Deduplicate**: group the listed silences by annotation UID and consider only those that have not expired. Where a UID has more than one, keep the silence whose ID sorts lowest and expire the others.
+4. For each entry in the file, **skipping any whose `endsAt` has already passed**: look up the Alertmanager silence by annotation UID.
    - If **absent**: create a new silence, setting the annotations `operator.prometheus.io/silence-uid` to the entry's `uid` and `operator.prometheus.io/silence-revision` to the file's `revision`.
    - If **present but different**: if the live silence's `operator.prometheus.io/silence-revision` annotation is **newer** than the file's `revision`, skip the update — another replica has already applied a newer desired state than this pod has seen. Otherwise update the silence, sending back the `startsAt` the live silence already holds (see [Alertmanager API Translation](#alertmanager-api-translation)) and setting the revision annotation to the file's `revision`.
    - If **matching**: no write.
-4. **Orphan pass**: delete any Alertmanager silence whose `operator.prometheus.io/silence-uid` annotation does not appear in the file **and** whose `operator.prometheus.io/silence-revision` annotation is not newer than the file's `revision`. This handles Silence CR deletion without requiring a finalizer on the Kubernetes resource.
+5. **Orphan pass**: delete any Alertmanager silence whose `operator.prometheus.io/silence-uid` annotation does not appear in the file **and** whose `operator.prometheus.io/silence-revision` annotation is not newer than the file's `revision`. This handles Silence CR deletion without requiring a finalizer on the Kubernetes resource.
 
-**Why step 3 skips past-`endsAt` entries.** Alertmanager rejects a silence whose end time is in the past with `400`. Without this guard, a Silence that expired while nothing else changed would be re-posted on every cycle: the live silence is in `expired` state, so the lookup behaves as if it were missing, and the create is refused. The result is a permanent error loop inflating `silence_sidecar_sync_errors_total{reason="rejected"}`. The operator removes expired entries from the Secret ([Controller](#controller)), but the sidecar does not rely on that — the two clocks can differ, and a Secret write can lag.
+**Why step 3 exists, and why it comes before the lookup.** Two sidecars that create the same silence at the same moment each receive a fresh Alertmanager-assigned ID, so gossip merges two distinct silences carrying the same annotation UID. Nothing else in the loop resolves that: the orphan pass keeps both, since both UIDs appear in the file, and the revision guard does not fire, since both replicas hold the same revision. Left alone the duplicates survive indefinitely and the user sees the silence twice.
+
+Choosing the lowest-sorting ID makes the resolution deterministic, so every replica independently selects the same survivor and no coordination is needed — the same property the rest of the loop relies on. Expired silences are excluded from the grouping because the replacement-on-matcher-edit path legitimately leaves an expired copy behind carrying the same annotation ([Drift Detection](#drift-detection)); those are history, not duplicates. Running the pass before step 4 also means the lookup there always has at most one candidate.
+
+**Why step 4 skips past-`endsAt` entries.** Alertmanager rejects a silence whose end time is in the past with `400`. Without this guard, a Silence that expired while nothing else changed would be re-posted on every cycle: the live silence is in `expired` state, so the lookup behaves as if it were missing, and the create is refused. The result is a permanent error loop inflating `silence_sidecar_sync_errors_total{reason="rejected"}`. The operator removes expired entries from the Secret ([Controller](#controller)), but the sidecar does not rely on that — the two clocks can differ, and a Secret write can lag.
 
 **Why the orphan pass needs the revision guard.** Replicas of the same Alertmanager do not receive a Secret update at the same instant. Without the guard, this sequence loses a silence: the operator writes revision *N+1* adding silence `S`; replica A's mount updates first and its sidecar creates `S`; Alertmanager's gossip mesh replicates `S` to replica B; replica B's sidecar, still reading revision *N*, finds an annotated silence absent from its file and expires it. The alerts `S` covers resume firing until B's mount catches up. Comparing revisions makes the distinction the UID alone cannot: `S` carries revision *N+1*, which is newer than B's *N*, so B leaves it alone. A genuinely deleted silence is never newer than the file that omits it, so it is still reaped promptly.
 
@@ -376,7 +385,7 @@ Users who tamper with the annotation are on their own: removing it causes the si
 
 In practice matcher edits are the only change that triggers replacement. Edits to `comment`, `createdBy` or `endsAt` are applied in place and the silence keeps its UUID, because the sidecar preserves the live `startsAt` on update — see [Alertmanager API Translation](#alertmanager-api-translation). The one exception is an `endsAt` moved into the past, which Alertmanager also refuses to apply in place; that case never reaches it, because the controller drops an expired Silence from the Secret and the sidecar skips any entry whose `endsAt` has passed, so the silence ends through the orphan pass instead.
 
-Alertmanager silence expiry is two-phased: once `endsAt` passes the silence enters `expired` state but remains accessible via the API; once `endsAt + spec.retention` passes (default 120h) it is purged. An expired silence reached by the list pass is treated the same as a missing one — the sidecar creates a new silence — **but only while the corresponding entry's own `endsAt` is still in the future**. Once the entry itself has expired the sidecar skips it entirely ([Reconcile loop](#reconcile-loop) step 3) rather than attempting a create that Alertmanager would reject. The operator independently drops expired entries from the Secret ([Controller](#controller)); the sidecar's check stands on its own so that neither clock skew nor a lagging Secret write can start an error loop.
+Alertmanager silence expiry is two-phased: once `endsAt` passes the silence enters `expired` state but remains accessible via the API; once `endsAt + spec.retention` passes (default 120h) it is purged. An expired silence reached by the list pass is treated the same as a missing one — the sidecar creates a new silence — **but only while the corresponding entry's own `endsAt` is still in the future**. Once the entry itself has expired the sidecar skips it entirely ([Reconcile loop](#reconcile-loop) step 4) rather than attempting a create that Alertmanager would reject. The operator independently drops expired entries from the Secret ([Controller](#controller)); the sidecar's check stands on its own so that neither clock skew nor a lagging Secret write can start an error loop.
 
 ### Alertmanager API Translation
 
@@ -464,6 +473,13 @@ The operator's own RBAC to write the silence Secret in each Alertmanager's names
 
 Alertmanager replicates silences across replicas via its gossip mesh. In the sidecar model, each pod has its own sidecar instance and each independently reconciles the same Secret against its local Alertmanager API. When a silence has already been created and propagated from another replica, the sidecar finds it in the list-by-annotation pass and either updates it (if different) or leaves it alone (if matching). If cluster replication is dysfunctional, each sidecar still converges its local instance independently — the result is consistent even if gossip is not.
 
+**Creating the same silence twice is possible, and is resolved rather than prevented.** Alertmanager assigns an ID on creation, so two sidecars that create the same silence before either has seen the other's work end up with two distinct silences carrying the same annotation UID once gossip merges them. Two mechanisms address this, in order:
+
+* **Waiting for readiness** removes the common case. The sidecar does not reconcile until `/-/ready` succeeds, which in cluster mode means the gossip cluster has settled, so a starting pod sees the silences its peers already created rather than concluding that none exist. This matters most on a rolling update or on first enabling the feature gate, when every pod starts at once.
+* **Deduplication** handles the remainder. Readiness does not prevent two settled sidecars from reacting to the same new Secret simultaneously, both finding the silence absent and both creating it. The reconcile loop therefore collapses duplicates on every cycle, keeping the lowest-sorting silence ID and expiring the rest ([Reconcile loop](#reconcile-loop) step 3).
+
+The design accepts a brief duplicate over the coordination that preventing one entirely would require, on the same reasoning as [Distribute silences across Alertmanager pods](#distribute-silences-across-alertmanager-pods): the resolution is deterministic, so every replica reaches the same answer without talking to any other.
+
 The operator treats an Alertmanager *resource* as the unit of Secret reconciliation, not an individual replica. Per-replica visibility can be added later without changing the status shape defined here.
 
 ### Feature Gate
@@ -503,6 +519,9 @@ The feature adds **no** verbs on `pods`. The operator's existing `list` access i
 * Unit tests for the generated `--alertmanager-url`: plain HTTP, `spec.web.tlsConfig` set (https scheme), and `spec.routePrefix` set (path prefix).
 * Unit tests for the Secret write being skipped when the rendered silence list is unchanged, including that `revision` does not advance.
 * Unit test that a namespace label change enqueues exactly the Alertmanager resources whose `silenceNamespaceSelector` selection changed.
+* Unit tests for deduplication: two non-expired silences sharing an annotation UID leave only the lowest-sorting ID, every replica picks the same survivor given the same input, and an expired silence sharing the UID is left untouched as history.
+* E2e test for the readiness gate: start a sidecar against an Alertmanager that is not yet ready → verify it issues no API writes until `/-/ready` succeeds.
+* E2e test for the clustered create race: with a multi-replica Alertmanager, create a Silence and verify exactly one silence survives once gossip has converged, regardless of how many replicas attempted the create.
 * Sidecar convergence metrics and alerting rules verified in the e2e environment.
 
 ## Alternatives
@@ -637,7 +656,7 @@ The feature gate lands first so that every subsequent step can merge incremental
 
   <gh issue="">
 
-* [ ] Implement the `silence-sidecar` binary: Secret watcher, Alertmanager v2 API client, annotation-based identity and revision tracking, the past-`endsAt` skip, the live-`startsAt` update rule, revision-guarded orphan cleanup, and convergence metrics on a metrics endpoint configurable via `--web-config-file` (with unit and integration tests)
+* [ ] Implement the `silence-sidecar` binary: Secret watcher, Alertmanager v2 API client, the `/-/ready` startup gate, annotation-based identity and revision tracking, duplicate collapsing, the past-`endsAt` skip, the live-`startsAt` update rule, revision-guarded orphan cleanup, and convergence metrics on a metrics endpoint configurable via `--web-config-file` (with unit and integration tests)
 
   <gh issue="">
 
