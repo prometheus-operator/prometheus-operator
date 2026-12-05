@@ -249,11 +249,7 @@
                             "type": "object"
                           },
                           "minItems": 1,
-                          "type": "array",
-                          "x-kubernetes-list-map-keys": [
-                            "name"
-                          ],
-                          "x-kubernetes-list-type": "map"
+                          "type": "array"
                         },
                         "interval": {
                           "description": "interval at which Prometheus scrapes the metrics from the target.\n\nIf empty, Prometheus uses the global scrape interval.",

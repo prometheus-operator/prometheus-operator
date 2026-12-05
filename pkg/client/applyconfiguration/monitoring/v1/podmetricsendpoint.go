@@ -291,16 +291,11 @@ func (b *PodMetricsEndpointApplyConfiguration) WithEnableHTTP2(value bool) *PodM
 	return b
 }
 
-// WithHTTPHeaders adds the given value to the HTTPHeaders field in the declarative configuration
-// and returns the receiver, so that objects can be build by chaining "With" function invocations.
-// If called multiple times, values provided by each call will be appended to the HTTPHeaders field.
-func (b *PodMetricsEndpointApplyConfiguration) WithHTTPHeaders(values ...*HTTPHeaderApplyConfiguration) *PodMetricsEndpointApplyConfiguration {
-	for i := range values {
-		if values[i] == nil {
-			panic("nil value passed to WithHTTPHeaders")
-		}
-		b.HTTPConfigWithoutTLSApplyConfiguration.HTTPHeaders = append(b.HTTPConfigWithoutTLSApplyConfiguration.HTTPHeaders, *values[i])
-	}
+// WithHTTPHeaders sets the HTTPHeaders field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the HTTPHeaders field is set to the value of the last call.
+func (b *PodMetricsEndpointApplyConfiguration) WithHTTPHeaders(value monitoringv1.HTTPHeaders) *PodMetricsEndpointApplyConfiguration {
+	b.HTTPConfigWithoutTLSApplyConfiguration.HTTPHeaders = &value
 	return b
 }
 

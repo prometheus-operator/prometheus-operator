@@ -782,6 +782,8 @@ type BasicAuth struct {
 	Password v1.SecretKeySelector `json:"password,omitempty"`
 }
 
+// HTTPHeaders defines the configuration of HTTP headers.
+// +k8s:openapi-gen=true
 type HTTPHeaders []HTTPHeader
 
 // HTTPHeader defines a HTTP header configuration.
