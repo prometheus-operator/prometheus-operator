@@ -13300,7 +13300,7 @@ HTTPHeaders
 <h3 id="monitoring.coreos.com/v1.HTTPHeader">HTTPHeader
 </h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1alpha1.HTTPConfig">HTTPConfig</a>, <a href="#monitoring.coreos.com/v1beta1.HTTPConfig">HTTPConfig</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1beta1.HTTPConfig">HTTPConfig</a>)
 </p>
 <div>
 <p>HTTPHeader defines a HTTP header configuration.
@@ -13343,7 +13343,7 @@ string
 <h3 id="monitoring.coreos.com/v1.HTTPHeaders">HTTPHeaders
 (<code>[]github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1.HTTPHeader</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.HTTPConfigWithoutTLS">HTTPConfigWithoutTLS</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.HTTPConfigWithoutTLS">HTTPConfigWithoutTLS</a>, <a href="#monitoring.coreos.com/v1alpha1.HTTPConfig">HTTPConfig</a>)
 </p>
 <div>
 <p>HTTPHeaders defines the configuration of HTTP headers.</p>
@@ -29474,8 +29474,8 @@ bool
 <td>
 <code>httpHeaders</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.HTTPHeader">
-[]HTTPHeader
+<a href="#monitoring.coreos.com/v1.HTTPHeaders">
+HTTPHeaders
 </a>
 </em>
 </td>
