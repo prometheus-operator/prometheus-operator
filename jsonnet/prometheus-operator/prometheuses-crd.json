@@ -6695,10 +6695,11 @@
                             },
                             "capacity": {
                               "description": "capacity defines the number of samples to buffer per shard before we start\ndropping them.",
+                              "minimum": 0,
                               "type": "integer"
                             },
                             "maxBackoff": {
-                              "description": "maxBackoff defines the maximum retry delay.",
+                              "description": "maxBackoff defines the maximum retry delay.\n\nIf unset, the operator assumes 5s.",
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
                             },
@@ -6708,19 +6709,22 @@
                             },
                             "maxSamplesPerSend": {
                               "description": "maxSamplesPerSend defines the maximum number of samples per send.",
+                              "minimum": 0,
                               "type": "integer"
                             },
                             "maxShards": {
-                              "description": "maxShards defines the maximum number of shards, i.e. amount of concurrency.",
+                              "description": "maxShards defines the maximum number of shards, i.e. amount of concurrency.\n\nIf unset or zero, the operator assumes 50.",
+                              "minimum": 0,
                               "type": "integer"
                             },
                             "minBackoff": {
-                              "description": "minBackoff defines the initial retry delay. Gets doubled for every retry.",
+                              "description": "minBackoff defines the initial retry delay. Gets doubled for every retry.\n\nIf unset, the operator assumes 30ms.",
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
                             },
                             "minShards": {
-                              "description": "minShards defines the minimum number of shards, i.e. amount of concurrency.",
+                              "description": "minShards defines the minimum number of shards, i.e. amount of concurrency.\n\nIf unset or zero, the operator assumes 1.",
+                              "minimum": 0,
                               "type": "integer"
                             },
                             "retryOnRateLimit": {
@@ -6733,7 +6737,13 @@
                               "type": "string"
                             }
                           },
-                          "type": "object"
+                          "type": "object",
+                          "x-kubernetes-validations": [
+                            {
+                              "message": "minShards must be less than or equal to maxShards (50 if unset or zero)",
+                              "rule": "has(self.minShards) ? self.minShards <= (has(self.maxShards) && self.maxShards != 0 ? self.maxShards : 50) : true"
+                            }
+                          ]
                         },
                         "remoteTimeout": {
                           "description": "remoteTimeout defines the timeout for requests to the remote write endpoint.",

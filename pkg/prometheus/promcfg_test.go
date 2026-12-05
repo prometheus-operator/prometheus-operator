@@ -4440,6 +4440,14 @@ func TestRemoteWriteConfig(t *testing.T) {
 			golden: "RemoteWriteConfig_3.10.0.golden",
 		},
 		{
+			version: "v3.11.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:         "http://example.com",
+				QueueConfig: &monitoringv1.QueueConfig{},
+			},
+			golden: "RemoteWriteConfig_QueueConfigDefaults.golden",
+		},
+		{
 			version: "v2.26.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:           "http://example.com",

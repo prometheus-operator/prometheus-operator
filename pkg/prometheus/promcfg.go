@@ -59,6 +59,13 @@ const (
 	defaultReplicaExternalLabelName      = "prometheus_replica"
 	defaultTopologyZoneExternalLabelName = "zone"
 
+	// NOTE: the CEL validation rule of QueueConfig hardcodes the shard values,
+	// so changing them requires updating the rule too.
+	defaultQueueMinShards  = 1
+	defaultQueueMaxShards  = 50
+	defaultQueueMinBackoff = "30ms"
+	defaultQueueMaxBackoff = "5s"
+
 	hashLabelNameForSharding          = "__tmp_hash"
 	hashLabelNameForDisablingSharding = "__tmp_disable_sharding"
 
@@ -3096,13 +3103,17 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 			queueConfig = append(queueConfig, yaml.MapItem{Key: "capacity", Value: spec.QueueConfig.Capacity})
 		}
 
+		minShards := defaultQueueMinShards
 		if spec.QueueConfig.MinShards != int(0) {
-			queueConfig = cg.WithMinimumVersion("2.6.0").AppendMapItem(queueConfig, "min_shards", spec.QueueConfig.MinShards)
+			minShards = spec.QueueConfig.MinShards
 		}
+		queueConfig = cg.WithMinimumVersion("2.6.0").AppendMapItem(queueConfig, "min_shards", minShards)
 
+		maxShards := defaultQueueMaxShards
 		if spec.QueueConfig.MaxShards != int(0) {
-			queueConfig = append(queueConfig, yaml.MapItem{Key: "max_shards", Value: spec.QueueConfig.MaxShards})
+			maxShards = spec.QueueConfig.MaxShards
 		}
+		queueConfig = append(queueConfig, yaml.MapItem{Key: "max_shards", Value: maxShards})
 
 		if spec.QueueConfig.MaxSamplesPerSend != int(0) {
 			queueConfig = append(queueConfig, yaml.MapItem{Key: "max_samples_per_send", Value: spec.QueueConfig.MaxSamplesPerSend})
@@ -3116,13 +3127,9 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 			queueConfig = cg.WithMaximumVersion("2.11.0").AppendMapItem(queueConfig, "max_retries", spec.QueueConfig.MaxRetries)
 		}
 
-		if spec.QueueConfig.MinBackoff != nil {
-			queueConfig = append(queueConfig, yaml.MapItem{Key: "min_backoff", Value: string(*spec.QueueConfig.MinBackoff)})
-		}
+		queueConfig = append(queueConfig, yaml.MapItem{Key: "min_backoff", Value: string(ptr.Deref(spec.QueueConfig.MinBackoff, defaultQueueMinBackoff))})
 
-		if spec.QueueConfig.MaxBackoff != nil {
-			queueConfig = append(queueConfig, yaml.MapItem{Key: "max_backoff", Value: string(*spec.QueueConfig.MaxBackoff)})
-		}
+		queueConfig = append(queueConfig, yaml.MapItem{Key: "max_backoff", Value: string(ptr.Deref(spec.QueueConfig.MaxBackoff, defaultQueueMaxBackoff))})
 
 		if spec.QueueConfig.RetryOnRateLimit {
 			queueConfig = cg.WithMinimumVersion("2.26.0").AppendMapItem(queueConfig, "retry_on_http_429", spec.QueueConfig.RetryOnRateLimit)
