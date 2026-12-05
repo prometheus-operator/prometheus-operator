@@ -377,6 +377,8 @@ func TestAddTLSConfig(t *testing.T) {
 				"cmCA":   caPEM,
 				"cmCert": certPEM,
 				"cmKey":  keyPEM,
+
+				"empty": "",
 			},
 		},
 		&corev1.Secret{
@@ -391,6 +393,7 @@ func TestAddTLSConfig(t *testing.T) {
 
 				"invalidCA": []byte("invalidCA"),
 				"wrongKey":  []byte("wrongKey"),
+				"empty":     []byte(""),
 			},
 		},
 	)
@@ -806,6 +809,72 @@ func TestAddTLSConfig(t *testing.T) {
 							Name: "secret",
 						},
 						Key: "secretKey",
+					},
+				},
+			},
+
+			err: true,
+		},
+		{
+			// Empty CA certificate.
+			ns: "ns1",
+			tlsConfig: &monitoringv1.TLSConfig{
+				SafeTLSConfig: monitoringv1.SafeTLSConfig{
+					CA: monitoringv1.SecretOrConfigMap{
+						ConfigMap: &corev1.ConfigMapKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "cm",
+							},
+							Key: "empty",
+						},
+					},
+				},
+			},
+
+			err: true,
+		},
+		{
+			// Empty cert.
+			ns: "ns1",
+			tlsConfig: &monitoringv1.TLSConfig{
+				SafeTLSConfig: monitoringv1.SafeTLSConfig{
+					Cert: monitoringv1.SecretOrConfigMap{
+						Secret: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "secret",
+							},
+							Key: "empty",
+						},
+					},
+					KeySecret: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "secret",
+						},
+						Key: "secretKey",
+					},
+				},
+			},
+
+			err: true,
+		},
+		{
+			// Empty key.
+			ns: "ns1",
+			tlsConfig: &monitoringv1.TLSConfig{
+				SafeTLSConfig: monitoringv1.SafeTLSConfig{
+					Cert: monitoringv1.SecretOrConfigMap{
+						Secret: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "secret",
+							},
+							Key: "secretCert",
+						},
+					},
+					KeySecret: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "secret",
+						},
+						Key: "empty",
 					},
 				},
 			},
