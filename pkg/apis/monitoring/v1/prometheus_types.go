@@ -1964,13 +1964,13 @@ type QueueConfig struct {
 	Capacity int `json:"capacity,omitempty"`
 	// minShards defines the minimum number of shards, i.e. amount of concurrency.
 	//
-	// If unset or zero, Prometheus uses its default value which is 1.
+	// If unset or zero, the operator assumes 1.
 	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MinShards int `json:"minShards,omitempty"`
 	// maxShards defines the maximum number of shards, i.e. amount of concurrency.
 	//
-	// If unset or zero, Prometheus uses its default value which is 50.
+	// If unset or zero, the operator assumes 50.
 	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MaxShards int `json:"maxShards,omitempty"`
@@ -1986,12 +1986,12 @@ type QueueConfig struct {
 	MaxRetries int `json:"maxRetries,omitempty"`
 	// minBackoff defines the initial retry delay. Gets doubled for every retry.
 	//
-	// If unset, Prometheus uses its default value which is 30ms.
+	// If unset, the operator assumes 30ms.
 	// +optional
 	MinBackoff *Duration `json:"minBackoff,omitempty"`
 	// maxBackoff defines the maximum retry delay.
 	//
-	// If unset, Prometheus uses its default value which is 5s.
+	// If unset, the operator assumes 5s.
 	// +optional
 	MaxBackoff *Duration `json:"maxBackoff,omitempty"`
 	// retryOnRateLimit defines the retry upon receiving a 429 status code from the remote-write storage.

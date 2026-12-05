@@ -281,18 +281,16 @@ func validateRemoteHeaders(headers map[string]string) error {
 }
 
 // validateQueueConfig returns an error if maxBackoff is less than minBackoff,
-// which makes Prometheus fail to load its configuration. Prometheus compares
-// them after applying its default values to the unset fields. These fields
-// aren't validated by the CRD because CEL can't compare durations within the
-// cost budget.
+// which makes Prometheus fail to load its configuration. These fields aren't
+// validated by the CRD because CEL can't compare durations within the cost
+// budget.
 func validateQueueConfig(qc *monitoringv1.QueueConfig) error {
 	if qc == nil || (qc.MinBackoff == nil && qc.MaxBackoff == nil) {
 		return nil
 	}
 
-	// The default values used by Prometheus.
-	minBackoff := ptr.Deref(qc.MinBackoff, monitoringv1.Duration("30ms"))
-	maxBackoff := ptr.Deref(qc.MaxBackoff, monitoringv1.Duration("5s"))
+	minBackoff := ptr.Deref(qc.MinBackoff, defaultQueueMinBackoff)
+	maxBackoff := ptr.Deref(qc.MaxBackoff, defaultQueueMaxBackoff)
 
 	minDuration, err := model.ParseDuration(string(minBackoff))
 	if err != nil {
@@ -317,7 +315,7 @@ func validateQueueConfig(qc *monitoringv1.QueueConfig) error {
 }
 
 // describeBackoff returns the value to print in an error message, telling
-// whether it's the default value used by Prometheus.
+// whether it's the default value.
 func describeBackoff(set *monitoringv1.Duration, value monitoringv1.Duration) string {
 	if set == nil {
 		return "default " + string(value)
