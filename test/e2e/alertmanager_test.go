@@ -1565,7 +1565,7 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 				WebhookConfigs: []monitoringv1alpha1.WebhookConfig{{
 					URL: new("http://test.url"),
 					HTTPConfig: &monitoringv1alpha1.HTTPConfig{
-						HTTPHeaders: []monitoringv1.HTTPHeader{
+						HTTPHeaders: monitoringv1.HTTPHeaders{
 							{
 								Name: "X-Custom-Header",
 								Secrets: []corev1.SecretKeySelector{

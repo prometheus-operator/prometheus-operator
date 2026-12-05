@@ -464,15 +464,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -1606,15 +1606,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -2434,15 +2434,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -3333,15 +3333,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -4242,15 +4242,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -5163,15 +5163,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -6152,15 +6152,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -7214,15 +7214,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -8095,15 +8095,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -9051,15 +9051,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -9920,15 +9920,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -10731,15 +10731,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -11527,15 +11527,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -12408,15 +12408,15 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
                                   type: object
                                 minItems: 1
                                 type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -13626,9 +13626,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -14747,9 +14744,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -15570,9 +15564,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -16456,9 +16447,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -17354,9 +17342,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -18256,9 +18241,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -19222,9 +19204,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -20272,9 +20251,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -21148,9 +21124,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -22092,9 +22065,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -22949,9 +22919,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -23757,9 +23724,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -24548,9 +24512,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets
@@ -25410,9 +25371,6 @@ spec:
                                         type: object
                                         x-kubernetes-map-type: atomic
                                       type: array
-                                      x-kubernetes-list-map-keys:
-                                      - name
-                                      x-kubernetes-list-type: map
                                   required:
                                   - name
                                   - secrets

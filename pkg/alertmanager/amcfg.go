@@ -1897,13 +1897,13 @@ func (cb *ConfigBuilder) convertHTTPConfig(ctx context.Context, in *monitoringv1
 
 	out.HTTPHeaders, err = cb.convertHTTPHeaders(ctx, in.HTTPHeaders, crKey)
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse HTTPHeaders: %w", err)
+		return nil, fmt.Errorf("httpHeaders: %w", err)
 	}
 
 	return out, nil
 }
 
-func (cb *ConfigBuilder) convertHTTPHeaders(ctx context.Context, in []monitoringv1.HTTPHeader, crKey types.NamespacedName) (*commoncfg.Headers, error) {
+func (cb *ConfigBuilder) convertHTTPHeaders(ctx context.Context, in monitoringv1.HTTPHeaders, crKey types.NamespacedName) (*commoncfg.Headers, error) {
 	if len(in) == 0 {
 		return nil, nil
 	}

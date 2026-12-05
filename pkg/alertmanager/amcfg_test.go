@@ -10615,7 +10615,7 @@ func TestConvertHTTPConfig(t *testing.T) {
 		{
 			name: "set HTTP headers with secrets",
 			cfg: monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{
+				HTTPHeaders: monitoringv1.HTTPHeaders{
 					{
 						Name: "header1",
 						Secrets: []corev1.SecretKeySelector{

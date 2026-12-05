@@ -296,10 +296,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -1321,10 +1317,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -2066,10 +2058,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -2874,10 +2862,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -3699,10 +3683,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -4525,10 +4505,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -5393,10 +5369,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -6339,10 +6311,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -7134,10 +7102,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -7987,10 +7951,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -8769,10 +8729,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -9504,10 +9460,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -10229,10 +10181,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [
@@ -11011,10 +10959,6 @@
                                         'x-kubernetes-map-type': 'atomic',
                                       },
                                       type: 'array',
-                                      'x-kubernetes-list-map-keys': [
-                                        'name',
-                                      ],
-                                      'x-kubernetes-list-type': 'map',
                                     },
                                   },
                                   required: [

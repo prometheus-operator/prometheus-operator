@@ -795,8 +795,6 @@ type HTTPHeader struct {
 	// +required
 	Name string `json:"name,omitempty"`
 	// secrets defines values of the HTTP header retrieving from a secret.
-	// +listType=map
-	// +listMapKey=name
 	// +required
 	Secrets []v1.SecretKeySelector `json:"secrets,omitempty"`
 }

@@ -761,7 +761,7 @@ type HTTPConfig struct {
 	// +listType=map
 	// +listMapKey=name
 	// +optional
-	HTTPHeaders []monitoringv1.HTTPHeader `json:"httpHeaders,omitempty"`
+	HTTPHeaders monitoringv1.HTTPHeaders `json:"httpHeaders,omitempty"`
 }
 
 // WebexConfig configures notification via Cisco Webex

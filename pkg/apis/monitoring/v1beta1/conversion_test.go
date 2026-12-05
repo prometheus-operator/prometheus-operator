@@ -231,8 +231,8 @@ func TestAlertmanagerConfigConversion(t *testing.T) {
 	}
 }
 
-func testHTTPHeaders() []monitoringv1.HTTPHeader {
-	return []monitoringv1.HTTPHeader{
+func testHTTPHeaders() monitoringv1.HTTPHeaders {
+	return monitoringv1.HTTPHeaders{
 		{
 			Name: "X-Custom-Header",
 			Secrets: []corev1.SecretKeySelector{

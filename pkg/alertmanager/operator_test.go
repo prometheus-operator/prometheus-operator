@@ -3078,7 +3078,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 		{
 			name: "http-headers-unsupported-version",
 			httpConfig: &monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{
+				HTTPHeaders: monitoringv1.HTTPHeaders{
 					{
 						Name: "foo",
 						Secrets: []corev1.SecretKeySelector{
@@ -3096,7 +3096,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 		{
 			name: "http-headers-supported-version",
 			httpConfig: &monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{
+				HTTPHeaders: monitoringv1.HTTPHeaders{
 					{
 						Name: "foo",
 						Secrets: []corev1.SecretKeySelector{
@@ -3114,7 +3114,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 		{
 			name: "http-headers-empty-unsupported-version",
 			httpConfig: &monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{},
+				HTTPHeaders: monitoringv1.HTTPHeaders{},
 			},
 			version: &version27,
 			ok:      true,
@@ -3122,7 +3122,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 		{
 			name: "http-headers-multiple-headers-and-secrets",
 			httpConfig: &monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{
+				HTTPHeaders: monitoringv1.HTTPHeaders{
 					{
 						Name: "foo",
 						Secrets: []corev1.SecretKeySelector{
@@ -3153,7 +3153,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 		{
 			name: "http-headers-missing-secret",
 			httpConfig: &monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{
+				HTTPHeaders: monitoringv1.HTTPHeaders{
 					{
 						Name: "foo",
 						Secrets: []corev1.SecretKeySelector{
@@ -3172,7 +3172,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 		{
 			name: "http-headers-missing-key",
 			httpConfig: &monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{
+				HTTPHeaders: monitoringv1.HTTPHeaders{
 					{
 						Name: "foo",
 						Secrets: []corev1.SecretKeySelector{
@@ -3191,7 +3191,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 		{
 			name: "http-headers-empty-secret-value",
 			httpConfig: &monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{
+				HTTPHeaders: monitoringv1.HTTPHeaders{
 					{
 						Name: "foo",
 						Secrets: []corev1.SecretKeySelector{
@@ -3210,7 +3210,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 		{
 			name: "http-headers-second-secret-missing",
 			httpConfig: &monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{
+				HTTPHeaders: monitoringv1.HTTPHeaders{
 					{
 						Name: "foo",
 						Secrets: []corev1.SecretKeySelector{
@@ -3233,7 +3233,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 		{
 			name: "http-headers-second-header-missing-secret",
 			httpConfig: &monitoringv1alpha1.HTTPConfig{
-				HTTPHeaders: []monitoringv1.HTTPHeader{
+				HTTPHeaders: monitoringv1.HTTPHeaders{
 					{
 						Name: "foo",
 						Secrets: []corev1.SecretKeySelector{
