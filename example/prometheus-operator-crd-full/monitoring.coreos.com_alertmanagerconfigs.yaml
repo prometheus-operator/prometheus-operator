@@ -9154,6 +9154,14 @@ spec:
                             description: sendResolved defines whether or not to notify
                               about resolved alerts.
                             type: boolean
+                          timeout:
+                            description: |-
+                              timeout defines the maximum time to wait for a telegram request to complete,
+                              before failing the request. The default value is 0s (no timeout).
+                              NOTE: This will have no effect if set higher than the group_interval.
+                              It requires Alertmanager >= 0.35.0.
+                            pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
+                            type: string
                         required:
                         - chatID
                         type: object
@@ -21454,6 +21462,14 @@ spec:
                             description: sendResolved defines whether or not to notify
                               about resolved alerts.
                             type: boolean
+                          timeout:
+                            description: |-
+                              timeout defines the maximum time to wait for a telegram request to complete,
+                              before failing the request. The default value is 0s (no timeout).
+                              NOTE: This will have no effect if set higher than the group_interval.
+                              It requires Alertmanager >= 0.35.0.
+                            pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
+                            type: string
                         required:
                         - chatID
                         type: object

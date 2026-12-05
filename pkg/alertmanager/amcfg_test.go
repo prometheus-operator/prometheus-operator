@@ -4779,6 +4779,12 @@ func TestGenerateConfigTelegramReceiver(t *testing.T) {
 	version26, err := semver.ParseTolerant("v0.26.0")
 	require.NoError(t, err)
 
+	version34, err := semver.ParseTolerant("v0.34.0")
+	require.NoError(t, err)
+
+	version35, err := semver.ParseTolerant("v0.35.0")
+	require.NoError(t, err)
+
 	testCases := []testCase{
 		{
 			name:      "CR with Telegram Missing botToken",
@@ -4851,6 +4857,163 @@ func TestGenerateConfigTelegramReceiver(t *testing.T) {
 			},
 			expectedError: true,
 			errMsg:        new(`AlertmanagerConfig mynamespace/myamc: TelegramConfig[0]: missing mandatory field 'botToken' or 'botTokenFile'`),
+		},
+		{
+			name:      "CR with Telegram Receiver and Timeout Setup",
+			amVersion: &version35,
+			kclient: fake.NewClientset(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "am-telegram-test-receiver",
+						Namespace: "mynamespace",
+					},
+					Data: map[string][]byte{
+						"botToken": []byte("bipbop"),
+					},
+				},
+			),
+			baseConfig: alertmanagerConfig{
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver: "test",
+						},
+						Receivers: []monitoringv1alpha1.Receiver{
+							{
+								Name: "test",
+								TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+									{
+										BotToken: &corev1.SecretKeySelector{
+											LocalObjectReference: corev1.LocalObjectReference{
+												Name: "am-telegram-test-receiver",
+											},
+											Key: "botToken",
+										},
+										ChatID:  12345,
+										Timeout: new(monitoringv1.Duration("1m")),
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			golden: "CR_with_Telegram_Receiver_and_Timeout_Setup.golden",
+		},
+		{
+			name:      "CR with Telegram Receiver and Timeout Setup Older Version",
+			amVersion: &version34,
+			kclient: fake.NewClientset(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "am-telegram-test-receiver",
+						Namespace: "mynamespace",
+					},
+					Data: map[string][]byte{
+						"botToken": []byte("bipbop"),
+					},
+				},
+			),
+			baseConfig: alertmanagerConfig{
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver: "test",
+						},
+						Receivers: []monitoringv1alpha1.Receiver{
+							{
+								Name: "test",
+								TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+									{
+										BotToken: &corev1.SecretKeySelector{
+											LocalObjectReference: corev1.LocalObjectReference{
+												Name: "am-telegram-test-receiver",
+											},
+											Key: "botToken",
+										},
+										ChatID:  12345,
+										Timeout: new(monitoringv1.Duration("1m")),
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			golden: "CR_with_Telegram_Receiver_and_Timeout_Setup_Older_Version.golden",
+		},
+		{
+			name:      "CR with Telegram Receiver and Invalid Timeout",
+			amVersion: &version35,
+			kclient: fake.NewClientset(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "am-telegram-test-receiver",
+						Namespace: "mynamespace",
+					},
+					Data: map[string][]byte{
+						"botToken": []byte("bipbop"),
+					},
+				},
+			),
+			baseConfig: alertmanagerConfig{
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver: "test",
+						},
+						Receivers: []monitoringv1alpha1.Receiver{
+							{
+								Name: "test",
+								TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+									{
+										BotToken: &corev1.SecretKeySelector{
+											LocalObjectReference: corev1.LocalObjectReference{
+												Name: "am-telegram-test-receiver",
+											},
+											Key: "botToken",
+										},
+										ChatID:  12345,
+										Timeout: new(monitoringv1.Duration("invalid")),
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectedError: true,
+			errMsg:        new(`AlertmanagerConfig mynamespace/myamc: TelegramConfig[0]: timeout: not a valid duration string: "invalid"`),
 		},
 	}
 
