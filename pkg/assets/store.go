@@ -161,7 +161,7 @@ func (s *StoreBuilder) AddHeaderConfig(ctx context.Context, namespace string, he
 	for k, v := range headers {
 		for index, sel := range v.Secrets {
 			if _, err := s.GetSecretKey(ctx, namespace, sel); err != nil {
-				return fmt.Errorf("header[%d][%d]: %w", k, index, err)
+				return fmt.Errorf("[%d][%d]: %w", k, index, err)
 			}
 		}
 	}

@@ -3167,7 +3167,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 			},
 			version: &version28,
 			ok:      false,
-			errMsg:  `header['foo'][0]`,
+			errMsg:  `httpHeaders['foo'][0]`,
 		},
 		{
 			name: "http-headers-missing-key",
@@ -3186,7 +3186,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 			},
 			version: &version28,
 			ok:      false,
-			errMsg:  `header['foo'][0]`,
+			errMsg:  `httpHeaders['foo'][0]`,
 		},
 		{
 			name: "http-headers-empty-secret-value",
@@ -3205,7 +3205,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 			},
 			version: &version28,
 			ok:      false,
-			errMsg:  `header['foo'][0]`,
+			errMsg:  `httpHeaders['foo'][0]`,
 		},
 		{
 			name: "http-headers-second-secret-missing",
@@ -3228,7 +3228,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 			},
 			version: &version28,
 			ok:      false,
-			errMsg:  `header['foo'][1]`,
+			errMsg:  `httpHeaders['foo'][1]`,
 		},
 		{
 			name: "http-headers-second-header-missing-secret",
@@ -3256,7 +3256,7 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 			},
 			version: &version28,
 			ok:      false,
-			errMsg:  `header['bar'][0]`,
+			errMsg:  `httpHeaders['bar'][0]`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1363,11 +1363,7 @@ func checkHTTPConfig(ctx context.Context, hc *monitoringv1alpha1.HTTPConfig, nam
 		)
 	}
 
-	if err := checkHTTPHeaders(ctx, hc.HTTPHeaders, namespace, store, amVersion); err != nil {
-		return err
-	}
-
-	return nil
+	return checkHTTPHeaders(ctx, hc.HTTPHeaders, namespace, store, amVersion)
 }
 
 func checkHTTPHeaders(ctx context.Context, hc monitoringv1.HTTPHeaders, namespace string, store *assets.StoreBuilder, amVersion semver.Version) error {
@@ -1379,7 +1375,7 @@ func checkHTTPHeaders(ctx context.Context, hc monitoringv1.HTTPHeaders, namespac
 	for _, h := range hc {
 		for i, sec := range h.Secrets {
 			if _, err := store.GetSecretKey(ctx, namespace, sec, validation.NotEmpty); err != nil {
-				return fmt.Errorf("header['%s'][%d]: %w", h.Name, i, err)
+				return fmt.Errorf("httpHeaders['%s'][%d]: %w", h.Name, i, err)
 			}
 		}
 	}
