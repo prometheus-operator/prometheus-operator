@@ -67,6 +67,14 @@ func TestValidateAlertmanagerConfig(t *testing.T) {
 		runReceiverValidation(t, rocketChatTestCases)
 	})
 
+	t.Run("victorops", func(t *testing.T) {
+		runReceiverValidation(t, victoropsTestCases)
+	})
+
+	t.Run("pagerDuty", func(t *testing.T) {
+		runReceiverValidation(t, pagerDutyTestCases)
+	})
+
 	testCases := []struct {
 		name      string
 		in        *monitoringv1beta1.AlertmanagerConfig
@@ -82,52 +90,6 @@ func TestValidateAlertmanagerConfig(t *testing.T) {
 						},
 						{
 							Name: "same",
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name: "Test fail to validate VictorOpsConfigs - missing routing key",
-			in: &monitoringv1beta1.AlertmanagerConfig{
-				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-					Receivers: []monitoringv1beta1.Receiver{
-						{
-							Name: "same",
-						},
-						{
-							Name: "different",
-							VictorOpsConfigs: []monitoringv1beta1.VictorOpsConfig{
-								{},
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name: "Test fail to validate VictorOpsConfigs - reservedFields",
-			in: &monitoringv1beta1.AlertmanagerConfig{
-				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-					Receivers: []monitoringv1beta1.Receiver{
-						{
-							Name: "same",
-						},
-						{
-							Name: "different",
-							VictorOpsConfigs: []monitoringv1beta1.VictorOpsConfig{
-								{
-									RoutingKey: "a",
-									CustomFields: []monitoringv1beta1.KeyValue{
-										{
-											Key:   "routing_key",
-											Value: "routing_key",
-										},
-									},
-								},
-							},
 						},
 					},
 				},
@@ -368,1397 +330,828 @@ func TestValidateAlertmanagerConfig(t *testing.T) {
 	}
 }
 
-func TestValidatePagerDutyAlertmanagerConfig(t *testing.T) {
-	testCases := []struct {
-		name      string
-		in        *monitoringv1beta1.AlertmanagerConfig
-		expectErr bool
-	}{
-		{
-			name: "validate pagerduty config - url validation failed",
-			in: &monitoringv1beta1.AlertmanagerConfig{
-				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-					Receivers: []monitoringv1beta1.Receiver{
-						{
-							Name: "same",
-						},
-						{
-							Name: "different",
-							PagerDutyConfigs: []monitoringv1beta1.PagerDutyConfig{
-								{
-									URL:       new(monitoringv1beta1.URL("http://%><invalid.com")),
-									ClientURL: new("http://test.com"),
-								},
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name: "validate pagerduty config - client url validation failed",
-			in: &monitoringv1beta1.AlertmanagerConfig{
-				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-					Receivers: []monitoringv1beta1.Receiver{
-						{
-							Name: "same",
-						},
-						{
-							Name: "different",
-							PagerDutyConfigs: []monitoringv1beta1.PagerDutyConfig{
-								{
-									URL:       new(monitoringv1beta1.URL("http://test.com")),
-									ClientURL: new("http://%><invalid.com"),
-								},
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name: "validate pagerduty config - missing routing key and service key",
-			in: &monitoringv1beta1.AlertmanagerConfig{
-				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-					Receivers: []monitoringv1beta1.Receiver{
-						{
-							Name: "same",
-						},
-						{
-							Name: "different",
-							PagerDutyConfigs: []monitoringv1beta1.PagerDutyConfig{
-								{
-									URL:       new(monitoringv1beta1.URL("http://test.com")),
-									ClientURL: new("http://test.com"),
-								},
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name: "validate pagerduty config - service key specified",
-			in: &monitoringv1beta1.AlertmanagerConfig{
-				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-					Receivers: []monitoringv1beta1.Receiver{
-						{
-							Name: "same",
-						},
-						{
-							Name: "different",
-							PagerDutyConfigs: []monitoringv1beta1.PagerDutyConfig{
-								{
-									URL:        new(monitoringv1beta1.URL("http://test.com")),
-									ClientURL:  new("http://test.com"),
-									ServiceKey: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-								},
-							},
-						},
-					},
-				},
-			},
-			expectErr: false,
-		},
-		{
-			name: "validate pagerduty config - invalid link href",
-			in: &monitoringv1beta1.AlertmanagerConfig{
-				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-					Receivers: []monitoringv1beta1.Receiver{
-						{
-							Name: "same",
-						},
-						{
-							Name: "different",
-							PagerDutyConfigs: []monitoringv1beta1.PagerDutyConfig{
-								{
-									URL:        new(monitoringv1beta1.URL("http://test.com")),
-									ClientURL:  new("http://test.com"),
-									ServiceKey: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-									PagerDutyLinkConfigs: []monitoringv1beta1.PagerDutyLinkConfig{
-										{
-											Href: new("http://%><invalid.com"),
-											Text: new("this is a string"),
-										},
-									},
-								},
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name: "validate pagerduty config - invalid image href",
-			in: &monitoringv1beta1.AlertmanagerConfig{
-				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-					Receivers: []monitoringv1beta1.Receiver{
-						{
-							Name: "same",
-						},
-						{
-							Name: "different",
-							PagerDutyConfigs: []monitoringv1beta1.PagerDutyConfig{
-								{
-									URL:        new(monitoringv1beta1.URL("http://test.com")),
-									ClientURL:  new("http://test.com"),
-									ServiceKey: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-									PagerDutyImageConfigs: []monitoringv1beta1.PagerDutyImageConfig{
-										{
-											Href: new("http://%><invalid.com"),
-											Src:  new("this is a string"),
-										},
-									},
-								},
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
+func baseAlertmanagerConfig(additionalReceiver ...monitoringv1beta1.Receiver) *monitoringv1beta1.AlertmanagerConfig {
+	return &monitoringv1beta1.AlertmanagerConfig{
+		Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+			Receivers: append([]monitoringv1beta1.Receiver{
+				{
+					Name: "same",
+				}},
+				additionalReceiver...,
+			),
 		},
 	}
+}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			err := ValidateAlertmanagerConfig(tc.in)
-			if tc.expectErr && err == nil {
-				t.Error("expected error but got none")
-			}
+func pagerDutyBaseConfig(pagerDutyReceivers ...monitoringv1beta1.PagerDutyConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:             "different",
+			PagerDutyConfigs: pagerDutyReceivers,
+		},
+	)
+}
 
-			if err != nil {
-				if tc.expectErr {
-					return
-				}
-				t.Errorf("got error but expected none - %s", err.Error())
-			}
-		})
-	}
+var pagerDutyTestCases = []amcfgTestCaseType{
+	{
+		name: "validate pagerduty config - url validation failed",
+		in: pagerDutyBaseConfig(
+			monitoringv1beta1.PagerDutyConfig{
+				URL:       new(monitoringv1beta1.URL("http://%><invalid.com")),
+				ClientURL: new("http://test.com"),
+			},
+		),
+		expectErr: true,
+	},
+	{
+		name: "validate pagerduty config - client url validation failed",
+		in: pagerDutyBaseConfig(
+			monitoringv1beta1.PagerDutyConfig{
+				URL:       new(monitoringv1beta1.URL("http://test.com")),
+				ClientURL: new("http://%><invalid.com"),
+			},
+		),
+		expectErr: true,
+	},
+	{
+		name: "validate pagerduty config - missing routing key and service key",
+		in: pagerDutyBaseConfig(
+			monitoringv1beta1.PagerDutyConfig{
+				URL:       new(monitoringv1beta1.URL("http://test.com")),
+				ClientURL: new("http://test.com"),
+			},
+		),
+		expectErr: true,
+	},
+	{
+		name: "validate pagerduty config - service key specified",
+		in: pagerDutyBaseConfig(
+			monitoringv1beta1.PagerDutyConfig{
+				URL:        new(monitoringv1beta1.URL("http://test.com")),
+				ClientURL:  new("http://test.com"),
+				ServiceKey: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+			},
+		),
+		expectErr: false,
+	},
+	{
+		name: "validate pagerduty config - invalid link href",
+		in: pagerDutyBaseConfig(
+			monitoringv1beta1.PagerDutyConfig{
+				URL:        new(monitoringv1beta1.URL("http://test.com")),
+				ClientURL:  new("http://test.com"),
+				ServiceKey: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+				PagerDutyLinkConfigs: []monitoringv1beta1.PagerDutyLinkConfig{
+					{
+						Href: new("http://%><invalid.com"),
+						Text: new("this is a string"),
+					},
+				},
+			},
+		),
+		expectErr: true,
+	},
+	{
+		name: "validate pagerduty config - invalid image href",
+		in: pagerDutyBaseConfig(
+			monitoringv1beta1.PagerDutyConfig{
+				URL:        new(monitoringv1beta1.URL("http://test.com")),
+				ClientURL:  new("http://test.com"),
+				ServiceKey: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+				PagerDutyImageConfigs: []monitoringv1beta1.PagerDutyImageConfig{
+					{
+						Href: new("http://%><invalid.com"),
+						Src:  new("this is a string"),
+					},
+				},
+			},
+		),
+		expectErr: true,
+	},
+}
+
+func opsgenieBaseConfig(opsgenieReceivers ...monitoringv1beta1.OpsGenieConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:            "different",
+			OpsGenieConfigs: opsgenieReceivers,
+		},
+	)
 }
 
 var opsGenieTestCases = []amcfgTestCaseType{
 	{
 		name: "validate opsgenie config - url validation failed",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						OpsGenieConfigs: []monitoringv1beta1.OpsGenieConfig{
-							{
-								APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
-							},
-						},
-					},
-				},
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "validate opsgenie config - url validation success",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						OpsGenieConfigs: []monitoringv1beta1.OpsGenieConfig{
-							{
-								APIURL: ptr.To(monitoringv1beta1.URL("https://www.test.com")),
-							},
-						},
-					},
-				},
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				APIURL: ptr.To(monitoringv1beta1.URL("https://www.test.com")),
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate on opsgenie config - missing required fields in responders",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						OpsGenieConfigs: []monitoringv1beta1.OpsGenieConfig{
-							{
-								Responders: []monitoringv1beta1.OpsGenieConfigResponder{
-									{},
-								},
-							},
-						},
-					},
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
+					{},
 				},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate on opsgenie config - responder with id",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						OpsGenieConfigs: []monitoringv1beta1.OpsGenieConfig{
-							{
-								Responders: []monitoringv1beta1.OpsGenieConfigResponder{
-									{Type: "team", ID: new("1234abcd")},
-								},
-							},
-						},
-					},
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
+					{Type: "team", ID: new("1234abcd")},
 				},
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate on opsgenie config - responder with name",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						OpsGenieConfigs: []monitoringv1beta1.OpsGenieConfig{
-							{
-								Responders: []monitoringv1beta1.OpsGenieConfigResponder{
-									{Type: "team", Name: new("respondername")},
-								},
-							},
-						},
-					},
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
+					{Type: "team", Name: new("respondername")},
 				},
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate on opsgenie config - responder with username",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						OpsGenieConfigs: []monitoringv1beta1.OpsGenieConfig{
-							{
-								Responders: []monitoringv1beta1.OpsGenieConfigResponder{
-									{Type: "team", Username: new("responderuser")},
-								},
-							},
-						},
-					},
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
+					{Type: "team", Username: new("responderuser")},
 				},
 			},
-		},
+		),
 		expectErr: false,
 	},
+}
+
+func slackBaseConfig(slackReceivers ...monitoringv1beta1.SlackConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:         "different",
+			SlackConfigs: slackReceivers,
+		},
+	)
 }
 
 var slackTestCases = []amcfgTestCaseType{
 	{
 		name: "Test validate on slack config - all fields valid",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
+		in: slackBaseConfig(
+			monitoringv1beta1.SlackConfig{
+				Actions: []monitoringv1beta1.SlackAction{
 					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						SlackConfigs: []monitoringv1beta1.SlackConfig{
-							{
-								Actions: []monitoringv1beta1.SlackAction{
-									{
-										Type: "a",
-										Text: "b",
-										URL:  "www.test.com",
-										Name: new("c"),
-										ConfirmField: &monitoringv1beta1.SlackConfirmationField{
-											Text: "d",
-										},
-									},
-								},
-								Fields: []monitoringv1beta1.SlackField{
-									{Title: "a", Value: "b"},
-								},
-							},
+						Type: "a",
+						Text: "b",
+						URL:  "www.test.com",
+						Name: new("c"),
+						ConfirmField: &monitoringv1beta1.SlackConfirmationField{
+							Text: "d",
 						},
 					},
 				},
+				Fields: []monitoringv1beta1.SlackField{
+					{Title: "a", Value: "b"},
+				},
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test validate on slack config - valid action fields - invalid fields field",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
+		in: slackBaseConfig(
+			monitoringv1beta1.SlackConfig{
+				Actions: []monitoringv1beta1.SlackAction{
 					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						SlackConfigs: []monitoringv1beta1.SlackConfig{
-							{
-								Actions: []monitoringv1beta1.SlackAction{
-									{
-										Type: "a",
-										Text: "b",
-										URL:  "www.test.com",
-										Name: new("c"),
-										ConfirmField: &monitoringv1beta1.SlackConfirmationField{
-											Text: "d",
-										},
-									},
-								},
-								Fields: []monitoringv1beta1.SlackField{
-									{},
-								},
-							},
+						Type: "a",
+						Text: "b",
+						URL:  "www.test.com",
+						Name: new("c"),
+						ConfirmField: &monitoringv1beta1.SlackConfirmationField{
+							Text: "d",
 						},
 					},
 				},
+				Fields: []monitoringv1beta1.SlackField{
+					{},
+				},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate on slack config - invalid action fields missing type",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
+		in: slackBaseConfig(
+			monitoringv1beta1.SlackConfig{
+				Actions: []monitoringv1beta1.SlackAction{
 					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						SlackConfigs: []monitoringv1beta1.SlackConfig{
-							{
-								Actions: []monitoringv1beta1.SlackAction{
-									{
-										Text: "b",
-										URL:  "www.test.com",
-										Name: new("c"),
-										ConfirmField: &monitoringv1beta1.SlackConfirmationField{
-											Text: "d",
-										},
-									},
-								},
-								Fields: []monitoringv1beta1.SlackField{
-									{Title: "a", Value: "b"},
-								},
-							},
+						Text: "b",
+						URL:  "www.test.com",
+						Name: new("c"),
+						ConfirmField: &monitoringv1beta1.SlackConfirmationField{
+							Text: "d",
 						},
 					},
 				},
+				Fields: []monitoringv1beta1.SlackField{
+					{Title: "a", Value: "b"},
+				},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate on slack config - invalid action fields missing text",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
+		in: slackBaseConfig(
+			monitoringv1beta1.SlackConfig{
+				Actions: []monitoringv1beta1.SlackAction{
 					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						SlackConfigs: []monitoringv1beta1.SlackConfig{
-							{
-								Actions: []monitoringv1beta1.SlackAction{
-									{
-										Type: "a",
-										URL:  "www.test.com",
-										Name: new("c"),
-										ConfirmField: &monitoringv1beta1.SlackConfirmationField{
-											Text: "d",
-										},
-									},
-								},
-								Fields: []monitoringv1beta1.SlackField{
-									{Title: "a", Value: "b"},
-								},
-							},
+						Type: "a",
+						URL:  "www.test.com",
+						Name: new("c"),
+						ConfirmField: &monitoringv1beta1.SlackConfirmationField{
+							Text: "d",
 						},
 					},
 				},
+				Fields: []monitoringv1beta1.SlackField{
+					{Title: "a", Value: "b"},
+				},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate on slack config - invalid action fields missing url and name",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
+		in: slackBaseConfig(
+			monitoringv1beta1.SlackConfig{
+				Actions: []monitoringv1beta1.SlackAction{
 					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						SlackConfigs: []monitoringv1beta1.SlackConfig{
-							{
-								Actions: []monitoringv1beta1.SlackAction{
-									{
-										Type: "a",
-										Text: "b",
-										ConfirmField: &monitoringv1beta1.SlackConfirmationField{
-											Text: "d",
-										},
-									},
-								},
-								Fields: []monitoringv1beta1.SlackField{
-									{Title: "a", Value: "b"},
-								},
-							},
+						Type: "a",
+						Text: "b",
+						ConfirmField: &monitoringv1beta1.SlackConfirmationField{
+							Text: "d",
 						},
 					},
 				},
+				Fields: []monitoringv1beta1.SlackField{
+					{Title: "a", Value: "b"},
+				},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate on slack config - invalid action fields missing text in confirm field",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
+		in: slackBaseConfig(
+			monitoringv1beta1.SlackConfig{
+				Actions: []monitoringv1beta1.SlackAction{
 					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						SlackConfigs: []monitoringv1beta1.SlackConfig{
-							{
-								Actions: []monitoringv1beta1.SlackAction{
-									{
-										Type:         "a",
-										Text:         "b",
-										URL:          "www.test.com",
-										Name:         new("c"),
-										ConfirmField: &monitoringv1beta1.SlackConfirmationField{},
-									},
-								},
-								Fields: []monitoringv1beta1.SlackField{
-									{},
-								},
-							},
-						},
+						Type:         "a",
+						Text:         "b",
+						URL:          "www.test.com",
+						Name:         new("c"),
+						ConfirmField: &monitoringv1beta1.SlackConfirmationField{},
 					},
 				},
+				Fields: []monitoringv1beta1.SlackField{
+					{},
+				},
 			},
-		},
+		),
 		expectErr: true,
 	},
+}
+
+func webhookBaseConfig(webhookReceivers ...monitoringv1beta1.WebhookConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:           "different",
+			WebhookConfigs: webhookReceivers,
+		},
+	)
 }
 
 var webhookTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate webhook config - missing required fields",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						WebhookConfigs: []monitoringv1beta1.WebhookConfig{
-							{},
-						},
-					},
-				},
-			},
-		},
+		in: webhookBaseConfig(
+			monitoringv1beta1.WebhookConfig{},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate webhook config - url specified",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						WebhookConfigs: []monitoringv1beta1.WebhookConfig{
-							{
-								URL: new("https://webhook.url"),
-							},
-						},
-					},
-				},
+		in: webhookBaseConfig(
+			monitoringv1beta1.WebhookConfig{
+				URL: new("https://webhook.url"),
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate webhook config - url secret specified",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						WebhookConfigs: []monitoringv1beta1.WebhookConfig{
-							{
-								URLSecret: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-							},
-						},
-					},
-				},
+		in: webhookBaseConfig(
+			monitoringv1beta1.WebhookConfig{
+				URLSecret: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate webhook config - invalid url",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						WebhookConfigs: []monitoringv1beta1.WebhookConfig{
-							{
-								URL: new("://invalid"),
-							},
-						},
-					},
-				},
+		in: webhookBaseConfig(
+			monitoringv1beta1.WebhookConfig{
+				URL: new("://invalid"),
 			},
-		},
+		),
 		expectErr: true,
 	},
+}
+
+func wechatBaseConfig(wechatReceivers ...monitoringv1beta1.WeChatConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:          "different",
+			WeChatConfigs: wechatReceivers,
+		},
+	)
 }
 
 var wechatTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate wechat config - invalid URL",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						WeChatConfigs: []monitoringv1beta1.WeChatConfig{
-							{
-								APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
-							},
-						},
-					},
-				},
+		in: wechatBaseConfig(
+			monitoringv1beta1.WeChatConfig{
+				APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
 			},
-		},
+		),
 		expectErr: true,
 	},
+}
+
+func telegramBaseConfig(telegramReceivers ...monitoringv1beta1.TelegramConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:            "different",
+			TelegramConfigs: telegramReceivers,
+		},
+	)
 }
 
 var telegramTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate telegram config - missing chatID",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						TelegramConfigs: []monitoringv1beta1.TelegramConfig{
-							{
-								BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-							},
-						},
-					},
-				},
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate telegram config - both botToken and botTokenFile specified",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						TelegramConfigs: []monitoringv1beta1.TelegramConfig{
-							{
-								BotToken:     &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-								BotTokenFile: new("/etc/secrets/bot-token"),
-								ChatID:       12345,
-							},
-						},
-					},
-				},
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				BotToken:     &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+				BotTokenFile: new("/etc/secrets/bot-token"),
+				ChatID:       12345,
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate telegram config - invalid apiURL",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						TelegramConfigs: []monitoringv1beta1.TelegramConfig{
-							{
-								APIURL:   ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
-								BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-								ChatID:   12345,
-							},
-						},
-					},
-				},
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				APIURL:   ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+				BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+				ChatID:   12345,
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test happy path telegram config - botToken specified",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						TelegramConfigs: []monitoringv1beta1.TelegramConfig{
-							{
-								APIURL:   ptr.To(monitoringv1beta1.URL("https://api.telegram.org")),
-								BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-								ChatID:   12345,
-							},
-						},
-					},
-				},
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				APIURL:   ptr.To(monitoringv1beta1.URL("https://api.telegram.org")),
+				BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+				ChatID:   12345,
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test happy path telegram config - botTokenFile specified",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						TelegramConfigs: []monitoringv1beta1.TelegramConfig{
-							{
-								BotTokenFile: new("/etc/secrets/bot-token"),
-								ChatID:       12345,
-							},
-						},
-					},
-				},
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				BotTokenFile: new("/etc/secrets/bot-token"),
+				ChatID:       12345,
 			},
-		},
+		),
 		expectErr: false,
 	},
+}
+
+func emailBaseConfig(emailReceivers ...monitoringv1beta1.EmailConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:         "different",
+			EmailConfigs: emailReceivers,
+		},
+	)
 }
 
 var emailTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate email config - missing to field",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						EmailConfigs: []monitoringv1beta1.EmailConfig{
-							{},
-						},
-					},
-				},
-			},
-		},
+		in: emailBaseConfig(
+			monitoringv1beta1.EmailConfig{},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate email config - invalid smarthost",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						EmailConfigs: []monitoringv1beta1.EmailConfig{
-							{
-								To:        new("a"),
-								Smarthost: new("invalid"),
-							},
-						},
-					},
-				},
+		in: emailBaseConfig(
+			monitoringv1beta1.EmailConfig{
+				To:        new("a"),
+				Smarthost: new("invalid"),
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate email config - valid smarthost",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						EmailConfigs: []monitoringv1beta1.EmailConfig{
-							{
-								To:        new("a"),
-								Smarthost: new("smtpserver:587"),
-							},
-						},
-					},
-				},
+		in: emailBaseConfig(
+			monitoringv1beta1.EmailConfig{
+				To:        new("a"),
+				Smarthost: new("smtpserver:587"),
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate email config - duplicate headers",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						EmailConfigs: []monitoringv1beta1.EmailConfig{
-							{
-								To:        new("a"),
-								Smarthost: new("smtpserver:587"),
-								Headers: []monitoringv1beta1.KeyValue{
-									{Key: "Foo", Value: "bar"},
-									{Key: "Foo", Value: "bar"},
-								},
-							},
-						},
-					},
+		in: emailBaseConfig(
+			monitoringv1beta1.EmailConfig{
+				To:        new("a"),
+				Smarthost: new("smtpserver:587"),
+				Headers: []monitoringv1beta1.KeyValue{
+					{Key: "Foo", Value: "bar"},
+					{Key: "Foo", Value: "bar"},
 				},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate email config - non-duplicate headers",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						EmailConfigs: []monitoringv1beta1.EmailConfig{
-							{
-								To:        new("a"),
-								Smarthost: new("smtpserver:587"),
-								Headers: []monitoringv1beta1.KeyValue{
-									{Key: "Foo1", Value: "bar"},
-									{Key: "Foo2", Value: "bar"},
-								},
-							},
-						},
-					},
+		in: emailBaseConfig(
+			monitoringv1beta1.EmailConfig{
+				To:        new("a"),
+				Smarthost: new("smtpserver:587"),
+				Headers: []monitoringv1beta1.KeyValue{
+					{Key: "Foo1", Value: "bar"},
+					{Key: "Foo2", Value: "bar"},
 				},
 			},
-		},
+		),
 		expectErr: false,
 	},
+}
+
+func pushoverBaseConfig(pushoverReceivers ...monitoringv1beta1.PushoverConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:            "different",
+			PushoverConfigs: pushoverReceivers,
+		},
+	)
 }
 
 var pushoverTestCases = []amcfgTestCaseType{
 	{
 		name: "Test validate PushoverConfigs - userKey and token are specified",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								Token:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				Token:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test validate PushoverConfigs - userKeyFile and tokenFile are specified",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKeyFile: new("/path/user_key_file"),
-								TokenFile:   new("/path/token_file"),
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKeyFile: new("/path/user_key_file"),
+				TokenFile:   new("/path/token_file"),
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test validate PushoverConfigs - userKeyFile and token are specified",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKeyFile: new("/path/user_key_file"),
-								Token:       &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKeyFile: new("/path/user_key_file"),
+				Token:       &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test validate PushoverConfigs - userKey and tokenFile are specified",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								TokenFile: new("/path/token_file"),
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				TokenFile: new("/path/token_file"),
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate PushoverConfigs - empty config",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{},
-						},
-					},
-				},
-			},
-		},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate PushoverConfigs - missing token and tokenFile",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate PushoverConfigs - token and tokenFile has been configured",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								Token:     &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								TokenFile: new("/path/token_file"),
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				Token:     &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				TokenFile: new("/path/token_file"),
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate PushoverConfigs - missing userKey and userKeyFile",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								Token: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				Token: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate PushoverConfigs - userKey and userKeyFile has been configured",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey:     &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								UserKeyFile: new("/path/user_key_file"),
-								Token:       &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey:     &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				UserKeyFile: new("/path/user_key_file"),
+				Token:       &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate PushoverConfigs - html is true, no monospace",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								Token:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								HTML:    new(true),
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				Token:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				HTML:    new(true),
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test validate PushoverConfigs - monospace is true, no html",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								Token:     &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								Monospace: new(true),
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				Token:     &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				Monospace: new(true),
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate PushoverConfigs - html and monospace are both true",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								Token:     &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								HTML:      new(true),
-								Monospace: new(true),
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				Token:     &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				HTML:      new(true),
+				Monospace: new(true),
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate PushoverConfigs - correct url",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								Token:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								HTML:    new(true),
-								URL:     "https://pushover.url",
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				Token:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				HTML:    new(true),
+				URL:     "https://pushover.url",
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate PushoverConfigs - invalid url",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						PushoverConfigs: []monitoringv1beta1.PushoverConfig{
-							{
-								UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								Token:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
-								HTML:    new(true),
-								URL:     "http://%><invalid.com",
-							},
-						},
-					},
-				},
+		in: pushoverBaseConfig(
+			monitoringv1beta1.PushoverConfig{
+				UserKey: &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				Token:   &monitoringv1beta1.SecretKeySelector{Name: "creds", Key: "user"},
+				HTML:    new(true),
+				URL:     "http://%><invalid.com",
 			},
-		},
+		),
 		expectErr: true,
 	},
+}
+
+func snsBaseConfig(snsReceivers ...monitoringv1beta1.SNSConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:       "different",
+			SNSConfigs: snsReceivers,
+		},
+	)
 }
 
 var snsTestCases = []amcfgTestCaseType{
 	{
 		name: "Test fail to validate SNSConfigs - valid",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						SNSConfigs: []monitoringv1beta1.SNSConfig{
-							{
-								PhoneNumber: new("+13324653687"),
-							},
-						},
-					},
-				},
+		in: snsBaseConfig(
+			monitoringv1beta1.SNSConfig{
+				PhoneNumber: new("+13324653687"),
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test fail to validate SNSConfigs - invalid no required field",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						SNSConfigs: []monitoringv1beta1.SNSConfig{
-							{
-								ApiURL: new("http://sns.api.url"),
-							},
-						},
-					},
-				},
+		in: snsBaseConfig(
+			monitoringv1beta1.SNSConfig{
+				ApiURL: new("http://sns.api.url"),
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test fail to validate SNSConfigs - invalid URL",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						SNSConfigs: []monitoringv1beta1.SNSConfig{
-							{
-								PhoneNumber: new("+13324653687"),
-								ApiURL:      new("http://%><invalid.com"),
-							},
-						},
-					},
-				},
+		in: snsBaseConfig(
+			monitoringv1beta1.SNSConfig{
+				PhoneNumber: new("+13324653687"),
+				ApiURL:      new("http://%><invalid.com"),
 			},
-		},
+		),
 		expectErr: true,
 	},
+}
+
+func rocketChatBaseConfig(rocketChatReceivers ...monitoringv1beta1.RocketChatConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:              "different",
+			RocketChatConfigs: rocketChatReceivers,
+		},
+	)
 }
 
 var rocketChatTestCases = []amcfgTestCaseType{
 	{
 		name: "Test validate on rocketchat config - valid",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
-							{},
-						},
-					},
-				},
-			},
-		},
+		in: rocketChatBaseConfig(
+			monitoringv1beta1.RocketChatConfig{},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test validate on rocketchat config - valid URLs",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
+		in: rocketChatBaseConfig(
+			monitoringv1beta1.RocketChatConfig{
+				APIURL:   ptr.To(monitoringv1beta1.URL("http://rocketchat.api.url")),
+				IconURL:  new("{{ .labels.url }}"),
+				ImageURL: new("{{ .labels.url }}"),
+				ThumbURL: new("{{ .labels.url }}"),
+				Actions: []monitoringv1beta1.RocketChatActionConfig{
 					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
-							{
-								APIURL:   ptr.To(monitoringv1beta1.URL("http://rocketchat.api.url")),
-								IconURL:  new("{{ .labels.url }}"),
-								ImageURL: new("{{ .labels.url }}"),
-								ThumbURL: new("{{ .labels.url }}"),
-								Actions: []monitoringv1beta1.RocketChatActionConfig{
-									{
-										URL: new("{{ .labels.url }}"),
-									},
-								},
-							},
-						},
+						URL: new("{{ .labels.url }}"),
 					},
 				},
 			},
-		},
+		),
 		expectErr: false,
 	},
 	{
 		name: "Test validate on rocketchat config - invalid API URL",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
-							{
-								APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
-							},
-						},
-					},
-				},
+		in: rocketChatBaseConfig(
+			monitoringv1beta1.RocketChatConfig{
+				APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate on rocketchat config - invalid icon URL",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
-							{
-								IconURL: new("{{ .labels.url"),
-							},
-						},
-					},
-				},
+		in: rocketChatBaseConfig(
+			monitoringv1beta1.RocketChatConfig{
+				IconURL: new("{{ .labels.url"),
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate on rocketchat config - invalid image URL",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
-							{
-								ImageURL: new("{{ .labels.url"),
-							},
-						},
-					},
-				},
+		in: rocketChatBaseConfig(
+			monitoringv1beta1.RocketChatConfig{
+				ImageURL: new("{{ .labels.url"),
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate on rocketchat config - invalid thumb URL",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
-					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
-							{
-								ThumbURL: new("{{ .labels.url"),
-							},
-						},
-					},
-				},
+		in: rocketChatBaseConfig(
+			monitoringv1beta1.RocketChatConfig{
+				ThumbURL: new("{{ .labels.url"),
 			},
-		},
+		),
 		expectErr: true,
 	},
 	{
 		name: "Test validate on rocketchat config - invalid action URL",
-		in: &monitoringv1beta1.AlertmanagerConfig{
-			Spec: monitoringv1beta1.AlertmanagerConfigSpec{
-				Receivers: []monitoringv1beta1.Receiver{
+		in: rocketChatBaseConfig(
+			monitoringv1beta1.RocketChatConfig{
+				Actions: []monitoringv1beta1.RocketChatActionConfig{
 					{
-						Name: "same",
-					},
-					{
-						Name: "different",
-						RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
-							{
-								Actions: []monitoringv1beta1.RocketChatActionConfig{
-									{
-										URL: new("{{ .labels.url"),
-									},
-								},
-							},
-						},
+						URL: new("{{ .labels.url"),
 					},
 				},
 			},
+		),
+		expectErr: true,
+	},
+}
+
+func victoropsBaseConfig(victoropsReceivers ...monitoringv1beta1.VictorOpsConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:             "different",
+			VictorOpsConfigs: victoropsReceivers,
 		},
+	)
+}
+
+var victoropsTestCases = []amcfgTestCaseType{
+	{
+		name: "Test fail to validate VictorOpsConfigs - missing routing key",
+		in: victoropsBaseConfig(
+			monitoringv1beta1.VictorOpsConfig{},
+		),
+		expectErr: true,
+	},
+	{
+		name: "Test fail to validate VictorOpsConfigs - reservedFields",
+		in: victoropsBaseConfig(
+			monitoringv1beta1.VictorOpsConfig{
+				RoutingKey: "a",
+				CustomFields: []monitoringv1beta1.KeyValue{
+					{
+						Key:   "routing_key",
+						Value: "routing_key",
+					},
+				},
+			},
+		),
 		expectErr: true,
 	},
 }
