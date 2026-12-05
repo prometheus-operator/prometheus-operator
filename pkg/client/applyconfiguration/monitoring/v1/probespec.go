@@ -344,6 +344,14 @@ func (b *ProbeSpecApplyConfiguration) WithEnableHTTP2(value bool) *ProbeSpecAppl
 	return b
 }
 
+// WithHTTPHeaders sets the HTTPHeaders field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the HTTPHeaders field is set to the value of the last call.
+func (b *ProbeSpecApplyConfiguration) WithHTTPHeaders(value monitoringv1.HTTPHeaders) *ProbeSpecApplyConfiguration {
+	b.HTTPConfigWithoutTLSApplyConfiguration.HTTPHeaders = &value
+	return b
+}
+
 // WithTLSConfig sets the TLSConfig field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the TLSConfig field is set to the value of the last call.

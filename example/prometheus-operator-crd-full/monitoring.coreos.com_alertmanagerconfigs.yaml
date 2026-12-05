@@ -422,6 +422,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -1513,6 +1564,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -2290,6 +2392,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -3138,6 +3291,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -3996,6 +4200,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -4866,6 +5121,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -5804,6 +6110,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -6815,6 +7172,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -7645,6 +8053,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -8550,6 +9009,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -9368,6 +9878,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -10128,6 +10689,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -10873,6 +11485,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -11703,6 +12366,57 @@ spec:
                                   followRedirects specifies whether the client should follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -12870,6 +13584,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -13937,6 +14702,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -14706,6 +15522,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -15538,6 +16405,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -16382,6 +17300,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -17230,6 +18199,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -18142,6 +19162,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -19138,6 +20209,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -19960,6 +21082,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -20850,6 +22023,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -21653,6 +22877,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -22407,6 +23682,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -23144,6 +24470,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -23952,6 +25329,57 @@ spec:
                                   followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
                                   When true, the client will automatically follow redirect responses.
                                 type: boolean
+                              httpHeaders:
+                                description: httpHeaders can be used to specify HTTP
+                                  headers.
+                                items:
+                                  description: |-
+                                    HTTPHeader defines a HTTP header configuration.
+                                    See https://prometheus.io/docs/alerting/latest/configuration/#http_header
+                                  properties:
+                                    name:
+                                      description: name defines a HTTP header name.
+                                      minLength: 1
+                                      type: string
+                                    secrets:
+                                      description: secrets defines values of the HTTP
+                                        header retrieving from a secret.
+                                      items:
+                                        description: SecretKeySelector selects a key
+                                          of a Secret.
+                                        properties:
+                                          key:
+                                            description: The key of the secret to
+                                              select from.  Must be a valid secret
+                                              key.
+                                            type: string
+                                          name:
+                                            default: ""
+                                            description: |-
+                                              Name of the referent.
+                                              This field is effectively required, but due to backwards compatibility is
+                                              allowed to be empty. Instances of this type with an empty value here are
+                                              almost certainly wrong.
+                                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                            type: string
+                                          optional:
+                                            description: Specify whether the Secret
+                                              or its key must be defined
+                                            type: boolean
+                                        required:
+                                        - key
+                                        type: object
+                                        x-kubernetes-map-type: atomic
+                                      type: array
+                                  required:
+                                  - name
+                                  - secrets
+                                  type: object
+                                minItems: 1
+                                type: array
+                                x-kubernetes-list-map-keys:
+                                - name
+                                x-kubernetes-list-type: map
                               noProxy:
                                 description: |-
                                   noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names

@@ -1151,6 +1151,18 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 	_, err = framework.KubeClient.CoreV1().Secrets(configNs).Create(context.Background(), discordSecret, metav1.CreateOptions{})
 	require.NoError(t, err)
 
+	webhookHeaderSecret := &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "webhook-http-headers",
+		},
+		Data: map[string][]byte{
+			"header-value-1": []byte("foo"),
+			"header-value-2": []byte("bar"),
+		},
+	}
+	_, err = framework.KubeClient.CoreV1().Secrets(configNs).Create(context.Background(), webhookHeaderSecret, metav1.CreateOptions{})
+	require.NoError(t, err)
+
 	// A valid AlertmanagerConfig resource with many receivers.
 	configCR := &monitoringv1alpha1.AlertmanagerConfig{
 		ObjectMeta: metav1.ObjectMeta{
@@ -1205,9 +1217,33 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 						},
 					},
 				}},
-				WebhookConfigs: []monitoringv1alpha1.WebhookConfig{{
-					URL: new("http://test.url"),
-				}},
+				WebhookConfigs: []monitoringv1alpha1.WebhookConfig{
+					{URL: new("http://test.url")},
+					{
+						URL: new("http://test.url"),
+						HTTPConfig: &monitoringv1alpha1.HTTPConfig{
+							HTTPHeaders: monitoringv1.HTTPHeaders{
+								{
+									Name: "X-Custom-Header",
+									Secrets: []corev1.SecretKeySelector{
+										{
+											LocalObjectReference: corev1.LocalObjectReference{
+												Name: "webhook-http-headers",
+											},
+											Key: "header-value-1",
+										},
+										{
+											LocalObjectReference: corev1.LocalObjectReference{
+												Name: "webhook-http-headers",
+											},
+											Key: "header-value-2",
+										},
+									},
+								},
+							},
+						},
+					},
+				},
 				WeChatConfigs: []monitoringv1alpha1.WeChatConfig{{
 					APISecret: &corev1.SecretKeySelector{
 						LocalObjectReference: corev1.LocalObjectReference{
@@ -1513,6 +1549,44 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 	_, err = framework.MonClientV1alpha1.AlertmanagerConfigs(configNs).Create(context.Background(), configCR, metav1.CreateOptions{})
 	require.NoError(t, err)
 
+	// An AlertmanagerConfig resource with a webhook HTTP header referencing a
+	// missing secret key, it should be rejected by the operator.
+	configCR = &monitoringv1alpha1.AlertmanagerConfig{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "e2e-test-amconfig-missing-http-header-secret",
+		},
+		Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+			Route: &monitoringv1alpha1.Route{
+				Receiver: "e2e",
+				Matchers: []monitoringv1alpha1.Matcher{},
+			},
+			Receivers: []monitoringv1alpha1.Receiver{{
+				Name: "e2e",
+				WebhookConfigs: []monitoringv1alpha1.WebhookConfig{{
+					URL: new("http://test.url"),
+					HTTPConfig: &monitoringv1alpha1.HTTPConfig{
+						HTTPHeaders: monitoringv1.HTTPHeaders{
+							{
+								Name: "X-Custom-Header",
+								Secrets: []corev1.SecretKeySelector{
+									{
+										LocalObjectReference: corev1.LocalObjectReference{
+											Name: "webhook-http-headers",
+										},
+										Key: "non-existing-key",
+									},
+								},
+							},
+						},
+					},
+				}},
+			}},
+		},
+	}
+
+	_, err = framework.MonClientV1alpha1.AlertmanagerConfigs(configNs).Create(context.Background(), configCR, metav1.CreateOptions{})
+	require.NoError(t, err)
+
 	// An AlertmanagerConfig resource that references a missing mute time interval,
 	// it should be rejected by the webhook.
 	configCR = &monitoringv1alpha1.AlertmanagerConfig{
@@ -1656,6 +1730,13 @@ receivers:
         text: text
   webhook_configs:
   - url: http://test.url
+  - url: http://test.url
+    http_config:
+      http_headers:
+        X-Custom-Header:
+          secrets:
+          - foo
+          - bar
   wechat_configs:
   - api_secret: 1234abc
     corp_id: testingCorpID
