@@ -1,0 +1,63 @@
+route:
+  receiver: "null"
+  routes:
+  - receiver: mynamespace/myamc/test
+    matchers:
+    - namespace="mynamespace"
+    continue: true
+receivers:
+- name: "null"
+- name: mynamespace/myamc/test
+  slack_configs:
+  - send_resolved: true
+    http_config:
+      authorization:
+        type: Bearer
+        credentials: abcdef123456
+    api_url: https://slack.com/api/chat.postMessage
+    channel: '#alerts'
+    username: alertmanager
+    color: danger
+    title: test title
+    title_link: https://example.com/title
+    pretext: test pretext
+    text: test text
+    fields:
+    - title: severity
+      value: critical
+      short: true
+    - title: summary
+      value: test summary
+    short_fields: true
+    footer: test footer
+    fallback: test fallback
+    callback_id: test-callback-id
+    icon_emoji: ':ghost:'
+    icon_url: https://example.com/icon.png
+    image_url: https://example.com/image.png
+    thumb_url: https://example.com/thumb.png
+    link_names: true
+    mrkdwn_in:
+    - fallback
+    - pretext
+    - text
+    actions:
+    - type: button
+      text: Open runbook
+      url: https://example.com/runbook
+      style: primary
+    - type: button
+      text: Acknowledge
+      style: danger
+      name: ack
+      value: ack-value
+      confirm:
+        text: Are you sure?
+        title: Confirm
+        ok_text: "Yes"
+        dismiss_text: "No"
+    timeout: 30s
+    message_text: test message text
+    update_message: true
+    post_updates_to_thread: true
+templates: []

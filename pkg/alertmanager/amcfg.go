@@ -480,7 +480,7 @@ func (cb *ConfigBuilder) convertGlobalConfig(ctx context.Context, in *monitoring
 	if in.SlackAPIURL != nil {
 		slackAPIURL, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.SlackAPIURL)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get Slack API URL: %w", err)
+			return nil, fmt.Errorf("slackApiUrl: %w", err)
 		}
 		u, err := url.Parse(slackAPIURL)
 		if err != nil {
@@ -492,7 +492,7 @@ func (cb *ConfigBuilder) convertGlobalConfig(ctx context.Context, in *monitoring
 	if in.OpsGenieAPIURL != nil {
 		opsgenieAPIURL, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.OpsGenieAPIURL)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get OpsGenie API URL: %w", err)
+			return nil, fmt.Errorf("opsGenieApiUrl: %w", err)
 		}
 		u, err := url.Parse(opsgenieAPIURL)
 		if err != nil {
@@ -504,7 +504,7 @@ func (cb *ConfigBuilder) convertGlobalConfig(ctx context.Context, in *monitoring
 	if in.OpsGenieAPIKey != nil {
 		opsGenieAPIKey, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.OpsGenieAPIKey)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get OpsGenie API KEY: %w", err)
+			return nil, fmt.Errorf("opsGenieApiKey: %w", err)
 		}
 		out.OpsGenieAPIKey = opsGenieAPIKey
 	}
@@ -838,13 +838,13 @@ func (cb *ConfigBuilder) convertRocketChatConfig(ctx context.Context, in monitor
 
 	token, err := cb.store.GetSecretKey(ctx, crKey.Namespace, in.Token)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get RocketChat token: %w", err)
+		return nil, fmt.Errorf("token: %w", err)
 	}
 	out.Token = &token
 
 	tokenID, err := cb.store.GetSecretKey(ctx, crKey.Namespace, in.TokenID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get RocketChat token ID: %w", err)
+		return nil, fmt.Errorf("tokenID: %w", err)
 	}
 	out.TokenID = &tokenID
 
@@ -886,7 +886,7 @@ func (cb *ConfigBuilder) convertWebhookConfig(ctx context.Context, in monitoring
 	if in.URLSecret != nil {
 		url, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.URLSecret)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("urlSecret: %w", err)
 		}
 
 		out.URL = url
@@ -968,6 +968,7 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 		Username:            ptr.Deref(in.Username, ""),
 		Color:               ptr.Deref(in.Color, ""),
 		Title:               ptr.Deref(in.Title, ""),
+		TitleLink:           in.TitleLink,
 		Pretext:             ptr.Deref(in.Pretext, ""),
 		Text:                ptr.Deref(in.Text, ""),
 		ShortFields:         ptr.Deref(in.ShortFields, false),
@@ -975,6 +976,9 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 		Fallback:            ptr.Deref(in.Fallback, ""),
 		CallbackID:          ptr.Deref(in.CallbackID, ""),
 		IconEmoji:           ptr.Deref(in.IconEmoji, ""),
+		IconURL:             in.IconURL,
+		ImageURL:            in.ImageURL,
+		ThumbURL:            in.ThumbURL,
 		LinkNames:           ptr.Deref(in.LinkNames, false),
 		MrkdwnIn:            in.MrkdwnIn,
 		MessageText:         ptr.Deref(in.MessageText, ""),
@@ -990,19 +994,6 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 		out.APIURL = url
 	}
 
-	if in.TitleLink != "" {
-		out.TitleLink = in.TitleLink
-	}
-	if in.IconURL != "" {
-		out.IconURL = in.IconURL
-	}
-	if in.ImageURL != "" {
-		out.ImageURL = in.ImageURL
-	}
-	if in.ThumbURL != "" {
-		out.ThumbURL = in.ThumbURL
-	}
-
 	var actions []slackAction
 	if l := len(in.Actions); l > 0 {
 		actions = make([]slackAction, l)
@@ -1013,10 +1004,7 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 				Style: ptr.Deref(a.Style, ""),
 				Name:  ptr.Deref(a.Name, ""),
 				Value: ptr.Deref(a.Value, ""),
-			}
-
-			if a.URL != "" {
-				action.URL = a.URL
+				URL:   a.URL,
 			}
 
 			if a.ConfirmField != nil {
@@ -1036,15 +1024,11 @@ func (cb *ConfigBuilder) convertSlackConfig(ctx context.Context, in monitoringv1
 	if l := len(in.Fields); l > 0 {
 		fields := make([]slackField, l)
 		for i, f := range in.Fields {
-			field := slackField{
+			fields[i] = slackField{
 				Title: f.Title,
 				Value: f.Value,
+				Short: ptr.Deref(f.Short, false),
 			}
-
-			if f.Short != nil {
-				field.Short = *f.Short
-			}
-			fields[i] = field
 		}
 		out.Fields = fields
 	}
@@ -1088,7 +1072,7 @@ func (cb *ConfigBuilder) convertPagerdutyConfig(ctx context.Context, in monitori
 	if in.RoutingKey != nil {
 		routingKey, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.RoutingKey)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get routing key: %w", err)
+			return nil, fmt.Errorf("routingKey: %w", err)
 		}
 		out.RoutingKey = routingKey
 	}
@@ -1096,7 +1080,7 @@ func (cb *ConfigBuilder) convertPagerdutyConfig(ctx context.Context, in monitori
 	if in.ServiceKey != nil {
 		serviceKey, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.ServiceKey)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get service key: %w", err)
+			return nil, fmt.Errorf("serviceKey: %w", err)
 		}
 		out.ServiceKey = serviceKey
 	}
@@ -1179,7 +1163,7 @@ func (cb *ConfigBuilder) convertOpsgenieConfig(ctx context.Context, in monitorin
 	if in.APIKey != nil {
 		apiKey, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.APIKey)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get API key: %w", err)
+			return nil, fmt.Errorf("apiKey: %w", err)
 		}
 		out.APIKey = apiKey
 	}
@@ -1236,7 +1220,7 @@ func (cb *ConfigBuilder) convertWeChatConfig(ctx context.Context, in monitoringv
 	if in.APISecret != nil {
 		apiSecret, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.APISecret)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get API secret: %w", err)
+			return nil, fmt.Errorf("apiSecret: %w", err)
 		}
 		out.APISecret = apiSecret
 	}
@@ -1311,7 +1295,7 @@ func (cb *ConfigBuilder) convertEmailConfig(ctx context.Context, in monitoringv1
 	if in.AuthPassword != nil {
 		authPassword, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.AuthPassword)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get auth password: %w", err)
+			return nil, fmt.Errorf("authPassword: %w", err)
 		}
 		out.AuthPassword = authPassword
 	}
@@ -1319,7 +1303,7 @@ func (cb *ConfigBuilder) convertEmailConfig(ctx context.Context, in monitoringv1
 	if in.AuthSecret != nil {
 		authSecret, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.AuthSecret)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get auth secret: %w", err)
+			return nil, fmt.Errorf("authSecret: %w", err)
 		}
 		out.AuthSecret = authSecret
 	}
@@ -1364,7 +1348,7 @@ func (cb *ConfigBuilder) convertVictorOpsConfig(ctx context.Context, in monitori
 	if in.APIKey != nil {
 		apiKey, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.APIKey)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get API key: %w", err)
+			return nil, fmt.Errorf("apiKey: %w", err)
 		}
 		out.APIKey = apiKey
 	}
@@ -1431,7 +1415,7 @@ func (cb *ConfigBuilder) convertPushoverConfig(ctx context.Context, in monitorin
 		if in.UserKey != nil {
 			userKey, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.UserKey)
 			if err != nil {
-				return nil, fmt.Errorf("failed to get user key: %w", err)
+				return nil, fmt.Errorf("userKey: %w", err)
 			}
 			if userKey == "" {
 				return nil, fmt.Errorf("mandatory field %q is empty", "userKey")
@@ -1445,7 +1429,7 @@ func (cb *ConfigBuilder) convertPushoverConfig(ctx context.Context, in monitorin
 		if in.Token != nil {
 			token, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.Token)
 			if err != nil {
-				return nil, fmt.Errorf("failed to get token: %w", err)
+				return nil, fmt.Errorf("token: %w", err)
 			}
 			if token == "" {
 				return nil, fmt.Errorf("mandatory field %q is empty", "token")
@@ -1509,7 +1493,7 @@ func (cb *ConfigBuilder) convertTelegramConfig(ctx context.Context, in monitorin
 	if in.BotToken != nil {
 		botToken, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.BotToken)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get bot token: %w", err)
+			return nil, fmt.Errorf("botToken: %w", err)
 		}
 		out.BotToken = botToken
 	}
@@ -1563,12 +1547,12 @@ func (cb *ConfigBuilder) convertSnsConfig(ctx context.Context, in monitoringv1al
 		if in.Sigv4.AccessKey != nil && in.Sigv4.SecretKey != nil {
 			accessKey, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.Sigv4.AccessKey)
 			if err != nil {
-				return nil, fmt.Errorf("failed to get access key: %w", err)
+				return nil, fmt.Errorf("sigv4.accessKey: %w", err)
 			}
 
 			secretKey, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.Sigv4.SecretKey)
 			if err != nil {
-				return nil, fmt.Errorf("failed to get AWS secret key: %w", err)
+				return nil, fmt.Errorf("sigv4.secretKey: %w", err)
 			}
 			out.Sigv4.AccessKey = accessKey
 			out.Sigv4.SecretKey = secretKey
@@ -1599,7 +1583,7 @@ func (cb *ConfigBuilder) convertMSTeamsConfig(
 
 	webHookURL, err := cb.store.GetSecretKey(ctx, crKey.Namespace, in.WebhookURL)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("webhookURL: %w", err)
 	}
 
 	out.WebhookURL = webHookURL
@@ -1631,7 +1615,7 @@ func (cb *ConfigBuilder) convertMSTeamsV2Config(
 	if in.WebhookURL != nil {
 		webHookURL, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.WebhookURL)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("webhookURL: %w", err)
 		}
 
 		out.WebhookURL = webHookURL
@@ -1802,7 +1786,7 @@ func (cb *ConfigBuilder) convertSMTPConfig(ctx context.Context, out *globalConfi
 	if in.AuthPassword != nil {
 		authPassword, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.AuthPassword)
 		if err != nil {
-			return err
+			return fmt.Errorf("authPassword: %w", err)
 		}
 		out.SMTPAuthPassword = authPassword
 	}
@@ -1810,7 +1794,7 @@ func (cb *ConfigBuilder) convertSMTPConfig(ctx context.Context, out *globalConfi
 	if in.AuthSecret != nil {
 		authSecret, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.AuthSecret)
 		if err != nil {
-			return err
+			return fmt.Errorf("authSecret: %w", err)
 		}
 		out.SMTPAuthSecret = authSecret
 	}
@@ -1847,12 +1831,12 @@ func (cb *ConfigBuilder) convertHTTPConfig(ctx context.Context, in *monitoringv1
 	if in.BasicAuth != nil {
 		username, err := cb.store.GetSecretKey(ctx, crKey.Namespace, in.BasicAuth.Username)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get BasicAuth username: %w", err)
+			return nil, fmt.Errorf("basicAuth.username: %w", err)
 		}
 
 		password, err := cb.store.GetSecretKey(ctx, crKey.Namespace, in.BasicAuth.Password)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get BasicAuth password: %w", err)
+			return nil, fmt.Errorf("basicAuth.password: %w", err)
 		}
 
 		if username != "" || password != "" {
@@ -1863,7 +1847,7 @@ func (cb *ConfigBuilder) convertHTTPConfig(ctx context.Context, in *monitoringv1
 	if in.Authorization != nil {
 		credentials, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.Authorization.Credentials)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get Authorization credentials: %w", err)
+			return nil, fmt.Errorf("authorization.credentials: %w", err)
 		}
 
 		if credentials != "" {
@@ -1882,7 +1866,7 @@ func (cb *ConfigBuilder) convertHTTPConfig(ctx context.Context, in *monitoringv1
 	if in.BearerTokenSecret != nil {
 		bearerToken, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.BearerTokenSecret)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get bearer token: %w", err)
+			return nil, fmt.Errorf("bearerTokenSecret: %w", err)
 		}
 		out.BearerToken = bearerToken
 	}
@@ -1890,12 +1874,12 @@ func (cb *ConfigBuilder) convertHTTPConfig(ctx context.Context, in *monitoringv1
 	if in.OAuth2 != nil {
 		clientID, err := cb.store.GetKey(ctx, crKey.Namespace, in.OAuth2.ClientID)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get clientID: %w", err)
+			return nil, fmt.Errorf("oauth2.clientId: %w", err)
 		}
 
 		clientSecret, err := cb.store.GetSecretKey(ctx, crKey.Namespace, in.OAuth2.ClientSecret)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get client secret: %w", err)
+			return nil, fmt.Errorf("oauth2.clientSecret: %w", err)
 		}
 		proxyConfig, err := cb.convertProxyConfig(ctx, in.OAuth2.ProxyConfig, crKey)
 		if err != nil {
@@ -2001,10 +1985,10 @@ func (cb *ConfigBuilder) convertProxyConfig(ctx context.Context, in monitoringv1
 		proxyConnectHeader := make(map[string][]string, len(in.ProxyConnectHeader))
 		for k, v := range in.ProxyConnectHeader {
 			proxyConnectHeader[k] = []string{}
-			for _, vv := range v {
+			for i, vv := range v {
 				value, err := cb.store.GetSecretKey(ctx, crKey.Namespace, vv)
 				if err != nil {
-					return out, fmt.Errorf("failed to get proxyConnectHeader secretKey: %w", err)
+					return out, fmt.Errorf("proxyConnectHeader[%s][%d]: %w", k, i, err)
 				}
 				proxyConnectHeader[k] = append(proxyConnectHeader[k], value)
 			}
@@ -2031,7 +2015,7 @@ func (cb *ConfigBuilder) convertGlobalTelegramConfig(ctx context.Context, out *g
 	if in.BotToken != nil {
 		token, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.BotToken)
 		if err != nil {
-			return fmt.Errorf("failed to get Telegram Token: %w", err)
+			return fmt.Errorf("botToken: %w", err)
 		}
 		out.TelegramBotToken = token
 	}
@@ -2075,7 +2059,7 @@ func (cb *ConfigBuilder) convertGlobalRocketChatConfig(ctx context.Context, out 
 	if in.Token != nil {
 		token, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.Token)
 		if err != nil {
-			return fmt.Errorf("failed to get Rocket Chat Token: %w", err)
+			return fmt.Errorf("token: %w", err)
 		}
 		out.RocketChatToken = token
 	}
@@ -2083,7 +2067,7 @@ func (cb *ConfigBuilder) convertGlobalRocketChatConfig(ctx context.Context, out 
 	if in.TokenID != nil {
 		tokenID, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.TokenID)
 		if err != nil {
-			return fmt.Errorf("failed to get Rocket Chat Token ID: %w", err)
+			return fmt.Errorf("tokenID: %w", err)
 		}
 		out.RocketChatTokenID = tokenID
 	}
@@ -2123,7 +2107,7 @@ func (cb *ConfigBuilder) convertGlobalWeChatConfig(ctx context.Context, out *glo
 	if in.APISecret != nil {
 		apiSecret, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.APISecret)
 		if err != nil {
-			return fmt.Errorf("failed to get WeChat Secret: %w", err)
+			return fmt.Errorf("apiSecret: %w", err)
 		}
 		out.WeChatAPISecret = apiSecret
 	}
@@ -2151,7 +2135,7 @@ func (cb *ConfigBuilder) convertGlobalVictorOpsConfig(ctx context.Context, out *
 	if in.APIKey != nil {
 		apiSecret, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.APIKey)
 		if err != nil {
-			return fmt.Errorf("failed to get VictorOps Secret: %w", err)
+			return fmt.Errorf("apiKey: %w", err)
 		}
 		out.VictorOpsAPIKey = apiSecret
 	}
@@ -2167,7 +2151,7 @@ func (cb *ConfigBuilder) convertGlobalMattermostConfig(ctx context.Context, out 
 	if in.WebhookURL != nil {
 		webhookURLStr, err := cb.store.GetSecretKey(ctx, crKey.Namespace, *in.WebhookURL)
 		if err != nil {
-			return fmt.Errorf("failed to get Mattermost Webhook URL Secret: %w", err)
+			return fmt.Errorf("webhookURL: %w", err)
 		}
 		u, err := url.Parse(webhookURLStr)
 		if err != nil {
@@ -3145,6 +3129,7 @@ func (tc *telegramConfig) sanitize(amVersion semver.Version, logger *slog.Logger
 	telegramAllowed := amVersion.GTE(semver.MustParse("0.24.0"))
 	lessThanV0_28 := amVersion.LT(semver.MustParse("0.28.0"))
 	lessThanV0_31 := amVersion.LT(semver.MustParse("0.31.0"))
+	lessThanV0_35 := amVersion.LT(semver.MustParse("0.35.0"))
 
 	if !telegramAllowed {
 		return unsupportedIntegrationErr("telegram", "0.24.0")
@@ -3189,6 +3174,11 @@ func (tc *telegramConfig) sanitize(amVersion semver.Version, logger *slog.Logger
 		if _, err := validation.ValidateURL(tc.APIUrl); err != nil {
 			return fmt.Errorf("invalid 'api_url': %w", err)
 		}
+	}
+
+	if tc.Timeout != nil && lessThanV0_35 {
+		warnUnsupportedField(logger, "timeout", amVersion, semver.MustParse("0.35.0"))
+		tc.Timeout = nil
 	}
 
 	return tc.HTTPConfig.sanitize(amVersion, logger)
@@ -3491,6 +3481,11 @@ func (ic *incidentioConfig) sanitize(amVersion semver.Version, logger *slog.Logg
 		return errors.New("at least one of alert_source_token, alert_source_token_file or http_config.authorization must be configured")
 	}
 
+	if ic.Metadata != nil && amVersion.LT(semver.MustParse("0.35.0")) {
+		warnUnsupportedField(logger, "metadata", amVersion, semver.MustParse("0.35.0"))
+		ic.Metadata = nil
+	}
+
 	return ic.HTTPConfig.sanitize(amVersion, logger)
 }
 
@@ -3777,7 +3772,7 @@ func (cb *ConfigBuilder) checkGlobalTelegramConfig(ctx context.Context, tc *moni
 
 	if tc.BotToken != nil {
 		if _, err := cb.store.GetSecretKey(ctx, namespace, *tc.BotToken); err != nil {
-			return err
+			return fmt.Errorf("botToken: %w", err)
 		}
 	}
 
@@ -3811,7 +3806,7 @@ func (cb *ConfigBuilder) checkGlobalVictorOpsConfig(
 
 	if vc.APIKey != nil {
 		if _, err := cb.store.GetSecretKey(ctx, namespace, *vc.APIKey); err != nil {
-			return err
+			return fmt.Errorf("'apiKey': %w", err)
 		}
 	}
 
@@ -3833,13 +3828,13 @@ func (cb *ConfigBuilder) checkGlobalRocketChatConfig(
 
 	if rc.Token != nil {
 		if _, err := cb.store.GetSecretKey(ctx, namespace, *rc.Token); err != nil {
-			return err
+			return fmt.Errorf("'token': %w", err)
 		}
 	}
 
 	if rc.TokenID != nil {
 		if _, err := cb.store.GetSecretKey(ctx, namespace, *rc.TokenID); err != nil {
-			return err
+			return fmt.Errorf("'tokenID': %w", err)
 		}
 	}
 
@@ -3869,7 +3864,7 @@ func (cb *ConfigBuilder) checkGlobalWeChatConfig(
 
 	if wc.APISecret != nil {
 		if _, err := cb.store.GetSecretKey(ctx, namespace, *wc.APISecret); err != nil {
-			return err
+			return fmt.Errorf("'apiSecret': %w", err)
 		}
 	}
 
@@ -3892,7 +3887,7 @@ func (cb *ConfigBuilder) checkGlobalMattermostConfig(
 	if mc.WebhookURL != nil {
 		url, err := cb.store.GetSecretKey(ctx, namespace, *mc.WebhookURL)
 		if err != nil {
-			return fmt.Errorf("failed to retrieve Mattermost Webhook URL: %w", err)
+			return fmt.Errorf("webhookURL: %w", err)
 		}
 		if err := validation.ValidateSecretURL(strings.TrimSpace(url)); err != nil {
 			return fmt.Errorf("failed to validate Mattermost Webhook URL: %w", err)
