@@ -3054,11 +3054,26 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 	version28, err := semver.ParseTolerant("v0.28.0")
 	require.NoError(t, err)
 
+	c := fake.NewClientset(
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "header",
+				Namespace: "ns1",
+			},
+			Data: map[string][]byte{
+				"secret": []byte("value"),
+				"other":  []byte("value"),
+				"empty":  []byte(""),
+			},
+		},
+	)
+
 	for _, tc := range []struct {
 		name       string
 		httpConfig *monitoringv1alpha1.HTTPConfig
 		version    *semver.Version
 		ok         bool
+		errMsg     string
 	}{
 		{
 			name: "http-headers-unsupported-version",
@@ -3096,13 +3111,161 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 			version: &version28,
 			ok:      true,
 		},
+		{
+			name: "http-headers-empty-unsupported-version",
+			httpConfig: &monitoringv1alpha1.HTTPConfig{
+				HTTPHeaders: []monitoringv1.HTTPHeader{},
+			},
+			version: &version27,
+			ok:      true,
+		},
+		{
+			name: "http-headers-multiple-headers-and-secrets",
+			httpConfig: &monitoringv1alpha1.HTTPConfig{
+				HTTPHeaders: []monitoringv1.HTTPHeader{
+					{
+						Name: "foo",
+						Secrets: []corev1.SecretKeySelector{
+							{
+								Key:                  "secret",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "header"},
+							},
+							{
+								Key:                  "other",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "header"},
+							},
+						},
+					},
+					{
+						Name: "bar",
+						Secrets: []corev1.SecretKeySelector{
+							{
+								Key:                  "secret",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "header"},
+							},
+						},
+					},
+				},
+			},
+			version: &version28,
+			ok:      true,
+		},
+		{
+			name: "http-headers-missing-secret",
+			httpConfig: &monitoringv1alpha1.HTTPConfig{
+				HTTPHeaders: []monitoringv1.HTTPHeader{
+					{
+						Name: "foo",
+						Secrets: []corev1.SecretKeySelector{
+							{
+								Key:                  "secret",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "missing"},
+							},
+						},
+					},
+				},
+			},
+			version: &version28,
+			ok:      false,
+			errMsg:  `header['foo'][0]`,
+		},
+		{
+			name: "http-headers-missing-key",
+			httpConfig: &monitoringv1alpha1.HTTPConfig{
+				HTTPHeaders: []monitoringv1.HTTPHeader{
+					{
+						Name: "foo",
+						Secrets: []corev1.SecretKeySelector{
+							{
+								Key:                  "missing",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "header"},
+							},
+						},
+					},
+				},
+			},
+			version: &version28,
+			ok:      false,
+			errMsg:  `header['foo'][0]`,
+		},
+		{
+			name: "http-headers-empty-secret-value",
+			httpConfig: &monitoringv1alpha1.HTTPConfig{
+				HTTPHeaders: []monitoringv1.HTTPHeader{
+					{
+						Name: "foo",
+						Secrets: []corev1.SecretKeySelector{
+							{
+								Key:                  "empty",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "header"},
+							},
+						},
+					},
+				},
+			},
+			version: &version28,
+			ok:      false,
+			errMsg:  `header['foo'][0]`,
+		},
+		{
+			name: "http-headers-second-secret-missing",
+			httpConfig: &monitoringv1alpha1.HTTPConfig{
+				HTTPHeaders: []monitoringv1.HTTPHeader{
+					{
+						Name: "foo",
+						Secrets: []corev1.SecretKeySelector{
+							{
+								Key:                  "secret",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "header"},
+							},
+							{
+								Key:                  "missing",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "header"},
+							},
+						},
+					},
+				},
+			},
+			version: &version28,
+			ok:      false,
+			errMsg:  `header['foo'][1]`,
+		},
+		{
+			name: "http-headers-second-header-missing-secret",
+			httpConfig: &monitoringv1alpha1.HTTPConfig{
+				HTTPHeaders: []monitoringv1.HTTPHeader{
+					{
+						Name: "foo",
+						Secrets: []corev1.SecretKeySelector{
+							{
+								Key:                  "secret",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "header"},
+							},
+						},
+					},
+					{
+						Name: "bar",
+						Secrets: []corev1.SecretKeySelector{
+							{
+								Key:                  "secret",
+								LocalObjectReference: corev1.LocalObjectReference{Name: "missing"},
+							},
+						},
+					},
+				},
+			},
+			version: &version28,
+			ok:      false,
+			errMsg:  `header['bar'][0]`,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			amVersion := defaultVersion
 			if tc.version != nil {
 				amVersion = *tc.version
 			}
-			err := checkHTTPConfig(tc.httpConfig, amVersion)
+			store := assets.NewStoreBuilder(c.CoreV1(), c.CoreV1())
+			err := checkHTTPConfig(context.Background(), tc.httpConfig, "ns1", store, amVersion)
 			if tc.ok {
 				require.NoError(t, err)
 				return
@@ -3110,6 +3273,9 @@ func TestCheckHTTPConfigAlertmanagerConfig(t *testing.T) {
 
 			t.Logf("err: %s", err)
 			require.Error(t, err)
+			if tc.errMsg != "" {
+				require.ErrorContains(t, err, tc.errMsg)
+			}
 		})
 	}
 }
