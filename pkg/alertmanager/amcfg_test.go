@@ -6025,9 +6025,7 @@ func TestGenerateConfigSNSReceiver(t *testing.T) {
 
 func TestSanitizeConfig(t *testing.T) {
 
-	t.Run("telegram", func(t *testing.T) {
-		runSanitizeTestCaseConfig(t, sanitizeTelegramConfigTestCases())
-	})
+	t.Run("telegram", runTestSanitizeConfig(sanitizeTelegramConfigTestCases()))
 
 	logger := newNopLogger(t)
 	versionFileURLAllowed := semver.Version{Major: 0, Minor: 22}
@@ -10448,7 +10446,6 @@ type amcfgSanitizeTestCases struct {
 }
 
 func sanitizeTelegramConfigTestCases() []amcfgSanitizeTestCases {
-	//logger := newNopLogger(t)
 	versionTelegramAllowed := semver.Version{Major: 0, Minor: 26}
 	versionTelegramNotAllowed := semver.Version{Major: 0, Minor: 23}
 
@@ -10804,22 +10801,24 @@ func sanitizeTelegramConfigTestCases() []amcfgSanitizeTestCases {
 	}
 }
 
-func runSanitizeTestCaseConfig(t *testing.T, testCases []amcfgSanitizeTestCases) {
-	logger := newNopLogger(t)
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			err := tc.in.sanitize(tc.againstVersion, logger)
-			if tc.expectErr {
-				require.Error(t, err)
-				return
-			}
-			require.NoError(t, err)
+func runTestSanitizeConfig(testCases []amcfgSanitizeTestCases) func(t *testing.T) {
+	return func(t *testing.T) {
+		logger := newNopLogger(t)
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				err := tc.in.sanitize(tc.againstVersion, logger)
+				if tc.expectErr {
+					require.Error(t, err)
+					return
+				}
+				require.NoError(t, err)
 
-			amConfigs, err := yaml.Marshal(tc.in)
-			require.NoError(t, err)
+				amConfigs, err := yaml.Marshal(tc.in)
+				require.NoError(t, err)
 
-			golden.Assert(t, string(amConfigs), tc.golden)
-		})
+				golden.Assert(t, string(amConfigs), tc.golden)
+			})
+		}
 	}
 }
 
