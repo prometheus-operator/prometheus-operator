@@ -1307,7 +1307,7 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 					}},
 				},
 			},
-			ok: false,
+			ok: true,
 		},
 		{
 			amConfig: &monitoringv1alpha1.AlertmanagerConfig{

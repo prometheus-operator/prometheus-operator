@@ -403,6 +403,7 @@ type telegramConfig struct {
 	DisableNotifications bool              `yaml:"disable_notifications,omitempty"`
 	ParseMode            string            `yaml:"parse_mode,omitempty"`
 	HTTPConfig           *httpClientConfig `yaml:"http_config,omitempty"`
+	Timeout              *model.Duration   `yaml:"timeout,omitempty"`
 }
 
 type discordConfig struct {
@@ -597,6 +598,7 @@ type incidentioConfig struct {
 	AlertSourceTokenFile string            `yaml:"alert_source_token_file,omitempty"`
 	MaxAlerts            *int32            `yaml:"max_alerts,omitempty"`
 	Timeout              *model.Duration   `yaml:"timeout,omitempty"`
+	Metadata             map[string]string `yaml:"metadata,omitempty"`
 }
 
 type timeInterval config.TimeInterval
