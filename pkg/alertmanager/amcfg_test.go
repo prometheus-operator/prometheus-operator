@@ -6046,15 +6046,6 @@ func TestSanitizeConfig(t *testing.T) {
 	versionWebexAllowed := semver.Version{Major: 0, Minor: 25}
 	versionWebexNotAllowed := semver.Version{Major: 0, Minor: 24}
 
-	versionTelegramBotTokenFileAllowed := semver.Version{Major: 0, Minor: 26}
-	versionTelegramBotTokenFileNotAllowed := semver.Version{Major: 0, Minor: 25}
-
-	versionTelegramMessageThreadIDAllowed := semver.Version{Major: 0, Minor: 28}
-	versionTelegramMessageThreadIDNotAllowed := semver.Version{Major: 0, Minor: 27}
-
-	versionTelegramChatIDFileAllowed := semver.Version{Major: 0, Minor: 31}
-	versionTelegramChatIDFileNotAllowed := semver.Version{Major: 0, Minor: 30}
-
 	versionMSTeamsSummaryAllowed := semver.Version{Major: 0, Minor: 27}
 	versionMSTeamsSummaryNotAllowed := semver.Version{Major: 0, Minor: 26}
 
@@ -6626,213 +6617,6 @@ func TestSanitizeConfig(t *testing.T) {
 				},
 			},
 			expectErr: true,
-		},
-		{
-			name:           "bot_token_file field for Telegram config",
-			againstVersion: versionTelegramBotTokenFileAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID:       12345,
-								BotTokenFile: "/test",
-							},
-						},
-					},
-				},
-			},
-			golden: "bot_token_file_field_for_Telegram_config.golden",
-		},
-		{
-			name:           "bot_token_file and bot_token fields for Telegram config",
-			againstVersion: versionTelegramBotTokenFileAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID:       12345,
-								BotToken:     "test",
-								BotTokenFile: "/test",
-							},
-						},
-					},
-				},
-			},
-			golden: "bot_token_file_and_bot_token_fields_for_Telegram_config.golden",
-		},
-		{
-			name:           "bot_token not specified and bot_token_file is dropped for unsupported versions",
-			againstVersion: versionTelegramBotTokenFileNotAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID:       12345,
-								BotTokenFile: "/test",
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name:           "bot_token specified and bot_token_file is dropped for unsupported versions",
-			againstVersion: versionTelegramBotTokenFileNotAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID:       12345,
-								BotToken:     "test",
-								BotTokenFile: "/test",
-							},
-						},
-					},
-				},
-			},
-			golden: "bot_token specified and bot_token_file_is_dropped_for_unsupported_versions.golden",
-		},
-		{
-			name:           "bot_token and bot_token_file empty",
-			againstVersion: versionTelegramBotTokenFileAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID: 12345,
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name:           "message_thread_id field for Telegram config",
-			againstVersion: versionTelegramMessageThreadIDAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID:          12345,
-								MessageThreadID: 123,
-								BotToken:        "test",
-							},
-						},
-					},
-				},
-			},
-			golden: "message_thread_id_field_for_Telegram_config.golden",
-		},
-		{
-			name:           "message_thread_id is dropped for unsupported versions",
-			againstVersion: versionTelegramMessageThreadIDNotAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID:          12345,
-								MessageThreadID: 123,
-								BotToken:        "test",
-							},
-						},
-					},
-				},
-			},
-			golden: "message_thread_id_is_dropped_for_unsupported_versions.golden",
-		},
-		{
-			name:           "chat_id_file is presented along with chat_id",
-			againstVersion: versionTelegramChatIDFileAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID: 12345,
-								// Expect to drop chat_id_file as chat_id has higher precedence.
-								ChatIDFile: "/chat/id/file",
-								BotToken:   "test",
-							},
-						},
-					},
-				},
-			},
-			golden: "telegram_config_chat_id_file_and_chat_id.golden",
-		},
-		{
-			name:           "chat_id_file not supported is presented along with chat_id",
-			againstVersion: versionTelegramChatIDFileNotAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID: 12345,
-								// Expect to drop chat_id_file.
-								ChatIDFile: "/chat/id/file",
-								BotToken:   "test",
-							},
-						},
-					},
-				},
-			},
-			golden: "telegram_config_chat_id_file_not_supported_and_chat_id.golden",
-		},
-		{
-			name:           "chat_id_file not supported",
-			againstVersion: versionTelegramChatIDFileNotAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								// Expect to drop chat_id_file.
-								ChatIDFile: "/chat/id/file",
-								BotToken:   "test",
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name:           "chat_id_file supported",
-			againstVersion: versionTelegramChatIDFileAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								// Expect to drop chat_id_file.
-								ChatIDFile: "/chat/id/file",
-								BotToken:   "test",
-							},
-						},
-					},
-				},
-			},
-			golden: "telegram_config_chat_id_supported.golden",
 		},
 		{
 			name:           "Test telegram_bot_token and telegram_bot_token_file are dropped for unsupported versions",
@@ -10660,6 +10444,15 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 	versionTelegramTimeoutAllowed := semver.Version{Major: 0, Minor: 35}
 	versionTelegramTimeoutNotAllowed := semver.Version{Major: 0, Minor: 34}
 
+	versionTelegramBotTokenFileAllowed := semver.Version{Major: 0, Minor: 26}
+	versionTelegramBotTokenFileNotAllowed := semver.Version{Major: 0, Minor: 25}
+
+	versionTelegramMessageThreadIDAllowed := semver.Version{Major: 0, Minor: 28}
+	versionTelegramMessageThreadIDNotAllowed := semver.Version{Major: 0, Minor: 27}
+
+	versionTelegramChatIDFileAllowed := semver.Version{Major: 0, Minor: 31}
+	versionTelegramChatIDFileNotAllowed := semver.Version{Major: 0, Minor: 30}
+
 	for _, tc := range []struct {
 		name           string
 		againstVersion semver.Version
@@ -10736,6 +10529,213 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 				},
 			},
 			golden: "telegram_no_bot_token_specified_with_global_bot_token_version.golden",
+		},
+		{
+			name:           "bot_token_file field for Telegram config",
+			againstVersion: versionTelegramBotTokenFileAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:       12345,
+								BotTokenFile: "/test",
+							},
+						},
+					},
+				},
+			},
+			golden: "bot_token_file_field_for_Telegram_config.golden",
+		},
+		{
+			name:           "bot_token_file and bot_token fields for Telegram config",
+			againstVersion: versionTelegramBotTokenFileAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:       12345,
+								BotToken:     "test",
+								BotTokenFile: "/test",
+							},
+						},
+					},
+				},
+			},
+			golden: "bot_token_file_and_bot_token_fields_for_Telegram_config.golden",
+		},
+		{
+			name:           "bot_token not specified and bot_token_file is dropped for unsupported versions",
+			againstVersion: versionTelegramBotTokenFileNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:       12345,
+								BotTokenFile: "/test",
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "bot_token specified and bot_token_file is dropped for unsupported versions",
+			againstVersion: versionTelegramBotTokenFileNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:       12345,
+								BotToken:     "test",
+								BotTokenFile: "/test",
+							},
+						},
+					},
+				},
+			},
+			golden: "bot_token specified and bot_token_file_is_dropped_for_unsupported_versions.golden",
+		},
+		{
+			name:           "bot_token and bot_token_file empty",
+			againstVersion: versionTelegramBotTokenFileAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID: 12345,
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "message_thread_id field for Telegram config",
+			againstVersion: versionTelegramMessageThreadIDAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:          12345,
+								MessageThreadID: 123,
+								BotToken:        "test",
+							},
+						},
+					},
+				},
+			},
+			golden: "message_thread_id_field_for_Telegram_config.golden",
+		},
+		{
+			name:           "message_thread_id is dropped for unsupported versions",
+			againstVersion: versionTelegramMessageThreadIDNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:          12345,
+								MessageThreadID: 123,
+								BotToken:        "test",
+							},
+						},
+					},
+				},
+			},
+			golden: "message_thread_id_is_dropped_for_unsupported_versions.golden",
+		},
+		{
+			name:           "chat_id_file is presented along with chat_id",
+			againstVersion: versionTelegramChatIDFileAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID: 12345,
+								// Expect to drop chat_id_file as chat_id has higher precedence.
+								ChatIDFile: "/chat/id/file",
+								BotToken:   "test",
+							},
+						},
+					},
+				},
+			},
+			golden: "telegram_config_chat_id_file_and_chat_id.golden",
+		},
+		{
+			name:           "chat_id_file not supported is presented along with chat_id",
+			againstVersion: versionTelegramChatIDFileNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID: 12345,
+								// Expect to drop chat_id_file.
+								ChatIDFile: "/chat/id/file",
+								BotToken:   "test",
+							},
+						},
+					},
+				},
+			},
+			golden: "telegram_config_chat_id_file_not_supported_and_chat_id.golden",
+		},
+		{
+			name:           "chat_id_file not supported",
+			againstVersion: versionTelegramChatIDFileNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								// Expect to drop chat_id_file.
+								ChatIDFile: "/chat/id/file",
+								BotToken:   "test",
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "chat_id_file supported",
+			againstVersion: versionTelegramChatIDFileAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								// Expect to drop chat_id_file.
+								ChatIDFile: "/chat/id/file",
+								BotToken:   "test",
+							},
+						},
+					},
+				},
+			},
+			golden: "telegram_config_chat_id_supported.golden",
 		},
 		{
 			name:           "timeout field for Telegram config",
