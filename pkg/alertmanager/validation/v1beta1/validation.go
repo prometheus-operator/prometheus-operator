@@ -122,6 +122,32 @@ func validateReceivers(receivers []monitoringv1beta1.Receiver) (map[string]struc
 	return receiverNames, nil
 }
 
+func validateOpsGenieConfigs(configs []monitoringv1beta1.OpsGenieConfig) error {
+	v := func(conf monitoringv1beta1.OpsGenieConfig) error {
+		if err := conf.Validate(); err != nil {
+			return err
+		}
+
+		if err := validation.ValidateURLPtr((*string)(conf.APIURL)); err != nil {
+			return fmt.Errorf("invalid 'apiURL': %w", err)
+		}
+
+		if err := conf.HTTPConfig.Validate(); err != nil {
+			return fmt.Errorf("'httpConfig': %w", err)
+		}
+
+		return nil
+	}
+
+	for i, conf := range configs {
+		if err := v(conf); err != nil {
+			return fmt.Errorf("'opsgenieConfigs'[%d]: %w", i, err)
+		}
+	}
+
+	return nil
+}
+
 func validatePagerDutyConfigs(configs []monitoringv1beta1.PagerDutyConfig) error {
 	v := func(conf monitoringv1beta1.PagerDutyConfig) error {
 		if err := validation.ValidateURLPtr((*string)(conf.URL)); err != nil {
@@ -170,16 +196,8 @@ func validatePagerDutyConfigs(configs []monitoringv1beta1.PagerDutyConfig) error
 	return nil
 }
 
-func validateOpsGenieConfigs(configs []monitoringv1beta1.OpsGenieConfig) error {
-	v := func(conf monitoringv1beta1.OpsGenieConfig) error {
-		if err := conf.Validate(); err != nil {
-			return err
-		}
-
-		if err := validation.ValidateURLPtr((*string)(conf.APIURL)); err != nil {
-			return fmt.Errorf("invalid 'apiURL': %w", err)
-		}
-
+func validateDiscordConfigs(configs []monitoringv1beta1.DiscordConfig) error {
+	v := func(conf monitoringv1beta1.DiscordConfig) error {
 		if err := conf.HTTPConfig.Validate(); err != nil {
 			return fmt.Errorf("'httpConfig': %w", err)
 		}
@@ -189,7 +207,7 @@ func validateOpsGenieConfigs(configs []monitoringv1beta1.OpsGenieConfig) error {
 
 	for i, conf := range configs {
 		if err := v(conf); err != nil {
-			return fmt.Errorf("'opsgenieConfigs'[%d]: %w", i, err)
+			return fmt.Errorf("'discordConfigs'[%d]: %w", i, err)
 		}
 	}
 
@@ -478,8 +496,8 @@ func validateWebexConfigs(configs []monitoringv1beta1.WebexConfig) error {
 	return nil
 }
 
-func validateDiscordConfigs(configs []monitoringv1beta1.DiscordConfig) error {
-	v := func(conf monitoringv1beta1.DiscordConfig) error {
+func validateMSTeamsConfigs(configs []monitoringv1beta1.MSTeamsConfig) error {
+	v := func(conf monitoringv1beta1.MSTeamsConfig) error {
 		if err := conf.HTTPConfig.Validate(); err != nil {
 			return fmt.Errorf("'httpConfig': %w", err)
 		}
@@ -489,7 +507,29 @@ func validateDiscordConfigs(configs []monitoringv1beta1.DiscordConfig) error {
 
 	for i, conf := range configs {
 		if err := v(conf); err != nil {
-			return fmt.Errorf("'discordConfigs'[%d]: %w", i, err)
+			return fmt.Errorf("'msteamsConfigs'[%d]: %w", i, err)
+		}
+	}
+
+	return nil
+}
+
+func validateMSTeamsV2Configs(configs []monitoringv1beta1.MSTeamsV2Config) error {
+	v := func(conf monitoringv1beta1.MSTeamsV2Config) error {
+		if conf.WebhookURL == nil {
+			return errors.New("'webhookURL' is required")
+		}
+
+		if err := conf.HTTPConfig.Validate(); err != nil {
+			return fmt.Errorf("'httpConfig': %w", err)
+		}
+
+		return nil
+	}
+
+	for i, conf := range configs {
+		if err := v(conf); err != nil {
+			return fmt.Errorf("'msteamsv2Configs'[%d]: %w", i, err)
 		}
 	}
 
@@ -530,46 +570,6 @@ func validateRocketchatConfigs(configs []monitoringv1beta1.RocketChatConfig) err
 	for i, conf := range configs {
 		if err := v(conf); err != nil {
 			return fmt.Errorf("'rocketchatConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
-}
-
-func validateMSTeamsConfigs(configs []monitoringv1beta1.MSTeamsConfig) error {
-	v := func(conf monitoringv1beta1.MSTeamsConfig) error {
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'msteamsConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
-}
-
-func validateMSTeamsV2Configs(configs []monitoringv1beta1.MSTeamsV2Config) error {
-	v := func(conf monitoringv1beta1.MSTeamsV2Config) error {
-		if conf.WebhookURL == nil {
-			return errors.New("'webhookURL' is required")
-		}
-
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'msteamsv2Configs'[%d]: %w", i, err)
 		}
 	}
 

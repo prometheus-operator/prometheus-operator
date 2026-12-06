@@ -35,6 +35,10 @@ func TestValidateAlertmanagerConfig(t *testing.T) {
 		runReceiverValidation(t, opsGenieTestCases)
 	})
 
+	t.Run("pagerDuty", func(t *testing.T) {
+		runReceiverValidation(t, pagerDutyTestCases)
+	})
+
 	t.Run("slack", func(t *testing.T) {
 		runReceiverValidation(t, slackTestCases)
 	})
@@ -47,12 +51,12 @@ func TestValidateAlertmanagerConfig(t *testing.T) {
 		runReceiverValidation(t, wechatTestCases)
 	})
 
-	t.Run("telegram", func(t *testing.T) {
-		runReceiverValidation(t, telegramTestCases)
-	})
-
 	t.Run("email", func(t *testing.T) {
 		runReceiverValidation(t, emailTestCases)
+	})
+
+	t.Run("victorops", func(t *testing.T) {
+		runReceiverValidation(t, victoropsTestCases)
 	})
 
 	t.Run("pushover", func(t *testing.T) {
@@ -63,16 +67,12 @@ func TestValidateAlertmanagerConfig(t *testing.T) {
 		runReceiverValidation(t, snsTestCases)
 	})
 
+	t.Run("telegram", func(t *testing.T) {
+		runReceiverValidation(t, telegramTestCases)
+	})
+
 	t.Run("rocketchat", func(t *testing.T) {
 		runReceiverValidation(t, rocketChatTestCases)
-	})
-
-	t.Run("victorops", func(t *testing.T) {
-		runReceiverValidation(t, victoropsTestCases)
-	})
-
-	t.Run("pagerDuty", func(t *testing.T) {
-		runReceiverValidation(t, pagerDutyTestCases)
 	})
 
 	testCases := []struct {
@@ -343,6 +343,80 @@ func baseAlertmanagerConfig(additionalReceiver ...monitoringv1beta1.Receiver) *m
 	}
 }
 
+func opsgenieBaseConfig(opsgenieReceivers ...monitoringv1beta1.OpsGenieConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:            "different",
+			OpsGenieConfigs: opsgenieReceivers,
+		},
+	)
+}
+
+var opsGenieTestCases = []amcfgTestCaseType{
+	{
+		name: "validate opsgenie config - url validation failed",
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+			},
+		),
+		expectErr: true,
+	},
+	{
+		name: "validate opsgenie config - url validation success",
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				APIURL: ptr.To(monitoringv1beta1.URL("https://www.test.com")),
+			},
+		),
+		expectErr: false,
+	},
+	{
+		name: "Test fail to validate on opsgenie config - missing required fields in responders",
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
+					{},
+				},
+			},
+		),
+		expectErr: true,
+	},
+	{
+		name: "Test fail to validate on opsgenie config - responder with id",
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
+					{Type: "team", ID: new("1234abcd")},
+				},
+			},
+		),
+		expectErr: false,
+	},
+	{
+		name: "Test fail to validate on opsgenie config - responder with name",
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
+					{Type: "team", Name: new("respondername")},
+				},
+			},
+		),
+		expectErr: false,
+	},
+	{
+		name: "Test fail to validate on opsgenie config - responder with username",
+		in: opsgenieBaseConfig(
+			monitoringv1beta1.OpsGenieConfig{
+				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
+					{Type: "team", Username: new("responderuser")},
+				},
+			},
+		),
+		expectErr: false,
+	},
+}
+
 func pagerDutyBaseConfig(pagerDutyReceivers ...monitoringv1beta1.PagerDutyConfig) *monitoringv1beta1.AlertmanagerConfig {
 	return baseAlertmanagerConfig(
 		monitoringv1beta1.Receiver{
@@ -427,80 +501,6 @@ var pagerDutyTestCases = []amcfgTestCaseType{
 			},
 		),
 		expectErr: true,
-	},
-}
-
-func opsgenieBaseConfig(opsgenieReceivers ...monitoringv1beta1.OpsGenieConfig) *monitoringv1beta1.AlertmanagerConfig {
-	return baseAlertmanagerConfig(
-		monitoringv1beta1.Receiver{
-			Name:            "different",
-			OpsGenieConfigs: opsgenieReceivers,
-		},
-	)
-}
-
-var opsGenieTestCases = []amcfgTestCaseType{
-	{
-		name: "validate opsgenie config - url validation failed",
-		in: opsgenieBaseConfig(
-			monitoringv1beta1.OpsGenieConfig{
-				APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
-			},
-		),
-		expectErr: true,
-	},
-	{
-		name: "validate opsgenie config - url validation success",
-		in: opsgenieBaseConfig(
-			monitoringv1beta1.OpsGenieConfig{
-				APIURL: ptr.To(monitoringv1beta1.URL("https://www.test.com")),
-			},
-		),
-		expectErr: false,
-	},
-	{
-		name: "Test fail to validate on opsgenie config - missing required fields in responders",
-		in: opsgenieBaseConfig(
-			monitoringv1beta1.OpsGenieConfig{
-				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
-					{},
-				},
-			},
-		),
-		expectErr: true,
-	},
-	{
-		name: "Test fail to validate on opsgenie config - responder with id",
-		in: opsgenieBaseConfig(
-			monitoringv1beta1.OpsGenieConfig{
-				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
-					{Type: "team", ID: new("1234abcd")},
-				},
-			},
-		),
-		expectErr: false,
-	},
-	{
-		name: "Test fail to validate on opsgenie config - responder with name",
-		in: opsgenieBaseConfig(
-			monitoringv1beta1.OpsGenieConfig{
-				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
-					{Type: "team", Name: new("respondername")},
-				},
-			},
-		),
-		expectErr: false,
-	},
-	{
-		name: "Test fail to validate on opsgenie config - responder with username",
-		in: opsgenieBaseConfig(
-			monitoringv1beta1.OpsGenieConfig{
-				Responders: []monitoringv1beta1.OpsGenieConfigResponder{
-					{Type: "team", Username: new("responderuser")},
-				},
-			},
-		),
-		expectErr: false,
 	},
 }
 
@@ -709,70 +709,6 @@ var wechatTestCases = []amcfgTestCaseType{
 	},
 }
 
-func telegramBaseConfig(telegramReceivers ...monitoringv1beta1.TelegramConfig) *monitoringv1beta1.AlertmanagerConfig {
-	return baseAlertmanagerConfig(
-		monitoringv1beta1.Receiver{
-			Name:            "different",
-			TelegramConfigs: telegramReceivers,
-		},
-	)
-}
-
-var telegramTestCases = []amcfgTestCaseType{
-	{
-		name: "Test fail to validate telegram config - missing chatID",
-		in: telegramBaseConfig(
-			monitoringv1beta1.TelegramConfig{
-				BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-			},
-		),
-		expectErr: true,
-	},
-	{
-		name: "Test fail to validate telegram config - both botToken and botTokenFile specified",
-		in: telegramBaseConfig(
-			monitoringv1beta1.TelegramConfig{
-				BotToken:     &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-				BotTokenFile: new("/etc/secrets/bot-token"),
-				ChatID:       12345,
-			},
-		),
-		expectErr: true,
-	},
-	{
-		name: "Test fail to validate telegram config - invalid apiURL",
-		in: telegramBaseConfig(
-			monitoringv1beta1.TelegramConfig{
-				APIURL:   ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
-				BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-				ChatID:   12345,
-			},
-		),
-		expectErr: true,
-	},
-	{
-		name: "Test happy path telegram config - botToken specified",
-		in: telegramBaseConfig(
-			monitoringv1beta1.TelegramConfig{
-				APIURL:   ptr.To(monitoringv1beta1.URL("https://api.telegram.org")),
-				BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
-				ChatID:   12345,
-			},
-		),
-		expectErr: false,
-	},
-	{
-		name: "Test happy path telegram config - botTokenFile specified",
-		in: telegramBaseConfig(
-			monitoringv1beta1.TelegramConfig{
-				BotTokenFile: new("/etc/secrets/bot-token"),
-				ChatID:       12345,
-			},
-		),
-		expectErr: false,
-	},
-}
-
 func emailBaseConfig(emailReceivers ...monitoringv1beta1.EmailConfig) *monitoringv1beta1.AlertmanagerConfig {
 	return baseAlertmanagerConfig(
 		monitoringv1beta1.Receiver{
@@ -837,6 +773,40 @@ var emailTestCases = []amcfgTestCaseType{
 			},
 		),
 		expectErr: false,
+	},
+}
+
+func victoropsBaseConfig(victoropsReceivers ...monitoringv1beta1.VictorOpsConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:             "different",
+			VictorOpsConfigs: victoropsReceivers,
+		},
+	)
+}
+
+var victoropsTestCases = []amcfgTestCaseType{
+	{
+		name: "Test fail to validate VictorOpsConfigs - missing routing key",
+		in: victoropsBaseConfig(
+			monitoringv1beta1.VictorOpsConfig{},
+		),
+		expectErr: true,
+	},
+	{
+		name: "Test fail to validate VictorOpsConfigs - reservedFields",
+		in: victoropsBaseConfig(
+			monitoringv1beta1.VictorOpsConfig{
+				RoutingKey: "a",
+				CustomFields: []monitoringv1beta1.KeyValue{
+					{
+						Key:   "routing_key",
+						Value: "routing_key",
+					},
+				},
+			},
+		),
+		expectErr: true,
 	},
 }
 
@@ -1037,6 +1007,70 @@ var snsTestCases = []amcfgTestCaseType{
 	},
 }
 
+func telegramBaseConfig(telegramReceivers ...monitoringv1beta1.TelegramConfig) *monitoringv1beta1.AlertmanagerConfig {
+	return baseAlertmanagerConfig(
+		monitoringv1beta1.Receiver{
+			Name:            "different",
+			TelegramConfigs: telegramReceivers,
+		},
+	)
+}
+
+var telegramTestCases = []amcfgTestCaseType{
+	{
+		name: "Test fail to validate telegram config - missing chatID",
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+			},
+		),
+		expectErr: true,
+	},
+	{
+		name: "Test fail to validate telegram config - both botToken and botTokenFile specified",
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				BotToken:     &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+				BotTokenFile: new("/etc/secrets/bot-token"),
+				ChatID:       12345,
+			},
+		),
+		expectErr: true,
+	},
+	{
+		name: "Test fail to validate telegram config - invalid apiURL",
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				APIURL:   ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+				BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+				ChatID:   12345,
+			},
+		),
+		expectErr: true,
+	},
+	{
+		name: "Test happy path telegram config - botToken specified",
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				APIURL:   ptr.To(monitoringv1beta1.URL("https://api.telegram.org")),
+				BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
+				ChatID:   12345,
+			},
+		),
+		expectErr: false,
+	},
+	{
+		name: "Test happy path telegram config - botTokenFile specified",
+		in: telegramBaseConfig(
+			monitoringv1beta1.TelegramConfig{
+				BotTokenFile: new("/etc/secrets/bot-token"),
+				ChatID:       12345,
+			},
+		),
+		expectErr: false,
+	},
+}
+
 func rocketChatBaseConfig(rocketChatReceivers ...monitoringv1beta1.RocketChatConfig) *monitoringv1beta1.AlertmanagerConfig {
 	return baseAlertmanagerConfig(
 		monitoringv1beta1.Receiver{
@@ -1114,40 +1148,6 @@ var rocketChatTestCases = []amcfgTestCaseType{
 				Actions: []monitoringv1beta1.RocketChatActionConfig{
 					{
 						URL: new("{{ .labels.url"),
-					},
-				},
-			},
-		),
-		expectErr: true,
-	},
-}
-
-func victoropsBaseConfig(victoropsReceivers ...monitoringv1beta1.VictorOpsConfig) *monitoringv1beta1.AlertmanagerConfig {
-	return baseAlertmanagerConfig(
-		monitoringv1beta1.Receiver{
-			Name:             "different",
-			VictorOpsConfigs: victoropsReceivers,
-		},
-	)
-}
-
-var victoropsTestCases = []amcfgTestCaseType{
-	{
-		name: "Test fail to validate VictorOpsConfigs - missing routing key",
-		in: victoropsBaseConfig(
-			monitoringv1beta1.VictorOpsConfig{},
-		),
-		expectErr: true,
-	},
-	{
-		name: "Test fail to validate VictorOpsConfigs - reservedFields",
-		in: victoropsBaseConfig(
-			monitoringv1beta1.VictorOpsConfig{
-				RoutingKey: "a",
-				CustomFields: []monitoringv1beta1.KeyValue{
-					{
-						Key:   "routing_key",
-						Value: "routing_key",
 					},
 				},
 			},
