@@ -3870,7 +3870,7 @@ func runTestGenerateConfigReceiver(testCases []receiverTestCases) func(t *testin
 
 func TestGenerateConfigReceivers(t *testing.T) {
 	receiverTests := map[string]func() []receiverTestCases{
-		"discord": TestGenerateConfigDiscordReceiver,
+		"discord": discordReceiverCRGenerateConfigTestCases,
 	}
 
 	for name, testCasesFunc := range receiverTests {
@@ -4450,7 +4450,7 @@ func TestGenerateConfigSlackReceiver(t *testing.T) {
 	}
 }
 
-func TestGenerateConfigDiscordReceiver() []receiverTestCases {
+func discordReceiverCRGenerateConfigTestCases() []receiverTestCases {
 	version25 := semver.Version{Minor: 25, Patch: 0}
 	version28 := semver.Version{Minor: 28, Patch: 0}
 
