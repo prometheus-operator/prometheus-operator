@@ -24,35 +24,13 @@ import (
 	monitoringv1beta1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1beta1"
 )
 
-type amcfgTestCaseType struct {
+type amcfgTestCase struct {
 	name      string
 	in        *monitoringv1beta1.AlertmanagerConfig
 	expectErr bool
 }
 
 func TestValidateAlertmanagerConfig(t *testing.T) {
-	t.Run("opsGenie", runReceiverValidation(opsGenieTestCases()))
-
-	t.Run("pagerDuty", runReceiverValidation(pagerDutyTestCases()))
-
-	t.Run("slack", runReceiverValidation(slackTestCases()))
-
-	t.Run("webhook", runReceiverValidation(webhookTestCases()))
-
-	t.Run("wechat", runReceiverValidation(wechatTestCases()))
-
-	t.Run("email", runReceiverValidation(emailTestCases()))
-
-	t.Run("victorops", runReceiverValidation(victoropsTestCases()))
-
-	t.Run("pushover", runReceiverValidation(pushoverTestCases()))
-
-	t.Run("sns", runReceiverValidation(snsTestCases()))
-
-	t.Run("telegram", runReceiverValidation(telegramTestCases()))
-
-	t.Run("rocketchat", runReceiverValidation(rocketChatTestCases()))
-
 	testCases := []struct {
 		name      string
 		in        *monitoringv1beta1.AlertmanagerConfig
@@ -308,20 +286,39 @@ func TestValidateAlertmanagerConfig(t *testing.T) {
 	}
 }
 
+func TestValidateAlertmanagerConfigReceiver(t *testing.T) {
+	validationTests := map[string]func() []amcfgTestCase{
+		"opsGenie":   opsGenieTestCases,
+		"pagerDuty":  pagerDutyTestCases,
+		"slack":      slackTestCases,
+		"webhook":    webhookTestCases,
+		"wechat":     wechatTestCases,
+		"email":      emailTestCases,
+		"victorops":  victoropsTestCases,
+		"pushover":   pushoverTestCases,
+		"sns":        snsTestCases,
+		"telegram":   telegramTestCases,
+		"rocketchat": rocketChatTestCases,
+	}
+
+	for name, testCases := range validationTests {
+		t.Run(name, runReceiverValidation(testCases()))
+	}
+}
+
 func baseAlertmanagerConfig(additionalReceiver ...monitoringv1beta1.Receiver) *monitoringv1beta1.AlertmanagerConfig {
 	return &monitoringv1beta1.AlertmanagerConfig{
 		Spec: monitoringv1beta1.AlertmanagerConfigSpec{
 			Receivers: append([]monitoringv1beta1.Receiver{
-				{
-					Name: "same",
-				}},
+				{Name: "same"},
+			},
 				additionalReceiver...,
 			),
 		},
 	}
 }
 
-func opsGenieTestCases() []amcfgTestCaseType {
+func opsGenieTestCases() []amcfgTestCase {
 	opsgenieBaseConfig := func(receeivers ...monitoringv1beta1.OpsGenieConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -331,7 +328,7 @@ func opsGenieTestCases() []amcfgTestCaseType {
 		)
 	}
 
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "validate opsgenie config - url validation failed",
 			in: opsgenieBaseConfig(
@@ -397,7 +394,7 @@ func opsGenieTestCases() []amcfgTestCaseType {
 	}
 }
 
-func pagerDutyTestCases() []amcfgTestCaseType {
+func pagerDutyTestCases() []amcfgTestCase {
 	pagerDutyBaseConfig := func(receivers ...monitoringv1beta1.PagerDutyConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -407,7 +404,7 @@ func pagerDutyTestCases() []amcfgTestCaseType {
 		)
 	}
 
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "validate pagerduty config - url validation failed",
 			in: pagerDutyBaseConfig(
@@ -486,7 +483,7 @@ func pagerDutyTestCases() []amcfgTestCaseType {
 	}
 }
 
-func slackTestCases() []amcfgTestCaseType {
+func slackTestCases() []amcfgTestCase {
 	slackBaseConfig := func(receivers ...monitoringv1beta1.SlackConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -496,7 +493,7 @@ func slackTestCases() []amcfgTestCaseType {
 		)
 	}
 
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "Test validate on slack config - all fields valid",
 			in: slackBaseConfig(
@@ -614,7 +611,7 @@ func slackTestCases() []amcfgTestCaseType {
 	}
 }
 
-func webhookTestCases() []amcfgTestCaseType {
+func webhookTestCases() []amcfgTestCase {
 	webhookBaseConfig := func(receivers ...monitoringv1beta1.WebhookConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -623,7 +620,7 @@ func webhookTestCases() []amcfgTestCaseType {
 			},
 		)
 	}
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "Test fail to validate webhook config - missing required fields",
 			in: webhookBaseConfig(
@@ -661,7 +658,7 @@ func webhookTestCases() []amcfgTestCaseType {
 	}
 }
 
-func wechatTestCases() []amcfgTestCaseType {
+func wechatTestCases() []amcfgTestCase {
 	wechatBaseConfig := func(receivers ...monitoringv1beta1.WeChatConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -671,7 +668,7 @@ func wechatTestCases() []amcfgTestCaseType {
 		)
 	}
 
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "Test fail to validate wechat config - invalid URL",
 			in: wechatBaseConfig(
@@ -684,7 +681,7 @@ func wechatTestCases() []amcfgTestCaseType {
 	}
 }
 
-func emailTestCases() []amcfgTestCaseType {
+func emailTestCases() []amcfgTestCase {
 	emailBaseConfig := func(receivers ...monitoringv1beta1.EmailConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -694,7 +691,7 @@ func emailTestCases() []amcfgTestCaseType {
 		)
 	}
 
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "Test fail to validate email config - missing to field",
 			in: emailBaseConfig(
@@ -753,7 +750,7 @@ func emailTestCases() []amcfgTestCaseType {
 	}
 }
 
-func victoropsTestCases() []amcfgTestCaseType {
+func victoropsTestCases() []amcfgTestCase {
 	victoropsBaseConfig := func(receivers ...monitoringv1beta1.VictorOpsConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -762,7 +759,7 @@ func victoropsTestCases() []amcfgTestCaseType {
 			},
 		)
 	}
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "Test fail to validate VictorOpsConfigs - missing routing key",
 			in: victoropsBaseConfig(
@@ -788,7 +785,7 @@ func victoropsTestCases() []amcfgTestCaseType {
 	}
 }
 
-func pushoverTestCases() []amcfgTestCaseType {
+func pushoverTestCases() []amcfgTestCase {
 	pushoverBaseConfig := func(receivers ...monitoringv1beta1.PushoverConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -797,7 +794,7 @@ func pushoverTestCases() []amcfgTestCaseType {
 			},
 		)
 	}
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "Test validate PushoverConfigs - userKey and token are specified",
 			in: pushoverBaseConfig(
@@ -946,7 +943,7 @@ func pushoverTestCases() []amcfgTestCaseType {
 	}
 }
 
-func snsTestCases() []amcfgTestCaseType {
+func snsTestCases() []amcfgTestCase {
 	snsBaseConfig := func(receivers ...monitoringv1beta1.SNSConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -955,7 +952,7 @@ func snsTestCases() []amcfgTestCaseType {
 			},
 		)
 	}
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "Test fail to validate SNSConfigs - valid",
 			in: snsBaseConfig(
@@ -987,7 +984,7 @@ func snsTestCases() []amcfgTestCaseType {
 	}
 }
 
-func telegramTestCases() []amcfgTestCaseType {
+func telegramTestCases() []amcfgTestCase {
 	telegramBaseConfig := func(receivers ...monitoringv1beta1.TelegramConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -996,7 +993,7 @@ func telegramTestCases() []amcfgTestCaseType {
 			},
 		)
 	}
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "Test fail to validate telegram config - missing chatID",
 			in: telegramBaseConfig(
@@ -1052,7 +1049,7 @@ func telegramTestCases() []amcfgTestCaseType {
 	}
 }
 
-func rocketChatTestCases() []amcfgTestCaseType {
+func rocketChatTestCases() []amcfgTestCase {
 	rocketChatBaseConfig := func(receivers ...monitoringv1beta1.RocketChatConfig) *monitoringv1beta1.AlertmanagerConfig {
 		return baseAlertmanagerConfig(
 			monitoringv1beta1.Receiver{
@@ -1061,7 +1058,7 @@ func rocketChatTestCases() []amcfgTestCaseType {
 			},
 		)
 	}
-	return []amcfgTestCaseType{
+	return []amcfgTestCase{
 		{
 			name: "Test validate on rocketchat config - valid",
 			in: rocketChatBaseConfig(
@@ -1313,7 +1310,7 @@ func TestValidateMSTeamsV2ConfigsRequireWebhookURL(t *testing.T) {
 	}
 }
 
-func runReceiverValidation(testCases []amcfgTestCaseType) func(t *testing.T) {
+func runReceiverValidation(testCases []amcfgTestCase) func(t *testing.T) {
 	return func(t *testing.T) {
 		for _, tc := range testCases {
 			t.Run(tc.name, func(t *testing.T) {
