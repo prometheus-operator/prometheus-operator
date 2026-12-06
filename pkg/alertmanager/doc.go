@@ -34,8 +34,10 @@ There's a conversion webhook service which can convert custom resources
 between the 2 versions.
 
 The operator builds the final Alertmanager configuration by merging the global
-configuration (a Kubernetes Secret referenced by spec.configSecret) with the
-AlertmanagerConfig objects selected by the Alertmanager resource.
+configuration with the AlertmanagerConfig objects selected by the Alertmanager
+resource. The global configuration comes either from a Kubernetes Secret
+referenced by spec.configSecret or from an AlertmanagerConfig resource
+referenced by spec.alertmanagerConfiguration.
 
 # Updating the AlertmanagerConfig CRD
 
@@ -75,6 +77,13 @@ Because the parsing is strict, a configuration field added upstream must also
 be added to the mirrored types, otherwise a valid configuration using it is
 rejected with an error such as "field xxx not found in type
 alertmanager.alertmanagerConfig".
+
+The recommended approach is to split the work into two pull requests:
+
+ 1. Add support for the new field in pkg/alertmanager/types.go and
+    pkg/alertmanager/amcfg.go.
+ 2. Once the first pull request is merged, add the field to the
+    AlertmanagerConfig CRD (both v1alpha1 and v1beta1).
 
 # Testing
 
