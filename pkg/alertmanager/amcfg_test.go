@@ -6024,7 +6024,6 @@ func TestGenerateConfigSNSReceiver(t *testing.T) {
 }
 
 func TestSanitizeConfig(t *testing.T) {
-
 	t.Run("telegram", runTestSanitizeConfig(sanitizeTelegramConfigTestCases()))
 
 	logger := newNopLogger(t)
