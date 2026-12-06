@@ -3816,6 +3816,68 @@ func TestGenerateConfig(t *testing.T) {
 	}
 }
 
+type receiverTestCases struct {
+	name            string
+	kclient         kubernetes.Interface
+	baseConfig      alertmanagerConfig
+	amVersion       *semver.Version
+	matcherStrategy monitoringv1.AlertmanagerConfigMatcherStrategy
+	amConfigs       map[string]*monitoringv1alpha1.AlertmanagerConfig
+	golden          string
+	expectedError   bool
+}
+
+func runTestGenerateConfigReceiver(testCases []receiverTestCases) func(t *testing.T) {
+	return func(t *testing.T) {
+		logger := newNopLogger(t)
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				store := assets.NewStoreBuilder(tc.kclient.CoreV1(), tc.kclient.CoreV1())
+
+				if tc.amVersion == nil {
+					version, err := semver.ParseTolerant("v0.22.2")
+					require.NoError(t, err)
+					tc.amVersion = &version
+				}
+
+				cb := NewConfigBuilder(logger, *tc.amVersion, store,
+					&monitoringv1.Alertmanager{
+						ObjectMeta: metav1.ObjectMeta{Namespace: "alertmanager-namespace"},
+						Spec:       monitoringv1.AlertmanagerSpec{AlertmanagerConfigMatcherStrategy: tc.matcherStrategy},
+					},
+				)
+				cb.cfg = &tc.baseConfig
+
+				if tc.expectedError {
+					require.Error(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
+					return
+				}
+				require.NoError(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
+
+				cfgBytes, err := cb.MarshalJSON()
+				require.NoError(t, err)
+
+				// Verify the generated yaml is as expected
+				golden.Assert(t, string(cfgBytes), tc.golden)
+
+				// Verify the generated config is something that Alertmanager will be happy with
+				_, err = alertmanagerConfigFromBytes(cfgBytes)
+				require.NoError(t, err)
+			})
+		}
+	}
+}
+
+func TestGenerateConfigReceivers(t *testing.T) {
+	receiverTests := map[string]func() []receiverTestCases{
+		"discord": TestGenerateConfigDiscordReceiver,
+	}
+
+	for name, testCasesFunc := range receiverTests {
+		t.Run(name, runTestGenerateConfigReceiver(testCasesFunc()))
+	}
+}
+
 func TestGenerateConfigSlackReceiver(t *testing.T) {
 	type testCase struct {
 		name            string
@@ -4388,23 +4450,9 @@ func TestGenerateConfigSlackReceiver(t *testing.T) {
 	}
 }
 
-func TestGenerateConfigDiscordReceiver(t *testing.T) {
-	type testCase struct {
-		name            string
-		kclient         kubernetes.Interface
-		baseConfig      alertmanagerConfig
-		amVersion       *semver.Version
-		matcherStrategy monitoringv1.AlertmanagerConfigMatcherStrategy
-		amConfigs       map[string]*monitoringv1alpha1.AlertmanagerConfig
-		golden          string
-		expectedError   bool
-	}
-
-	version25, err := semver.ParseTolerant("v0.25.0")
-	require.NoError(t, err)
-
-	version28, err := semver.ParseTolerant("v0.28.0")
-	require.NoError(t, err)
+func TestGenerateConfigDiscordReceiver() []receiverTestCases {
+	version25 := semver.Version{Minor: 25, Patch: 0}
+	version28 := semver.Version{Minor: 28, Patch: 0}
 
 	discordSecret := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
@@ -4425,7 +4473,7 @@ func TestGenerateConfigDiscordReceiver(t *testing.T) {
 		}
 	}
 
-	testCases := []testCase{
+	return []receiverTestCases{
 		{
 			name:       "CR with Discord Receiver",
 			amVersion:  &version25,
@@ -4538,43 +4586,6 @@ func TestGenerateConfigDiscordReceiver(t *testing.T) {
 			},
 			golden: "CR_with_Discord_Receiver_Partial_Conf.golden",
 		},
-	}
-
-	logger := newNopLogger(t)
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			store := assets.NewStoreBuilder(tc.kclient.CoreV1(), tc.kclient.CoreV1())
-
-			if tc.amVersion == nil {
-				version, err := semver.ParseTolerant("v0.22.2")
-				require.NoError(t, err)
-				tc.amVersion = &version
-			}
-
-			cb := NewConfigBuilder(logger, *tc.amVersion, store,
-				&monitoringv1.Alertmanager{
-					ObjectMeta: metav1.ObjectMeta{Namespace: "alertmanager-namespace"},
-					Spec:       monitoringv1.AlertmanagerSpec{AlertmanagerConfigMatcherStrategy: tc.matcherStrategy},
-				},
-			)
-			cb.cfg = &tc.baseConfig
-
-			if tc.expectedError {
-				require.Error(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
-				return
-			}
-			require.NoError(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
-
-			cfgBytes, err := cb.MarshalJSON()
-			require.NoError(t, err)
-
-			// Verify the generated yaml is as expected
-			golden.Assert(t, string(cfgBytes), tc.golden)
-
-			// Verify the generated config is something that Alertmanager will be happy with
-			_, err = alertmanagerConfigFromBytes(cfgBytes)
-			require.NoError(t, err)
-		})
 	}
 }
 
