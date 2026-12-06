@@ -6024,6 +6024,11 @@ func TestGenerateConfigSNSReceiver(t *testing.T) {
 }
 
 func TestSanitizeConfig(t *testing.T) {
+
+	t.Run("telegram", func(t *testing.T) {
+		runSanitizeTestCaseConfig(t, sanitizeTelegramConfigTestCases())
+	})
+
 	logger := newNopLogger(t)
 	versionFileURLAllowed := semver.Version{Major: 0, Minor: 22}
 	versionFileURLNotAllowed := semver.Version{Major: 0, Minor: 21}
@@ -10434,9 +10439,17 @@ func TestConvertHTTPConfig(t *testing.T) {
 	}
 }
 
-func TestSanitizeTelegramConfig(t *testing.T) {
-	logger := newNopLogger(t)
-	versionTelegramExampleAllowed := semver.Version{Major: 0, Minor: 26}
+type amcfgSanitizeTestCases struct {
+	name           string
+	againstVersion semver.Version
+	in             *alertmanagerConfig
+	golden         string
+	expectErr      bool
+}
+
+func sanitizeTelegramConfigTestCases() []amcfgSanitizeTestCases {
+	//logger := newNopLogger(t)
+	versionTelegramAllowed := semver.Version{Major: 0, Minor: 26}
 	versionTelegramNotAllowed := semver.Version{Major: 0, Minor: 23}
 
 	versionWithGlobalTelegramBotToken := semver.Version{Major: 0, Minor: 31}
@@ -10454,13 +10467,7 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 	versionTelegramChatIDFileAllowed := semver.Version{Major: 0, Minor: 31}
 	versionTelegramChatIDFileNotAllowed := semver.Version{Major: 0, Minor: 30}
 
-	for _, tc := range []struct {
-		name           string
-		againstVersion semver.Version
-		in             *alertmanagerConfig
-		golden         string
-		expectErr      bool
-	}{
+	return []amcfgSanitizeTestCases{
 		{
 			name:           "telegram not supported for unsupported versions",
 			againstVersion: versionTelegramNotAllowed,
@@ -10498,7 +10505,7 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 		},
 		{
 			name:           "telegram invalid api_url returns error",
-			againstVersion: versionTelegramExampleAllowed,
+			againstVersion: versionTelegramAllowed,
 			in: &alertmanagerConfig{
 				Receivers: []*receiver{
 					{
@@ -10516,7 +10523,7 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 		},
 		{
 			name:           "telegram valid api_url passes validation",
-			againstVersion: versionTelegramExampleAllowed,
+			againstVersion: versionTelegramAllowed,
 			in: &alertmanagerConfig{
 				Receivers: []*receiver{
 					{
@@ -10794,7 +10801,12 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 			},
 			golden: "timeout_field_is_dropped_for_unsupported_versions_for_Telegram_config.golden",
 		},
-	} {
+	}
+}
+
+func runSanitizeTestCaseConfig(t *testing.T, testCases []amcfgSanitizeTestCases) {
+	logger := newNopLogger(t)
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.in.sanitize(tc.againstVersion, logger)
 			if tc.expectErr {
