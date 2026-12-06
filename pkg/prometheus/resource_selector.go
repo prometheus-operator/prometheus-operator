@@ -986,7 +986,7 @@ func (rs *ResourceSelector) validateAzureSDConfigs(ctx context.Context, sc *moni
 func (rs *ResourceSelector) validateOpenStackSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	validate := func(config monitoringv1alpha1.OpenStackSDConfig) error {
 		if config.Role == monitoringv1alpha1.OpenStackRoleLoadBalancer && rs.version.LT(semver.MustParse("3.2.0")) {
-			return fmt.Errorf("The %s role is only supported from Prometheus version 3.2.0", string(config.Role))
+			return fmt.Errorf("the %s role is only supported from Prometheus version 3.2.0", string(config.Role))
 		}
 		if config.Password != nil {
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.Password); err != nil {
