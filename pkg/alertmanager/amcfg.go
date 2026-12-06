@@ -1724,12 +1724,9 @@ func (cb *ConfigBuilder) convertMattermostConfig(ctx context.Context, in monitor
 	if in.Priority != nil {
 		p := in.Priority
 		out.Priority = &mattermostPriorityConfig{
+			Priority:                p.Priority,
 			RequestedAck:            p.RequestedAck,
 			PersistentNotifications: p.PersistentNotifications,
-		}
-
-		if p.Priority != "" {
-			out.Priority.Priority = p.Priority
 		}
 	}
 
