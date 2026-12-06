@@ -77,6 +77,7 @@ type Operator struct {
 
 	thanosRulerInfs *informers.ForResource
 	cmapInfs        *informers.ForResource
+	secretInfs      *informers.ForResource
 	ruleInfs        *informers.ForResource
 	ssetInfs        *informers.ForResource
 
@@ -192,6 +193,20 @@ func New(ctx context.Context, restConfig *rest.Config, c operator.Config, logger
 		return nil, fmt.Errorf("error creating configmap informers: %w", err)
 	}
 
+	o.secretInfs, err = informers.NewInformersForResource(
+		informers.NewMetadataInformerFactory(
+			c.Namespaces.ThanosRulerAllowList,
+			c.Namespaces.DenyList,
+			o.mdClient,
+			resyncPeriod,
+			nil,
+		),
+		corev1.SchemeGroupVersion.WithResource(string(corev1.ResourceSecrets)),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error creating secret informers: %w", err)
+	}
+
 	o.thanosRulerInfs, err = informers.NewInformersForResource(
 		informers.NewMonitoringInformerFactories(
 			c.Namespaces.ThanosRulerAllowList,
@@ -302,6 +317,7 @@ func (o *Operator) waitForCacheSync(ctx context.Context) error {
 	}{
 		{"ThanosRuler", o.thanosRulerInfs},
 		{"ConfigMap", o.cmapInfs},
+		{"Secret", o.secretInfs},
 		{"PrometheusRule", o.ruleInfs},
 		{"StatefulSet", o.ssetInfs},
 	} {
@@ -342,6 +358,15 @@ func (o *Operator) addHandlers() {
 		operator.WithFilter(operator.ResourceVersionChanged),
 	))
 
+	o.secretInfs.AddEventHandler(operator.NewEventHandler(
+		o.logger,
+		o.accessor,
+		o.metrics,
+		corev1.SchemeGroupVersion.WithKind("Secret").Kind,
+		o.enqueueForThanosRulerNamespace,
+		operator.WithFilter(operator.ResourceVersionChanged),
+	))
+
 	o.ruleInfs.AddEventHandler(operator.NewEventHandler(
 		o.logger,
 		o.accessor,
@@ -373,6 +398,7 @@ func (o *Operator) Run(ctx context.Context) error {
 
 	go o.thanosRulerInfs.Start(ctx.Done())
 	go o.cmapInfs.Start(ctx.Done())
+	go o.secretInfs.Start(ctx.Done())
 	go o.ruleInfs.Start(ctx.Done())
 	go o.nsRuleInf.Run(ctx.Done())
 	if o.nsRuleInf != o.nsThanosRulerInf {
@@ -542,7 +568,8 @@ func (o *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 
 	assetStore := assets.NewStoreBuilder(o.kclient.CoreV1(), o.kclient.CoreV1())
 
-	if err := o.createOrUpdateRulerConfigSecret(ctx, assetStore, tr); err != nil {
+	rulerConfig, err := o.createOrUpdateRulerConfigSecret(ctx, assetStore, tr)
+	if err != nil {
 		return closure, fmt.Errorf("failed to synchronize ruler config secret: %w", err)
 	}
 
@@ -584,7 +611,12 @@ func (o *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 		return closure, nil
 	}
 
-	newSSetInputHash, err := createSSetInputHash(*tr, o.config, tlsAssets, ruleConfigMapNames, existingStatefulSet.Spec)
+	secretData, err := o.getThanosRulerSecretData(ctx, tr)
+	if err != nil {
+		return closure, fmt.Errorf("failed to retrieve Thanos Ruler secret data: %w", err)
+	}
+
+	newSSetInputHash, err := createSSetInputHash(*tr, o.config, tlsAssets, ruleConfigMapNames, selectedRules.RuleFiles(), rulerConfig, secretData, existingStatefulSet.Spec)
 	if err != nil {
 		return closure, err
 	}
@@ -739,7 +771,7 @@ func (o *Operator) UpdateStatus(ctx context.Context, key string) error {
 	return nil
 }
 
-func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *operator.ShardedSecret, ruleConfigMapNames []string, ss appsv1.StatefulSetSpec) (string, error) {
+func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *operator.ShardedSecret, ruleConfigMapNames []string, ruleConfigData map[string]string, rulerConfig []byte, secretData map[string][]byte, ss appsv1.StatefulSetSpec) (string, error) {
 	// The controller should ignore any changes to RevisionHistoryLimit field because
 	// it may be modified by external actors.
 	// See https://github.com/prometheus-operator/prometheus-operator/issues/5712
@@ -752,7 +784,10 @@ func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *opera
 		Config                 Config
 		StatefulSetSpec        appsv1.StatefulSetSpec
 		RuleConfigMaps         []string `hash:"set"`
+		RuleConfigData         map[string]string
 		ShardedSecret          *operator.ShardedSecret
+		RulerConfig            []byte
+		SecretData             map[string][]byte
 	}{
 		ThanosRulerLabels:      tr.Labels,
 		ThanosRulerAnnotations: tr.Annotations,
@@ -760,7 +795,10 @@ func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *opera
 		Config:                 c,
 		StatefulSetSpec:        ss,
 		RuleConfigMaps:         ruleConfigMapNames,
+		RuleConfigData:         ruleConfigData,
 		ShardedSecret:          tlsAssets,
+		RulerConfig:            rulerConfig,
+		SecretData:             secretData,
 	},
 		nil,
 	)
@@ -769,6 +807,52 @@ func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *opera
 	}
 
 	return fmt.Sprintf("%d", hash), nil
+}
+
+func (o *Operator) getThanosRulerSecretData(ctx context.Context, tr *monitoringv1.ThanosRuler) (map[string][]byte, error) {
+	secretData := make(map[string][]byte)
+	for _, selector := range thanosRulerSecretKeySelectors(tr) {
+		secretKey := selector.Name + "/" + selector.Key
+		if _, exists := secretData[secretKey]; exists {
+			continue
+		}
+
+		secret, err := o.kclient.CoreV1().Secrets(tr.Namespace).Get(ctx, selector.Name, metav1.GetOptions{})
+		if apierrors.IsNotFound(err) {
+			// Include the reference even when the Secret is missing so that it
+			// contributes to the input hash if it becomes available later.
+			secretData[secretKey] = nil
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("failed to retrieve Secret %q: %w", selector.Name, err)
+		}
+
+		secretData[secretKey] = append([]byte(nil), secret.Data[selector.Key]...)
+	}
+
+	return secretData, nil
+}
+
+func thanosRulerSecretKeySelectors(tr *monitoringv1.ThanosRuler) []*corev1.SecretKeySelector {
+	var selectors []*corev1.SecretKeySelector
+	if tr.Spec.QueryConfig != nil {
+		selectors = append(selectors, tr.Spec.QueryConfig)
+	}
+	if tr.Spec.AlertManagersConfig != nil {
+		selectors = append(selectors, tr.Spec.AlertManagersConfig)
+	}
+	if tr.Spec.ObjectStorageConfigFile == nil && tr.Spec.ObjectStorageConfig != nil {
+		selectors = append(selectors, tr.Spec.ObjectStorageConfig)
+	}
+	if tr.Spec.TracingConfigFile == "" && tr.Spec.TracingConfig != nil {
+		selectors = append(selectors, tr.Spec.TracingConfig)
+	}
+	if tr.Spec.AlertRelabelConfigFile == nil && tr.Spec.AlertRelabelConfigs != nil {
+		selectors = append(selectors, tr.Spec.AlertRelabelConfigs)
+	}
+
+	return selectors
 }
 
 func (o *Operator) enqueueForThanosRulerNamespace(nsName string) {
@@ -923,7 +1007,7 @@ func labelSelectorForStatefulSets() string {
 	)
 }
 
-func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *assets.StoreBuilder, tr *monitoringv1.ThanosRuler) error {
+func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *assets.StoreBuilder, tr *monitoringv1.ThanosRuler) ([]byte, error) {
 	sClient := o.kclient.CoreV1().Secrets(tr.GetNamespace())
 
 	s := &corev1.Secret{
@@ -941,12 +1025,12 @@ func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *a
 	thanosVersion := operator.StringValOrDefault(ptr.Deref(tr.Spec.Version, ""), operator.DefaultThanosVersion)
 	version, err := semver.ParseTolerant(thanosVersion)
 	if err != nil {
-		return fmt.Errorf("failed to parse Thanos Ruler version %q: %w", thanosVersion, err)
+		return nil, fmt.Errorf("failed to parse Thanos Ruler version %q: %w", thanosVersion, err)
 	}
 
 	if len(tr.Spec.RemoteWrite) > 0 {
 		if version.LT(minRemoteWriteVersion) {
-			return fmt.Errorf("thanos remote-write configuration requires at least version %q: current version %q", minRemoteWriteVersion, version)
+			return nil, fmt.Errorf("thanos remote-write configuration requires at least version %q: current version %q", minRemoteWriteVersion, version)
 		}
 	}
 
@@ -956,12 +1040,12 @@ func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *a
 		prompkg.WithPrometheusVersion(operator.PrometheusVersionForThanos(version)),
 	)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	err = cg.AddRemoteWriteToStore(ctx, store, tr.Namespace, tr.Spec.RemoteWrite)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	rwConfig, err := yaml.Marshal(
@@ -970,13 +1054,13 @@ func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *a
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("failed to marshal remote-write configuration: %w", err)
+		return nil, fmt.Errorf("failed to marshal remote-write configuration: %w", err)
 	}
 	s.Data[rwConfigFile] = rwConfig
 
 	if err = k8s.CreateOrUpdateSecret(ctx, sClient, s); err != nil {
-		return err
+		return nil, err
 	}
 
-	return nil
+	return rwConfig, nil
 }

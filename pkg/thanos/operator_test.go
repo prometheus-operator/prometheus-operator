@@ -21,6 +21,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"gotest.tools/v3/golden"
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
@@ -292,7 +293,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 				},
 			)
 
-			err := o.createOrUpdateRulerConfigSecret(context.Background(), sb, tr)
+			_, err := o.createOrUpdateRulerConfigSecret(context.Background(), sb, tr)
 			if tc.expectErr {
 				require.Error(t, err)
 				return
@@ -304,4 +305,88 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			golden.Assert(t, string(sec.Data[rwConfigFile]), tc.golden)
 		})
 	}
+}
+
+func TestCreateSSetInputHashChangesWhenReferencedSecretDataChanges(t *testing.T) {
+	tr := monitoringv1.ThanosRuler{
+		ObjectMeta: metav1.ObjectMeta{Name: "ruler", Namespace: "monitoring"},
+		Spec: monitoringv1.ThanosRulerSpec{
+			ObjectStorageConfig: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "object-storage"},
+				Key:                  "config.yaml",
+			},
+		},
+	}
+	statefulSetSpec := appsv1.StatefulSetSpec{}
+
+	// Model two reconciliations with the same ThanosRuler and StatefulSet inputs,
+	// but a different value in the Secret mounted by objectStorageConfig.
+	beforeSecret := &corev1.Secret{Data: map[string][]byte{"config.yaml": []byte("bucket: old")}}
+	afterSecret := &corev1.Secret{Data: map[string][]byte{"config.yaml": []byte("bucket: new")}}
+	require.NotEqual(t, beforeSecret.Data["config.yaml"], afterSecret.Data["config.yaml"])
+
+	beforeHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, nil, nil, nil, map[string][]byte{"object-storage/config.yaml": beforeSecret.Data["config.yaml"]}, statefulSetSpec)
+	require.NoError(t, err)
+	afterHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, nil, nil, nil, map[string][]byte{"object-storage/config.yaml": afterSecret.Data["config.yaml"]}, statefulSetSpec)
+	require.NoError(t, err)
+	require.NotEqual(t, beforeHash, afterHash, "changing referenced Secret data must roll the Thanos Ruler StatefulSet")
+}
+
+func TestCreateSSetInputHashChangesWhenRuleConfigMapDataChanges(t *testing.T) {
+	tr := monitoringv1.ThanosRuler{ObjectMeta: metav1.ObjectMeta{Name: "ruler", Namespace: "monitoring"}}
+	statefulSetSpec := appsv1.StatefulSetSpec{}
+	ruleConfigMapNames := []string{"thanos-ruler-ruler-rulefiles-0"}
+	beforeRuleConfigData := map[string]string{"rule.yaml": "groups: []"}
+	afterRuleConfigData := map[string]string{"rule.yaml": "groups: [{name: changed}]"}
+
+	beforeHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, ruleConfigMapNames, beforeRuleConfigData, nil, nil, statefulSetSpec)
+	require.NoError(t, err)
+	afterHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, ruleConfigMapNames, afterRuleConfigData, nil, nil, statefulSetSpec)
+	require.NoError(t, err)
+	require.NotEqual(t, beforeHash, afterHash, "changing rule ConfigMap data must roll the Thanos Ruler StatefulSet")
+}
+
+func TestGetThanosRulerSecretData(t *testing.T) {
+	client := fake.NewClientset(
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{Name: "config", Namespace: "monitoring"},
+			Data: map[string][]byte{
+				"query":          []byte("query config"),
+				"alertmanager":   []byte("alertmanager config"),
+				"object-storage": []byte("object storage config"),
+				"tracing":        []byte("tracing config"),
+				"alert-relabel":  []byte("alert relabel config"),
+			},
+		},
+	)
+	tr := &monitoringv1.ThanosRuler{
+		ObjectMeta: metav1.ObjectMeta{Name: "ruler", Namespace: "monitoring"},
+		Spec: monitoringv1.ThanosRulerSpec{
+			QueryConfig:         &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "config"}, Key: "query"},
+			AlertManagersConfig: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "config"}, Key: "alertmanager"},
+			ObjectStorageConfig: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "config"}, Key: "object-storage"},
+			TracingConfig:       &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "config"}, Key: "tracing"},
+			AlertRelabelConfigs: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "config"}, Key: "alert-relabel"},
+		},
+	}
+
+	operator := &Operator{kclient: client}
+	secretData, err := operator.getThanosRulerSecretData(context.Background(), tr)
+	require.NoError(t, err)
+	require.Equal(t, map[string][]byte{
+		"config/query":          []byte("query config"),
+		"config/alertmanager":   []byte("alertmanager config"),
+		"config/object-storage": []byte("object storage config"),
+		"config/tracing":        []byte("tracing config"),
+		"config/alert-relabel":  []byte("alert relabel config"),
+	}, secretData)
+
+	tr.Spec.ObjectStorageConfigFile = ptr.To("/etc/thanos/object-storage.yaml")
+	tr.Spec.TracingConfigFile = "/etc/thanos/tracing.yaml"
+	tr.Spec.AlertRelabelConfigFile = ptr.To("/etc/thanos/alert-relabel.yaml")
+	secretData, err = operator.getThanosRulerSecretData(context.Background(), tr)
+	require.NoError(t, err)
+	require.NotContains(t, secretData, "config/object-storage")
+	require.NotContains(t, secretData, "config/tracing")
+	require.NotContains(t, secretData, "config/alert-relabel")
 }
