@@ -2060,47 +2060,51 @@ func checkMattermostConfigs(
 		return nil
 	}
 
-	if amVersion.LT(semver.MustParse("0.30.0")) {
-		return fmt.Errorf(`invalid syntax in receivers config; mattermost integration is only available in Alertmanager >= 0.30.0`)
+	version30 := semver.MustParse("0.30.0")
+	if amVersion.LT(version30) {
+		return unsupportedCRIntegrationErr("mattermost", amVersion, version30)
 	}
+
+	version32 := semver.MustParse("0.32.0")
 
 	for _, config := range configs {
 		if config.WebhookURL != nil {
 			url, err := store.GetSecretKey(ctx, namespace, *config.WebhookURL)
 			if err != nil {
-				return err
+				return fmt.Errorf("webhookURL: %w", err)
 			}
 			if err := validation.ValidateSecretURL(strings.TrimSpace(url)); err != nil {
-				return fmt.Errorf("failed to validate Webhook URL: %w", err)
+				return fmt.Errorf("failed to validate webhookURL: %w", err)
 			}
 		}
 
 		// check the attachment top level fields and reject if below 0.32.0.
-		if amVersion.LT(semver.MustParse("0.32.0")) {
-			commonErrorMsg := " supported in Alertmanager >= 0.32.0 only - dropping field from provided config"
-			fieldNameMapping := map[string]*string{
-				"fallback":   config.Fallback,
-				"color":      config.Color,
-				"pretext":    config.Pretext,
-				"authorName": config.AuthorName,
-				"authorLink": config.AuthorLink,
-				"authorIcon": config.AuthorIcon,
-				"title":      config.Title,
-				"titleLink":  config.TitleLink,
-				"thumbURL":   config.ThumbURL,
-				"footer":     config.Footer,
-				"footerIcon": config.FooterIcon,
-				"imageURL":   config.ImageURL,
+		if amVersion.LT(version32) {
+			fields := []struct {
+				name  string
+				value *string
+			}{
+				{"fallback", config.Fallback},
+				{"color", config.Color},
+				{"pretext", config.Pretext},
+				{"authorName", config.AuthorName},
+				{"authorLink", config.AuthorLink},
+				{"authorIcon", config.AuthorIcon},
+				{"title", config.Title},
+				{"titleLink", config.TitleLink},
+				{"thumbURL", config.ThumbURL},
+				{"footer", config.Footer},
+				{"footerIcon", config.FooterIcon},
+				{"imageURL", config.ImageURL},
 			}
-			for fieldName, valuePtr := range fieldNameMapping {
-				if valuePtr != nil {
-					return fmt.Errorf("'%s'"+commonErrorMsg, fieldName)
+			for _, field := range fields {
+				if field.value != nil {
+					return unsupportedCRFieldErr(field.name, amVersion, version32)
 				}
 			}
 
 			if len(config.Fields) > 0 {
-				msg := "'fields'" + commonErrorMsg
-				return fmt.Errorf(msg, "current_version", amVersion.String())
+				return unsupportedCRFieldErr("fields", amVersion, version32)
 			}
 		}
 
