@@ -6,9 +6,19 @@ random_delay: 1s
 explicitLocalValidators: true
 
 validators:
-  # Ignore all external URLs because of rate-limiting protections which make the tests very flaky.
-  - regex: '^http(s)?://.+'
-    type: "ignore"
+  # Skip localhost examples.
+  - regex: '^https?://localhost'
+    type: ignore
+  # Ignore github.com URLs because of rate limiting (HTTP 503 errors even after retries).
+  - regex: '^https?://(www\.)?github\.com'
+    type: ignore
+  # Ignore Slack, Medium and Twitter URLs because they reject automated requests (HTTP 403 errors).
+  - regex: '^https://kubernetes\.slack\.com'
+    type: ignore
+  - regex: '^https://medium\.com'
+    type: ignore
+  - regex: '^https://twitter\.com'
+    type: ignore
   # Ignore links to /img/ because the generated content will resolve them correctly.
   - regex: '/img/.+'
     type: ignore
