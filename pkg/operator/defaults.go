@@ -118,6 +118,7 @@ var (
 		"v3.13.3",
 		"v3.13.4",
 		"v3.13.5",
+		"v3.13.6",
 		"v3.14.0",
 		// Notice: v3.15.x built with Go 1.27 lose HTTP/2 ALPN negotiation over
 		// TLS and fall back to HTTP/1.1, fixed in v3.16.0.
