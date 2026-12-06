@@ -10437,6 +10437,7 @@ func TestConvertHTTPConfig(t *testing.T) {
 func TestSanitizeTelegramConfig(t *testing.T) {
 	logger := newNopLogger(t)
 	versionTelegramExampleAllowed := semver.Version{Major: 0, Minor: 26}
+	versionTelegramNotAllowed := semver.Version{Major: 0, Minor: 23}
 
 	versionWithGlobalTelegramBotToken := semver.Version{Major: 0, Minor: 31}
 	versionWithoutGlobalTelegramBotToken := semver.Version{Major: 0, Minor: 30}
@@ -10460,6 +10461,41 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 		golden         string
 		expectErr      bool
 	}{
+		{
+			name:           "telegram not supported for unsupported versions",
+			againstVersion: versionTelegramNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:   12345,
+								BotToken: "test",
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "chat_id and chat_id_file empty",
+			againstVersion: versionTelegramChatIDFileAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								BotToken: "test",
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
 		{
 			name:           "telegram invalid api_url returns error",
 			againstVersion: versionTelegramExampleAllowed,
@@ -10603,23 +10639,6 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 				},
 			},
 			golden: "bot_token specified and bot_token_file_is_dropped_for_unsupported_versions.golden",
-		},
-		{
-			name:           "bot_token and bot_token_file empty",
-			againstVersion: versionTelegramBotTokenFileAllowed,
-			in: &alertmanagerConfig{
-				Receivers: []*receiver{
-					{
-						Name: "telegram",
-						TelegramConfigs: []*telegramConfig{
-							{
-								ChatID: 12345,
-							},
-						},
-					},
-				},
-			},
-			expectErr: true,
 		},
 		{
 			name:           "message_thread_id field for Telegram config",
