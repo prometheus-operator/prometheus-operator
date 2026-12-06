@@ -6024,8 +6024,6 @@ func TestGenerateConfigSNSReceiver(t *testing.T) {
 }
 
 func TestSanitizeConfig(t *testing.T) {
-	t.Run("telegram", runTestSanitizeConfig(sanitizeTelegramConfigTestCases()))
-
 	logger := newNopLogger(t)
 	versionFileURLAllowed := semver.Version{Major: 0, Minor: 22}
 	versionFileURLNotAllowed := semver.Version{Major: 0, Minor: 21}
@@ -6937,6 +6935,16 @@ func TestSanitizeConfig(t *testing.T) {
 
 			golden.Assert(t, string(routeCfg), tc.golden)
 		})
+	}
+}
+
+func TestSanitizeReceiverConfig(t *testing.T) {
+	receiverTestCases := map[string]func() []amcfgSanitizeTestCases{
+		"telegram": sanitizeTelegramConfigTestCases,
+	}
+
+	for name, testCases := range receiverTestCases {
+		t.Run(name, runTestSanitizeConfig(testCases()))
 	}
 }
 
