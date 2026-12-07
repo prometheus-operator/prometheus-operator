@@ -321,7 +321,7 @@ func (s *StoreBuilder) GetConfigMapKey(ctx context.Context, namespace string, se
 	value := cm.Data[sel.Key]
 	for _, validate := range validators {
 		if err := validate(value); err != nil {
-			return "", err
+			return "", fmt.Errorf("key %q in configmap %q: %w", sel.Key, sel.Name, err)
 		}
 	}
 
@@ -367,7 +367,7 @@ func (s *StoreBuilder) GetSecretKey(ctx context.Context, namespace string, sel c
 	value := string(secret.Data[sel.Key])
 	for _, validate := range validators {
 		if err := validate(value); err != nil {
-			return "", err
+			return "", fmt.Errorf("key %q in secret %q: %w", sel.Key, sel.Name, err)
 		}
 	}
 
