@@ -1399,10 +1399,7 @@ func (cb *ConfigBuilder) convertPushoverConfig(ctx context.Context, in monitorin
 		Device:        ptr.Deref(in.Device, ""),
 		HTML:          in.HTML,
 		Monospace:     in.Monospace,
-	}
-
-	if in.URL != "" {
-		out.URL = in.URL
+		URL:           in.URL,
 	}
 
 	if in.TTL != nil {

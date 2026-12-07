@@ -2406,9 +2406,6 @@ func TestGenerateConfig(t *testing.T) {
 	version26, err := semver.ParseTolerant("v0.26.0")
 	require.NoError(t, err)
 
-	version28, err := semver.ParseTolerant("v0.28.0")
-	require.NoError(t, err)
-
 	version31, err := semver.ParseTolerant("v0.31.0")
 	require.NoError(t, err)
 
@@ -3252,104 +3249,6 @@ func TestGenerateConfig(t *testing.T) {
 				},
 			},
 			golden: "CR_with_WeChat_Receiver.golden",
-		},
-		{
-			name:      "CR with Pushover Receiver",
-			amVersion: &version26,
-			kclient: fake.NewClientset(
-				&corev1.Secret{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "am-pushover-test-receiver",
-						Namespace: "mynamespace",
-					},
-					Data: map[string][]byte{
-						"userkey": []byte("userkeySecret"),
-					},
-				},
-				&corev1.Secret{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "am-pushover-token-receiver",
-						Namespace: "mynamespace",
-					},
-					Data: map[string][]byte{
-						"token": []byte("tokenSecret"),
-					},
-				},
-			),
-			baseConfig: alertmanagerConfig{
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver: "test",
-						},
-						Receivers: []monitoringv1alpha1.Receiver{{
-							Name: "test",
-							PushoverConfigs: []monitoringv1alpha1.PushoverConfig{{
-								UserKey: &corev1.SecretKeySelector{
-									LocalObjectReference: corev1.LocalObjectReference{
-										Name: "am-pushover-test-receiver",
-									},
-									Key: "userkey",
-								},
-								Token: &corev1.SecretKeySelector{
-									LocalObjectReference: corev1.LocalObjectReference{
-										Name: "am-pushover-token-receiver",
-									},
-									Key: "token",
-								},
-								Retry:  new("5m"),
-								Expire: new("30s"),
-								HTML:   new(true),
-								Sound:  new("siren"),
-								Device: new("deviceone"),
-							}},
-						}},
-					},
-				},
-			},
-			golden: "CR_with_Pushover_Receiver.golden",
-		},
-		{
-			name:      "CR with Pushover Receiver and file-based credentials",
-			amVersion: &version28,
-			kclient:   fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver: "test",
-						},
-						Receivers: []monitoringv1alpha1.Receiver{{
-							Name: "test",
-							PushoverConfigs: []monitoringv1alpha1.PushoverConfig{{
-								UserKeyFile: new("/etc/pushover/user_key"),
-								TokenFile:   new("/etc/pushover/token"),
-							}},
-						}},
-					},
-				},
-			},
-			golden: "CR_with_Pushover_Receiver_and_file_credentials.golden",
 		},
 		{
 			name:      "CR with Telegram Receiver",
@@ -6020,6 +5919,171 @@ func TestGenerateConfigSNSReceiver(t *testing.T) {
 			_, err = alertmanagerConfigFromBytes(cfgBytes)
 			require.NoError(t, err)
 		})
+	}
+}
+
+func pushoverReceiverCRGenerateConfigTestCases() []receiverTestCases {
+	return []receiverTestCases{
+		{
+			name:      "CR with Pushover Receiver",
+			amVersion: &semver.Version{Major: 0, Minor: 26},
+			kclient: fake.NewClientset(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "am-pushover-test-receiver",
+						Namespace: "mynamespace",
+					},
+					Data: map[string][]byte{
+						"userkey": []byte("userkeySecret"),
+					},
+				},
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "am-pushover-token-receiver",
+						Namespace: "mynamespace",
+					},
+					Data: map[string][]byte{
+						"token": []byte("tokenSecret"),
+					},
+				},
+			),
+			baseConfig: alertmanagerConfig{
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver: "test",
+						},
+						Receivers: []monitoringv1alpha1.Receiver{{
+							Name: "test",
+							PushoverConfigs: []monitoringv1alpha1.PushoverConfig{{
+								UserKey: &corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "am-pushover-test-receiver",
+									},
+									Key: "userkey",
+								},
+								Token: &corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "am-pushover-token-receiver",
+									},
+									Key: "token",
+								},
+								Retry:  new("5m"),
+								Expire: new("30s"),
+								HTML:   new(true),
+								Sound:  new("siren"),
+								Device: new("deviceone"),
+							}},
+						}},
+					},
+				},
+			},
+			golden: "CR_with_Pushover_Receiver.golden",
+		},
+		{
+			name:      "CR with Pushover Receiver and file-based credentials",
+			amVersion: &semver.Version{Major: 0, Minor: 28},
+			kclient:   fake.NewClientset(),
+			baseConfig: alertmanagerConfig{
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver: "test",
+						},
+						Receivers: []monitoringv1alpha1.Receiver{{
+							Name: "test",
+							PushoverConfigs: []monitoringv1alpha1.PushoverConfig{{
+								UserKeyFile: new("/etc/pushover/user_key"),
+								TokenFile:   new("/etc/pushover/token"),
+							}},
+						}},
+					},
+				},
+			},
+			golden: "CR_with_Pushover_Receiver_and_file_credentials.golden",
+		},
+	}
+}
+
+type receiverTestCases struct {
+	name            string
+	kclient         kubernetes.Interface
+	baseConfig      alertmanagerConfig
+	amVersion       *semver.Version
+	matcherStrategy monitoringv1.AlertmanagerConfigMatcherStrategy
+	amConfigs       map[string]*monitoringv1alpha1.AlertmanagerConfig
+	golden          string
+	expectedError   bool
+}
+
+func runTestGenerateConfigReceiver(testCases []receiverTestCases) func(t *testing.T) {
+	return func(t *testing.T) {
+		logger := newNopLogger(t)
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				store := assets.NewStoreBuilder(tc.kclient.CoreV1(), tc.kclient.CoreV1())
+
+				if tc.amVersion == nil {
+					version, err := semver.ParseTolerant("v0.22.2")
+					require.NoError(t, err)
+					tc.amVersion = &version
+				}
+
+				cb := NewConfigBuilder(logger, *tc.amVersion, store,
+					&monitoringv1.Alertmanager{
+						ObjectMeta: metav1.ObjectMeta{Namespace: "alertmanager-namespace"},
+						Spec:       monitoringv1.AlertmanagerSpec{AlertmanagerConfigMatcherStrategy: tc.matcherStrategy},
+					},
+				)
+				cb.cfg = &tc.baseConfig
+
+				if tc.expectedError {
+					require.Error(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
+					return
+				}
+				require.NoError(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
+
+				cfgBytes, err := cb.MarshalJSON()
+				require.NoError(t, err)
+
+				// Verify the generated yaml is as expected
+				golden.Assert(t, string(cfgBytes), tc.golden)
+
+				// Verify the generated config is something that Alertmanager will be happy with
+				_, err = alertmanagerConfigFromBytes(cfgBytes)
+				require.NoError(t, err)
+			})
+		}
+	}
+}
+
+func TestGenerateConfigReceivers(t *testing.T) {
+	receiverTests := map[string]func() []receiverTestCases{
+		"pushover": pushoverReceiverCRGenerateConfigTestCases,
+	}
+
+	for name, testCasesFunc := range receiverTests {
+		t.Run(name, runTestGenerateConfigReceiver(testCasesFunc()))
 	}
 }
 
