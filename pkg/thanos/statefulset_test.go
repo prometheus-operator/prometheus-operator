@@ -25,6 +25,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
+	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
@@ -982,6 +983,53 @@ func TestSidecarResources(t *testing.T) {
 		require.NoError(t, err)
 		return sset
 	})
+}
+
+func TestLongRuleConfigMapVolumeName(t *testing.T) {
+	long0 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-0"
+	long1 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-1"
+	require.Greater(t, len(long0), validation.DNS1123LabelMaxLength)
+
+	sset, err := makeStatefulSet(&monitoringv1.ThanosRuler{
+		ObjectMeta: metav1.ObjectMeta{Name: "ruler"},
+		Spec:       monitoringv1.ThanosRulerSpec{QueryEndpoints: emptyQueryEndpoints},
+	}, defaultTestConfig, []string{long0, long1, "my-configmap"}, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+
+	names := map[string]string{}
+	for _, vol := range sset.Spec.Template.Spec.Volumes {
+		if vol.ConfigMap == nil {
+			continue
+		}
+		switch vol.ConfigMap.LocalObjectReference.Name {
+		case long0, long1, "my-configmap":
+			require.Empty(t, validation.IsDNS1123Label(vol.Name))
+			names[vol.ConfigMap.LocalObjectReference.Name] = vol.Name
+		}
+	}
+	require.Len(t, names, 3)
+	require.Equal(t, "my-configmap", names["my-configmap"])
+	require.NotEqual(t, names[long0], names[long1])
+	require.NotEqual(t, long0, names[long0])
+
+	for configMapName, volumeName := range names {
+		found := false
+		check := func(mounts []corev1.VolumeMount) {
+			for _, m := range mounts {
+				if strings.HasSuffix(m.MountPath, "/"+configMapName) {
+					found = true
+					require.Equal(t, volumeName, m.Name)
+				}
+			}
+		}
+		for _, c := range sset.Spec.Template.Spec.Containers {
+			check(c.VolumeMounts)
+		}
+		for _, c := range sset.Spec.Template.Spec.InitContainers {
+			check(c.VolumeMounts)
+		}
+		require.Truef(t, found, "mount for %s", configMapName)
+	}
 }
 
 func TestStatefulSetMinReadySeconds(t *testing.T) {

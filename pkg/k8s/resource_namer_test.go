@@ -95,6 +95,24 @@ func TestUniqueVolumeName(t *testing.T) {
 	}
 }
 
+func TestDNS1123VolumeName(t *testing.T) {
+	short := "prometheus-foo-rulefiles-0"
+	got, err := DNS1123VolumeName(short)
+	require.NoError(t, err)
+	require.Equal(t, short, got)
+
+	long0 := "prometheus-" + strings.Repeat("a", 50) + "-rulefiles-0"
+	long1 := "prometheus-" + strings.Repeat("a", 50) + "-rulefiles-1"
+	vol0, err := DNS1123VolumeName(long0)
+	require.NoError(t, err)
+	vol1, err := DNS1123VolumeName(long1)
+	require.NoError(t, err)
+	require.Empty(t, validation.IsDNS1123Label(vol0))
+	require.Empty(t, validation.IsDNS1123Label(vol1))
+	require.NotEqual(t, vol0, vol1)
+	require.NotEqual(t, long0, vol0)
+}
+
 func TestUniqueVolumeNameCollision(t *testing.T) {
 	// a<63>-foo
 	foo := strings.Repeat("a", validation.DNS1123LabelMaxLength) + "foo"

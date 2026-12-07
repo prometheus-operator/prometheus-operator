@@ -374,9 +374,13 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 		)
 
 		for _, name := range ruleConfigMapNames {
+			volName, err := k8s.DNS1123VolumeName(name)
+			if err != nil {
+				return nil, err
+			}
 			mountPath := rulesDir + "/" + name
 			configReloaderVolumeMounts = append(configReloaderVolumeMounts, corev1.VolumeMount{
-				Name:      name,
+				Name:      volName,
 				MountPath: mountPath,
 			})
 			watchedDirectories = append(watchedDirectories, mountPath)
@@ -459,8 +463,12 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 	})
 
 	for _, name := range ruleConfigMapNames {
+		volName, err := k8s.DNS1123VolumeName(name)
+		if err != nil {
+			return nil, err
+		}
 		trVolumes = append(trVolumes, corev1.Volume{
-			Name: name,
+			Name: volName,
 			VolumeSource: corev1.VolumeSource{
 				ConfigMap: &corev1.ConfigMapVolumeSource{
 					LocalObjectReference: corev1.LocalObjectReference{
@@ -471,7 +479,7 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 			},
 		})
 		trVolumeMounts = append(trVolumeMounts, corev1.VolumeMount{
-			Name:      name,
+			Name:      volName,
 			MountPath: rulesDir + "/" + name,
 			ReadOnly:  true,
 		})
