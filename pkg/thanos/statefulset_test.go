@@ -1670,6 +1670,13 @@ func TestReadinessProbe(t *testing.T) {
 			expPortName:   defaultPortName,
 			expExecAction: operator.ExecAction("http://localhost:10902/-/ready"),
 		},
+		{
+			scenario:      "https exec probe when listenLocal and web TLS are set",
+			listenLocal:   true,
+			tlsConfig:     &monitoringv1.WebTLSConfig{},
+			expPortName:   defaultPortName,
+			expExecAction: operator.ExecAction("https://localhost:10902/-/ready"),
+		},
 	} {
 		t.Run(tc.scenario, func(t *testing.T) {
 			tr := &monitoringv1.ThanosRuler{

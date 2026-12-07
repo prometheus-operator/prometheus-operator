@@ -90,6 +90,12 @@ func TestExecActionUsesShellCurlOrWget(t *testing.T) {
 	require.Contains(t, got.Command[2], "wget -q -O /dev/null http://localhost:9090/-/healthy")
 }
 
+func TestExecActionSkipsTLSVerification(t *testing.T) {
+	got := ExecAction("https://localhost:9090/-/ready")
+	require.Contains(t, got.Command[2], "curl --fail --insecure https://localhost:9090/-/ready")
+	require.Contains(t, got.Command[2], "wget -q -O /dev/null --no-check-certificate https://localhost:9090/-/ready")
+}
+
 func TestPromtoolExecAction(t *testing.T) {
 	for _, tc := range []struct {
 		url   string
@@ -100,7 +106,7 @@ func TestPromtoolExecAction(t *testing.T) {
 		{url: "http://localhost:9090/prometheus/-/ready", check: "ready"},
 	} {
 		t.Run(tc.check+"-"+tc.url, func(t *testing.T) {
-			got := PromtoolExecAction(tc.url)
+			got := PromtoolExecAction(tc.url, "")
 			require.Equal(t, &corev1.ExecAction{
 				Command: []string{
 					"promtool",

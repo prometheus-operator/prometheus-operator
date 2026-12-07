@@ -527,7 +527,15 @@ func BuildWebconfig(
 		return monitoringv1.Argument{}, nil, nil, err
 	}
 
-	return webConfig.GetMountParameters()
+	arg, volumes, mounts, err := webConfig.GetMountParameters()
+	if err != nil {
+		return monitoringv1.Argument{}, nil, nil, err
+	}
+	if cpf.ListenLocal && fields.TLSConfig != nil {
+		mounts = append(mounts, webConfig.ProbeClientConfigMount())
+	}
+
+	return arg, volumes, mounts, nil
 }
 
 // BuildStatefulSetService returns a governing service to be used for a statefulset.

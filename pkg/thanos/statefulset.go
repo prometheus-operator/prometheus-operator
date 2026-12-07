@@ -648,9 +648,13 @@ func makeReadinessProbe(listenLocal bool, portName string, isHTTPS bool) *corev1
 	}
 
 	if listenLocal {
+		scheme := "http"
+		if isHTTPS {
+			scheme = "https"
+		}
 		probe.ProbeHandler = corev1.ProbeHandler{
 			Exec: operator.ExecAction((&url.URL{
-				Scheme: "http",
+				Scheme: scheme,
 				Host:   "localhost:10902",
 				Path:   readinessProbePath,
 			}).String()),
