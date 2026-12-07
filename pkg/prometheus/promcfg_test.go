@@ -13526,6 +13526,8 @@ func TestScrapeConfigSpecConfigWithAWSSD(t *testing.T) {
 			}
 
 			p := defaultPrometheus()
+			p.Spec.Version = tc.version
+
 			cg := mustNewConfigGenerator(t, p)
 			cfg, err := cg.GenerateServerConfiguration(
 				p,
@@ -13538,6 +13540,10 @@ func TestScrapeConfigSpecConfigWithAWSSD(t *testing.T) {
 				nil,
 				nil,
 			)
+			if tc.expectedErr {
+				require.Error(t, err)
+				return
+			}
 			require.NoError(t, err)
 			golden.Assert(t, string(cfg), tc.golden)
 		})
