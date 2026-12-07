@@ -1725,6 +1725,55 @@ func TestAdditionalScrapeConfigsInvalidRelabelConfigs(t *testing.T) {
 	}
 }
 
+func TestEmptyDurationsAreOmitted(t *testing.T) {
+	t.Run("empty scrape interval", func(t *testing.T) {
+		p := defaultPrometheus()
+		p.Spec.ScrapeInterval = ""
+		cg := mustNewConfigGenerator(t, p)
+		cfg, err := cg.GenerateServerConfiguration(p, ConfigResources{}, &assets.StoreBuilder{}, nil, nil, nil, nil)
+		require.NoError(t, err)
+		require.NotContains(t, string(cfg), "scrape_interval")
+
+		cfg, err = cg.GenerateAgentConfiguration(ConfigResources{}, &assets.StoreBuilder{}, nil)
+		require.NoError(t, err)
+		require.NotContains(t, string(cfg), "scrape_interval")
+	})
+
+	t.Run("empty evaluation interval", func(t *testing.T) {
+		p := defaultPrometheus()
+		p.Spec.EvaluationInterval = ""
+		cg := mustNewConfigGenerator(t, p)
+		cfg, err := cg.GenerateServerConfiguration(p, ConfigResources{}, &assets.StoreBuilder{}, nil, nil, nil, nil)
+		require.NoError(t, err)
+		require.NotContains(t, string(cfg), "evaluation_interval")
+	})
+
+	t.Run("empty optional durations are omitted", func(t *testing.T) {
+		p := defaultPrometheus()
+		p.Spec.RuleQueryOffset = ptr.To(monitoringv1.Duration(""))
+		cg := mustNewConfigGenerator(t, p)
+
+		cfg, err := cg.GenerateServerConfiguration(p, ConfigResources{}, &assets.StoreBuilder{}, nil, nil, nil, nil)
+		require.NoError(t, err)
+		require.NotContains(t, string(cfg), "rule_query_offset")
+
+		empty := monitoringv1.Duration("")
+		sc := &monitoringv1alpha1.ScrapeConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "sc", Namespace: "ns"},
+			Spec: monitoringv1alpha1.ScrapeConfigSpec{
+				ScrapeInterval: &empty,
+				ScrapeTimeout:  &empty,
+			},
+		}
+		got, err := cg.generateScrapeConfig(sc, (&assets.StoreBuilder{}).ForNamespace(sc.Namespace), 1)
+		require.NoError(t, err)
+		out, err := yaml.Marshal(got)
+		require.NoError(t, err)
+		require.NotContains(t, string(out), "scrape_interval")
+		require.NotContains(t, string(out), "scrape_timeout")
+	})
+}
+
 func TestAdditionalAlertRelabelConfigs(t *testing.T) {
 	p := defaultPrometheus()
 	p.Spec.Alerting = &monitoringv1.AlertingSpec{
