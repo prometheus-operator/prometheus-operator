@@ -86,21 +86,21 @@ func (s *StoreBuilder) addTLSAssets(ctx context.Context, ns string, tlsConfig mo
 	if tlsConfig.CA != (monitoringv1.SecretOrConfigMap{}) {
 		ca, err = s.GetKey(ctx, ns, tlsConfig.CA, notEmpty)
 		if err != nil {
-			return fmt.Errorf("failed to get ca %q: %w", tlsConfig.CA.String(), err)
+			return fmt.Errorf("ca: %w", err)
 		}
 	}
 
 	if tlsConfig.Cert != (monitoringv1.SecretOrConfigMap{}) {
 		cert, err = s.GetKey(ctx, ns, tlsConfig.Cert, notEmpty)
 		if err != nil {
-			return fmt.Errorf("failed to get cert %q: %w", tlsConfig.Cert.String(), err)
+			return fmt.Errorf("cert: %w", err)
 		}
 	}
 
 	if tlsConfig.KeySecret != nil {
 		key, err = s.GetSecretKey(ctx, ns, *tlsConfig.KeySecret, notEmpty)
 		if err != nil {
-			return fmt.Errorf("failed to get key %s/%s: %w", tlsConfig.KeySecret.Name, tlsConfig.KeySecret.Key, err)
+			return fmt.Errorf("key: %w", err)
 		}
 	}
 
