@@ -687,7 +687,7 @@ func (rs *ResourceSelector) checkScrapeConfig(ctx context.Context, sc *monitorin
 	}
 
 	if err := rs.validateOVHCloudSDConfigs(ctx, sc); err != nil {
-		return fmt.Errorf("ovncloudSDConfigs: %w", err)
+		return fmt.Errorf("ovhcloudSDConfigs: %w", err)
 	}
 
 	if err := rs.validateScalewaySDConfigs(ctx, sc); err != nil {
