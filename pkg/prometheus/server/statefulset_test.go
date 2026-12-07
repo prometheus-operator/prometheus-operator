@@ -3636,7 +3636,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 		{
 			updateStrategy: nil,
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{
@@ -3644,7 +3645,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 				Type: monitoringv1.RollingUpdateStatefulSetStrategyType,
 			},
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{
