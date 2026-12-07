@@ -1635,14 +1635,15 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 
 func TestReadinessProbe(t *testing.T) {
 	for _, tc := range []struct {
-		scenario      string
-		portName      string
-		listenLocal   bool
-		routePrefix   string
-		tlsConfig     *monitoringv1.WebTLSConfig
-		expPortName   string
-		expScheme     corev1.URIScheme
-		expExecAction *corev1.ExecAction
+		scenario       string
+		portName       string
+		listenLocal    bool
+		routePrefix    string
+		tlsConfig      *monitoringv1.WebTLSConfig
+		ruleConfigMaps []string
+		expPortName    string
+		expScheme      corev1.URIScheme
+		expExecAction  *corev1.ExecAction
 	}{
 		{
 			scenario:    "default port name",
@@ -1671,11 +1672,41 @@ func TestReadinessProbe(t *testing.T) {
 			expExecAction: operator.ExecAction("http://localhost:10902/-/ready"),
 		},
 		{
-			scenario:      "https exec probe when listenLocal and web TLS are set",
-			listenLocal:   true,
-			tlsConfig:     &monitoringv1.WebTLSConfig{},
+			scenario:    "listenLocal with web TLS and no rules stays on HTTP",
+			listenLocal: true,
+			tlsConfig: &monitoringv1.WebTLSConfig{
+				KeySecret: corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+					Key:                  "tls.key",
+				},
+				Cert: monitoringv1.SecretOrConfigMap{
+					Secret: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+						Key:                  "tls.crt",
+					},
+				},
+			},
 			expPortName:   defaultPortName,
-			expExecAction: operator.ExecAction("https://localhost:10902/-/ready"),
+			expExecAction: operator.ExecAction("http://localhost:10902/-/ready"),
+		},
+		{
+			scenario:    "https exec probe when listenLocal, web TLS, and rules are set",
+			listenLocal: true,
+			tlsConfig: &monitoringv1.WebTLSConfig{
+				KeySecret: corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+					Key:                  "tls.key",
+				},
+				Cert: monitoringv1.SecretOrConfigMap{
+					Secret: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+						Key:                  "tls.crt",
+					},
+				},
+			},
+			ruleConfigMaps: []string{"rules-configmap"},
+			expPortName:    defaultPortName,
+			expExecAction:  operator.ExecAction("https://localhost:10902/-/ready"),
 		},
 	} {
 		t.Run(tc.scenario, func(t *testing.T) {
@@ -1693,7 +1724,7 @@ func TestReadinessProbe(t *testing.T) {
 				}
 			}
 
-			sset, err := makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+			sset, err := makeStatefulSet(tr, defaultTestConfig, tc.ruleConfigMaps, "", &operator.ShardedSecret{})
 			require.NoError(t, err)
 
 			probe := sset.Spec.Template.Spec.Containers[0].ReadinessProbe
