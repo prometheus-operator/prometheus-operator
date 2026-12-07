@@ -16,6 +16,8 @@ package thanos
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -55,6 +57,7 @@ const (
 	applicationNameLabelValue = "thanos-ruler"
 	controllerName            = "thanos-controller"
 	rwConfigFile              = "remote-write.yaml"
+	rulerConfigHashAnnotation = "operator.prometheus.io/thanos-ruler-config-hash"
 
 	noSelectedResourcesMessage = "No PrometheusRule have been selected."
 )
@@ -546,6 +549,11 @@ func (o *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 		return closure, err
 	}
 
+	secretData, err := o.getThanosRulerSecretData(ctx, tr)
+	if err != nil {
+		return closure, fmt.Errorf("failed to retrieve Thanos Ruler secret data: %w", err)
+	}
+
 	selectedRules, err := o.selectPrometheusRules(tr, logger)
 	if err != nil {
 		return closure, err
@@ -571,6 +579,11 @@ func (o *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 	rulerConfig, err := o.createOrUpdateRulerConfigSecret(ctx, assetStore, tr)
 	if err != nil {
 		return closure, fmt.Errorf("failed to synchronize ruler config secret: %w", err)
+	}
+
+	configHash, err := rulerSecretConfigHash(rulerConfig.Data, secretData)
+	if err != nil {
+		return closure, err
 	}
 
 	tlsAssets, err := operator.ReconcileShardedSecret(ctx, assetStore.TLSAssets(), o.kclient, newTLSAssetSecret(tr, o.config))
@@ -611,12 +624,7 @@ func (o *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 		return closure, nil
 	}
 
-	secretData, err := o.getThanosRulerSecretData(ctx, tr)
-	if err != nil {
-		return closure, fmt.Errorf("failed to retrieve Thanos Ruler secret data: %w", err)
-	}
-
-	newSSetInputHash, err := createSSetInputHash(*tr, o.config, tlsAssets, ruleConfigMapNames, selectedRules.RuleFiles(), rulerConfig, secretData, existingStatefulSet.Spec)
+	newSSetInputHash, err := createSSetInputHash(*tr, o.config, tlsAssets, ruleConfigMapNames, selectedRules.RuleFiles(), configHash, existingStatefulSet.Spec)
 	if err != nil {
 		return closure, err
 	}
@@ -624,6 +632,10 @@ func (o *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 	sset, err := makeStatefulSet(tr, o.config, ruleConfigMapNames, newSSetInputHash, tlsAssets)
 	if err != nil {
 		return closure, fmt.Errorf("failed to generate statefulset: %w", err)
+	}
+	if len(tr.Spec.RemoteWrite) > 0 || len(secretData) > 0 {
+		// Changing only the StatefulSet's metadata would not roll its pods.
+		sset.Spec.Template.Annotations[rulerConfigHashAnnotation] = configHash
 	}
 
 	operator.SanitizeSTS(sset)
@@ -771,7 +783,17 @@ func (o *Operator) UpdateStatus(ctx context.Context, key string) error {
 	return nil
 }
 
-func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *operator.ShardedSecret, ruleConfigMapNames []string, ruleConfigData map[string]string, rulerConfig []byte, secretData map[string][]byte, ss appsv1.StatefulSetSpec) (string, error) {
+func rulerSecretConfigHash(generated, referenced map[string][]byte) (string, error) {
+	// JSON sorts map keys, so the digest does not depend on map iteration order.
+	data, err := json.Marshal([2]map[string][]byte{generated, referenced})
+	if err != nil {
+		return "", fmt.Errorf("failed to encode Thanos Ruler Secret data for hashing: %w", err)
+	}
+
+	return fmt.Sprintf("%x", sha256.Sum256(data)), nil
+}
+
+func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *operator.ShardedSecret, ruleConfigMapNames []string, ruleConfigData map[string]string, configHash string, ss appsv1.StatefulSetSpec) (string, error) {
 	// The controller should ignore any changes to RevisionHistoryLimit field because
 	// it may be modified by external actors.
 	// See https://github.com/prometheus-operator/prometheus-operator/issues/5712
@@ -786,8 +808,7 @@ func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *opera
 		RuleConfigMaps         []string `hash:"set"`
 		RuleConfigData         map[string]string
 		ShardedSecret          *operator.ShardedSecret
-		RulerConfig            []byte
-		SecretData             map[string][]byte
+		RulerConfigHash        string
 	}{
 		ThanosRulerLabels:      tr.Labels,
 		ThanosRulerAnnotations: tr.Annotations,
@@ -797,8 +818,7 @@ func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *opera
 		RuleConfigMaps:         ruleConfigMapNames,
 		RuleConfigData:         ruleConfigData,
 		ShardedSecret:          tlsAssets,
-		RulerConfig:            rulerConfig,
-		SecretData:             secretData,
+		RulerConfigHash:        configHash,
 	},
 		nil,
 	)
@@ -818,17 +838,15 @@ func (o *Operator) getThanosRulerSecretData(ctx context.Context, tr *monitoringv
 		}
 
 		secret, err := o.kclient.CoreV1().Secrets(tr.Namespace).Get(ctx, selector.Name, metav1.GetOptions{})
-		if apierrors.IsNotFound(err) {
-			// Include the reference even when the Secret is missing so that it
-			// contributes to the input hash if it becomes available later.
-			secretData[secretKey] = nil
-			continue
-		}
 		if err != nil {
-			return nil, fmt.Errorf("failed to retrieve Secret %q: %w", selector.Name, err)
+			return nil, fmt.Errorf("failed to get Secret %q in namespace %q for key %q: %w", selector.Name, tr.Namespace, selector.Key, err)
 		}
 
-		secretData[secretKey] = append([]byte(nil), secret.Data[selector.Key]...)
+		value, ok := secret.Data[selector.Key]
+		if !ok {
+			return nil, fmt.Errorf("key %q not found in Secret %q in namespace %q", selector.Key, selector.Name, tr.Namespace)
+		}
+		secretData[secretKey] = value
 	}
 
 	return secretData, nil
@@ -1007,7 +1025,7 @@ func labelSelectorForStatefulSets() string {
 	)
 }
 
-func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *assets.StoreBuilder, tr *monitoringv1.ThanosRuler) ([]byte, error) {
+func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *assets.StoreBuilder, tr *monitoringv1.ThanosRuler) (*corev1.Secret, error) {
 	sClient := o.kclient.CoreV1().Secrets(tr.GetNamespace())
 
 	s := &corev1.Secret{
@@ -1062,5 +1080,5 @@ func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *a
 		return nil, err
 	}
 
-	return rwConfig, nil
+	return s, nil
 }
