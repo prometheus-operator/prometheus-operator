@@ -199,6 +199,41 @@ func TestCreateOrUpdateWebConfigSecret(t *testing.T) {
 	}
 }
 
+func TestProbeClientConfigSecret(t *testing.T) {
+	fields := monitoringv1.WebConfigFileFields{
+		TLSConfig: &monitoringv1.WebTLSConfig{
+			Cert: monitoringv1.SecretOrConfigMap{
+				Secret: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "test-secret"},
+					Key:                  "tls.crt",
+				},
+			},
+			KeySecret: corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "test-secret"},
+				Key:                  "tls.key",
+			},
+		},
+	}
+	config, err := webconfig.New("/etc/prometheus/web_config", "test-secret", fields)
+	require.NoError(t, err)
+
+	secretClient := fake.NewSimpleClientset().CoreV1().Secrets("default")
+	err = config.CreateOrUpdateWebConfigSecret(context.Background(), secretClient, &corev1.Secret{})
+	require.NoError(t, err)
+	secret, err := secretClient.Get(context.Background(), "test-secret", metav1.GetOptions{})
+	require.NoError(t, err)
+	require.NotContains(t, secret.Data, webconfig.ProbeClientConfigFile)
+
+	config = config.WithProbeClientConfig()
+
+	err = config.CreateOrUpdateWebConfigSecret(context.Background(), secretClient, &corev1.Secret{})
+	require.NoError(t, err)
+
+	secret, err = secretClient.Get(context.Background(), "test-secret", metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, "tls_config:\n  insecure_skip_verify: true\n", string(secret.Data[webconfig.ProbeClientConfigFile]))
+}
+
 func TestGetMountParameters(t *testing.T) {
 	ts := []struct {
 		webConfigFileFields monitoringv1.WebConfigFileFields
