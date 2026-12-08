@@ -1,6 +1,33 @@
-## UNRELEASED
+## 0.96.0 / 2026-12-08
 
-* [FEATURE] Add `autoGomemlimit` field to the `Alertmanager` CRD to configure the `--auto-gomemlimit` command-line flags. It requires Alertmanager >= v0.35.0.
+* [CHANGE] Promote the `StatusForConfigurationResources` feature gate to Beta. It is now enabled by default, so the operator updates the status subresource of configuration resources unless the gate is explicitly disabled. #8999
+* [CHANGE] Stop dropping `azureAD.workloadIdentity`, `azureAD.scope`, and `sigv4.externalId` from remote-write configuration generated for the `ThanosRuler` CRD. #9010
+* [FEATURE] Add `autoGomemlimit` field to the `Alertmanager` CRD to configure the `--auto-gomemlimit` command-line flag. It requires Alertmanager >= v0.35.0. #8978
+* [FEATURE] Add `corsOrigin` field to the `Alertmanager` CRD to configure the `--web.cors.origin` flag. It requires Alertmanager >= v0.34.2. #8933
+* [FEATURE] Add `ruleConfigMapsMinimumCount` field to the `Prometheus` CRD. It reserves rule ConfigMap volume mounts so a Pod rollout is not required when the number of generated rule ConfigMaps changes within that minimum. #8927
+* [FEATURE] Add `postUpdatesToThread` field to the Slack receiver in the `AlertmanagerConfig` CRD. #8986
+* [FEATURE] Add `messageText` field to the Rocket.Chat receiver in the `AlertmanagerConfig` CRD. It requires Alertmanager >= v0.35.0. #8995
+* [ENHANCEMENT] Support the `metadata` field for the incident.io receiver in the Alertmanager configuration Secret. It requires Alertmanager >= v0.35.0. #8979
+* [ENHANCEMENT] Support the `timeout` field for the Telegram receiver in the Alertmanager configuration Secret. It requires Alertmanager >= v0.35.0. #9049
+* [ENHANCEMENT] Support the `message_text` field for the Rocket.Chat receiver in the Alertmanager configuration Secret. It requires Alertmanager >= v0.35.0.
+* [ENHANCEMENT] Add a readiness probe to the Thanos Ruler container. #9030
+* [ENHANCEMENT] Log every missing permission when the operator cannot perform an API request. #8998
+* [BUGFIX] Probe Prometheus with `promtool` when `listenLocal` is enabled, so health checks succeed on distroless images. It requires Prometheus >= v2.44.0. #8672
+* [BUGFIX] Reject empty TLS assets which Prometheus fails to load. #9056
+* [BUGFIX] Reject empty OAuth2 client credentials which Prometheus fails to load. #9047
+* [BUGFIX] Accept Alertmanager route label values that use templates Alertmanager itself accepts when loading configuration. #9020
+* [BUGFIX] Preserve empty `regex` values in generated relabel configurations. #9029
+* [BUGFIX] Drop the Telegram `message_thread_id` field for Alertmanager versions older than v0.28.0. #9026
+* [BUGFIX] Reconcile the StatefulSet owner reference when a `Prometheus`, `PrometheusAgent`, `Alertmanager`, or `ThanosRuler` resource is recreated while the previous StatefulSet still exists. #8961
+* [BUGFIX] Do not report a `Prometheus` resource as available while its StatefulSet is terminating. #8984
+* [BUGFIX] Reject reserved headers in remote-write and remote-read configurations. #8991
+* [BUGFIX] Reject duplicate names in remote-write and remote-read configurations. #8994
+* [BUGFIX] Validate `relabelConfigs` on remote-write endpoints. #8970
+* [BUGFIX] Do not mount an empty key Secret when the web TLS configuration uses `keyFile`. #8964
+* [BUGFIX] Return a clear error when `relabel_configs` in an additional scrape configuration is not a list. #8973
+* [BUGFIX] Reject MSTeams receivers with an empty webhook URL. #8958
+* [BUGFIX] Fix service discovery version checks for the `ScrapeConfig` CRD. #8983
+* [BUGFIX] Drop Discord receiver fields that the selected Alertmanager version does not support. #8965
 
 ## 0.95.2 / 2026-11-10
 
