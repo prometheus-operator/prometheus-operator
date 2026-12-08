@@ -517,3 +517,69 @@ func TestOpsGenieConfigResponder_Validate(t *testing.T) {
 		})
 	}
 }
+
+func TestMatcher_Validate(t *testing.T) {
+	testCases := []struct {
+		name      string
+		in        Matcher
+		expectErr bool
+	}{
+		{
+			name: "Test empty match type is valid",
+			in:   Matcher{Name: "severity", Value: "("},
+		},
+		{
+			name:      "Test unknown match type is invalid",
+			in:        Matcher{Name: "severity", Value: "critical", MatchType: "=="},
+			expectErr: true,
+		},
+		{
+			name:      "Test empty name is invalid",
+			in:        Matcher{Name: " ", Value: "critical", MatchType: MatchEqual},
+			expectErr: true,
+		},
+		{
+			name: "Test equality matcher does not compile the value",
+			in:   Matcher{Name: "severity", Value: "(", MatchType: MatchEqual},
+		},
+		{
+			name: "Test valid regexp matcher",
+			in:   Matcher{Name: "severity", Value: "critical|warning", MatchType: MatchRegexp},
+		},
+		{
+			name:      "Test invalid regexp matcher",
+			in:        Matcher{Name: "severity", Value: "(", MatchType: MatchRegexp},
+			expectErr: true,
+		},
+		{
+			name:      "Test invalid negative regexp matcher",
+			in:        Matcher{Name: "severity", Value: "[a-", MatchType: MatchNotRegexp},
+			expectErr: true,
+		},
+		{
+			name: "Test valid deprecated regex matcher",
+			in:   Matcher{Name: "severity", Value: "critical|warning", Regex: true},
+		},
+		{
+			name:      "Test invalid deprecated regex matcher",
+			in:        Matcher{Name: "severity", Value: "(", Regex: true},
+			expectErr: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.in.Validate()
+			if tc.expectErr {
+				if err == nil {
+					t.Fatal("expected err but got none")
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("expected no error but got %v", err)
+			}
+		})
+	}
+}

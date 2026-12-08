@@ -283,6 +283,82 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 		{
 			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
 				ObjectMeta: metav1.ObjectMeta{
+					Name:      "route-with-valid-regexp-matcher",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+						Matchers: []monitoringv1alpha1.Matcher{
+							{
+								Name:      "severity",
+								Value:     "critical|warning",
+								MatchType: monitoringv1alpha1.MatchRegexp,
+							},
+						},
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+					}},
+				},
+			},
+			ok: true,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "route-with-invalid-regexp-matcher",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+						Matchers: []monitoringv1alpha1.Matcher{
+							{
+								Name:      "severity",
+								Value:     "(",
+								MatchType: monitoringv1alpha1.MatchRegexp,
+							},
+						},
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+					}},
+				},
+			},
+			ok: false,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "inhibit-rule-with-invalid-regexp-matcher",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					InhibitRules: []monitoringv1alpha1.InhibitRule{
+						{
+							SourceMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:      "alertname",
+									Value:     "(",
+									MatchType: monitoringv1alpha1.MatchRegexp,
+								},
+							},
+							TargetMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:  "alertname",
+									Value: "TargetDown",
+								},
+							},
+						},
+					},
+				},
+			},
+			ok: false,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
 					Name:      "inhibitRulesOnly",
 					Namespace: "ns1",
 				},
