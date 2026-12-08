@@ -63,7 +63,6 @@ type RemoteWriteSpecApplyConfiguration struct {
 	// See https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes for details.
 	//
 	// It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
-	//
 	Mode *monitoringv1.RemoteWriteMode `json:"mode,omitempty"`
 	// sendExemplars enables sending of exemplars over remote write. Note that
 	// exemplar-storage itself must be enabled using the `spec.enableFeatures`
