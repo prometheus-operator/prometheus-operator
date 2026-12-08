@@ -14269,6 +14269,11 @@ spec:
                 && (rw.mode == ''Stateless'' || rw.mode == ''StatelessST'')) || (has(self.enableFeatures)
                 && (''metadata-wal-records'' in self.enableFeatures || ''type-and-unit-labels''
                 in self.enableFeatures))'
+            - message: remoteWrite mode 'StatelessST' requires enabling 'st-storage'
+                in enableFeatures
+              rule: '!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode)
+                && rw.mode == ''StatelessST'') || (has(self.enableFeatures) && ''st-storage''
+                in self.enableFeatures)'
           status:
             description: |-
               status defines the most recent observed status of the Prometheus cluster. Read-only.
