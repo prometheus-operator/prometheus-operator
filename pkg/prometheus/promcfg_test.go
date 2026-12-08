@@ -1772,6 +1772,46 @@ func TestEmptyDurationsAreOmitted(t *testing.T) {
 		require.NotContains(t, string(out), "scrape_interval")
 		require.NotContains(t, string(out), "scrape_timeout")
 	})
+
+	t.Run("empty service discovery refresh interval", func(t *testing.T) {
+		p := defaultPrometheus()
+		cg := mustNewConfigGenerator(t, p)
+		empty := monitoringv1.Duration("")
+		set := monitoringv1.Duration("30s")
+		store := (&assets.StoreBuilder{}).ForNamespace("ns")
+
+		emptyCfg := &monitoringv1alpha1.ScrapeConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "empty-refresh", Namespace: "ns"},
+			Spec: monitoringv1alpha1.ScrapeConfigSpec{
+				FileSDConfigs: []monitoringv1alpha1.FileSDConfig{{
+					Files:           []monitoringv1alpha1.SDFile{"/tmp/empty.json"},
+					RefreshInterval: &empty,
+				}},
+			},
+		}
+		got, err := cg.generateScrapeConfig(emptyCfg, store, 1)
+		require.NoError(t, err)
+		out, err := yaml.Marshal(got)
+		require.NoError(t, err)
+		require.Contains(t, string(out), "file_sd_configs")
+		require.Contains(t, string(out), "/tmp/empty.json")
+		require.NotContains(t, string(out), "refresh_interval")
+
+		setCfg := &monitoringv1alpha1.ScrapeConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "set-refresh", Namespace: "ns"},
+			Spec: monitoringv1alpha1.ScrapeConfigSpec{
+				FileSDConfigs: []monitoringv1alpha1.FileSDConfig{{
+					Files:           []monitoringv1alpha1.SDFile{"/tmp/set.json"},
+					RefreshInterval: &set,
+				}},
+			},
+		}
+		got, err = cg.generateScrapeConfig(setCfg, store, 1)
+		require.NoError(t, err)
+		out, err = yaml.Marshal(got)
+		require.NoError(t, err)
+		require.Contains(t, string(out), "refresh_interval: 30s")
+	})
 }
 
 func TestAdditionalAlertRelabelConfigs(t *testing.T) {
