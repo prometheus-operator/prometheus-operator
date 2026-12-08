@@ -11879,6 +11879,12 @@ spec:
                 || self.shardingStrategy.mode != ''Topology'' || !has(self.shardingStrategy.topology)
                 || !has(self.shardingStrategy.topology.values) || self.shardingStrategy.topology.values.size()
                 == 0 || (has(self.shards) ? self.shards : 1) >= self.shardingStrategy.topology.values.size()'
+            - message: remoteWrite mode 'Stateless' or 'StatelessST' requires enabling
+                'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures
+              rule: '!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode)
+                && (rw.mode == ''Stateless'' || rw.mode == ''StatelessST'')) || (has(self.enableFeatures)
+                && (''metadata-wal-records'' in self.enableFeatures || ''type-and-unit-labels''
+                in self.enableFeatures))'
           status:
             description: |-
               status defines the most recent observed status of the Prometheus cluster. Read-only.

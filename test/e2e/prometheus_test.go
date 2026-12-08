@@ -5136,6 +5136,27 @@ func testPrometheusCRDValidation(t *testing.T) {
 			expectedError: false,
 		},
 		{
+			name: "valid-remote-write-mode-type-and-unit-labels",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"type-and-unit-labels",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com/stateless",
+							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStateless),
+						},
+					},
+				},
+			},
+			expectedError: false,
+		},
+		{
 			name: "invalid-remote-write-mode-value",
 			prometheusSpec: monitoringv1.PrometheusSpec{
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
@@ -5160,6 +5181,9 @@ func testPrometheusCRDValidation(t *testing.T) {
 					Replicas:           &replicas,
 					Version:            operator.DefaultPrometheusVersion,
 					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+					},
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:  "http://example.com",
@@ -5178,6 +5202,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 					Replicas:           &replicas,
 					Version:            operator.DefaultPrometheusVersion,
 					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+						"st-storage",
+					},
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
@@ -5197,6 +5225,9 @@ func testPrometheusCRDValidation(t *testing.T) {
 					Replicas:           &replicas,
 					Version:            operator.DefaultPrometheusVersion,
 					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+					},
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:                  "http://example.com",
@@ -5217,6 +5248,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 					Replicas:           &replicas,
 					Version:            operator.DefaultPrometheusVersion,
 					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+						"st-storage",
+					},
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:                  "http://example.com",
@@ -5229,6 +5264,47 @@ func testPrometheusCRDValidation(t *testing.T) {
 			},
 			expectedError:        true,
 			expectedErrorMessage: "sendNativeHistograms cannot be false when mode is 'Stateless' or 'StatelessST'",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-missing-metadata-feature",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStateless),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-st-missing-metadata-feature",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"st-storage",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures",
 		},
 		{
 			name: "invalid-empty-remote-write-url",
