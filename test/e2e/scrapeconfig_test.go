@@ -576,6 +576,7 @@ type scrapeCRDTestCase struct {
 	name             string
 	scrapeConfigSpec monitoringv1alpha1.ScrapeConfigSpec
 	expectedError    bool
+	expectedErrorMsg string
 }
 
 func testScrapeConfigCRDValidations(t *testing.T) {
@@ -585,6 +586,9 @@ func testScrapeConfigCRDValidations(t *testing.T) {
 	})
 	t.Run("KubernetesSD", func(t *testing.T) {
 		runScrapeConfigCRDValidation(t, K8STestCases)
+	})
+	t.Run("KubernetesSDHTTPClientWithoutAPIServer", func(t *testing.T) {
+		runScrapeConfigCRDValidation(t, K8SHTTPClientWithoutAPIServerTestCases)
 	})
 	t.Run("DNSSD", func(t *testing.T) {
 		runScrapeConfigCRDValidation(t, DNSSDTestCases)
@@ -704,6 +708,9 @@ func runScrapeConfigCRDValidation(t *testing.T, testCases []scrapeCRDTestCase) {
 			_, err := framework.MonClientV1alpha1.ScrapeConfigs(ns).Create(context.Background(), sc, metav1.CreateOptions{})
 			if test.expectedError {
 				require.True(t, apierrors.IsInvalid(err))
+				if test.expectedErrorMsg != "" {
+					require.Contains(t, err.Error(), test.expectedErrorMsg)
+				}
 				return
 			}
 
@@ -1419,6 +1426,108 @@ var K8STestCases = []scrapeCRDTestCase{
 			},
 		},
 		expectedError: true,
+	},
+}
+
+var K8SHTTPClientWithoutAPIServerTestCases = []scrapeCRDTestCase{
+	{
+		name: "Authorization without APIServer",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			KubernetesSDConfigs: []monitoringv1alpha1.KubernetesSDConfig{
+				{
+					Role:          "Pod",
+					Authorization: &monitoringv1.SafeAuthorization{},
+				},
+			},
+		},
+		expectedError:    true,
+		expectedErrorMsg: "basicAuth, authorization and oauth2 can only be used when apiServer is specified",
+	},
+	{
+		name: "FollowRedirects false without APIServer",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			KubernetesSDConfigs: []monitoringv1alpha1.KubernetesSDConfig{
+				{
+					Role:            "Pod",
+					FollowRedirects: new(false),
+				},
+			},
+		},
+		expectedError:    true,
+		expectedErrorMsg: "followRedirects and enableHTTP2 can only be set to false when apiServer is specified",
+	},
+	{
+		name: "ProxyFromEnvironment without APIServer",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			KubernetesSDConfigs: []monitoringv1alpha1.KubernetesSDConfig{
+				{
+					Role: "Pod",
+					ProxyConfig: monitoringv1.ProxyConfig{
+						ProxyFromEnvironment: new(true),
+					},
+				},
+			},
+		},
+		expectedError:    true,
+		expectedErrorMsg: "proxy settings can only be used when apiServer is specified",
+	},
+	{
+		name: "TLS CA without APIServer",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			KubernetesSDConfigs: []monitoringv1alpha1.KubernetesSDConfig{
+				{
+					Role: "Pod",
+					TLSConfig: &monitoringv1.SafeTLSConfig{
+						CA: monitoringv1.SecretOrConfigMap{
+							Secret: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "tls"}, Key: "ca.crt"},
+						},
+					},
+				},
+			},
+		},
+		expectedError:    true,
+		expectedErrorMsg: "tlsConfig settings can only be used when apiServer is specified",
+	},
+	{
+		name: "Default HTTP client values without APIServer",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			KubernetesSDConfigs: []monitoringv1alpha1.KubernetesSDConfig{
+				{
+					Role:            "Pod",
+					FollowRedirects: new(true),
+					EnableHTTP2:     new(true),
+					ProxyConfig: monitoringv1.ProxyConfig{
+						ProxyFromEnvironment: new(false),
+					},
+					TLSConfig: &monitoringv1.SafeTLSConfig{
+						InsecureSkipVerify: new(false),
+					},
+				},
+			},
+		},
+		expectedError: false,
+	},
+	{
+		name: "HTTP client settings with APIServer",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			KubernetesSDConfigs: []monitoringv1alpha1.KubernetesSDConfig{
+				{
+					Role:            "Pod",
+					APIServer:       new("https://kubernetes.example.com"),
+					Authorization:   &monitoringv1.SafeAuthorization{},
+					FollowRedirects: new(false),
+					ProxyConfig: monitoringv1.ProxyConfig{
+						ProxyURL: new("http://proxy.example.com:3128"),
+					},
+					TLSConfig: &monitoringv1.SafeTLSConfig{
+						CA: monitoringv1.SecretOrConfigMap{
+							Secret: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "tls"}, Key: "ca.crt"},
+						},
+					},
+				},
+			},
+		},
+		expectedError: false,
 	},
 }
 
