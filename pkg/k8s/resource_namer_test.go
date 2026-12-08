@@ -111,6 +111,28 @@ func TestDNS1123VolumeName(t *testing.T) {
 	require.Empty(t, validation.IsDNS1123Label(vol1))
 	require.NotEqual(t, vol0, vol1)
 	require.NotEqual(t, long0, vol0)
+
+	dotted := "prometheus-foo.bar-rulefiles-0"
+	require.NotEmpty(t, validation.IsDNS1123Label(dotted))
+	require.Empty(t, validation.IsDNS1123Subdomain(dotted))
+	dottedVol, err := DNS1123VolumeName(dotted)
+	require.NoError(t, err)
+	require.Empty(t, validation.IsDNS1123Label(dottedVol))
+	require.NotEqual(t, dotted, dottedVol)
+	require.NotContains(t, dottedVol, ".")
+
+	exact := strings.Repeat("a", validation.DNS1123LabelMaxLength)
+	exactVol, err := DNS1123VolumeName(exact)
+	require.NoError(t, err)
+	require.Equal(t, exact, exactVol)
+
+	over := exact + "a"
+	require.Len(t, over, validation.DNS1123LabelMaxLength+1)
+	overVol, err := DNS1123VolumeName(over)
+	require.NoError(t, err)
+	require.Empty(t, validation.IsDNS1123Label(overVol))
+	require.NotEqual(t, over, overVol)
+	require.NotEqual(t, exactVol, overVol)
 }
 
 func TestUniqueVolumeNameCollision(t *testing.T) {

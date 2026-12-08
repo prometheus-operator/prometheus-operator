@@ -441,7 +441,10 @@ func TestStatefulSetVolumeInitial(t *testing.T) {
 func TestLongRuleConfigMapVolumeName(t *testing.T) {
 	long0 := "prometheus-" + strings.Repeat("a", 50) + "-rulefiles-0"
 	long1 := "prometheus-" + strings.Repeat("a", 50) + "-rulefiles-1"
+	dotted := "prometheus-foo.bar-rulefiles-0"
 	require.Greater(t, len(long0), validation.DNS1123LabelMaxLength)
+	require.NotEmpty(t, validation.IsDNS1123Label(dotted))
+	require.Empty(t, validation.IsDNS1123Subdomain(dotted))
 
 	p := monitoringv1.Prometheus{
 		ObjectMeta: metav1.ObjectMeta{Name: "volume-init-test"},
@@ -457,7 +460,7 @@ func TestLongRuleConfigMapVolumeName(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	sset, err := makeStatefulSet("volume-init-test", &p, defaultTestConfig, cg, []string{long0, long1, "rules-configmap-one"}, "", 0, shardedSecret)
+	sset, err := makeStatefulSet("volume-init-test", &p, defaultTestConfig, cg, []string{long0, long1, dotted, "rules-configmap-one"}, "", 0, shardedSecret)
 	require.NoError(t, err)
 
 	names := map[string]string{}
@@ -466,15 +469,17 @@ func TestLongRuleConfigMapVolumeName(t *testing.T) {
 			continue
 		}
 		switch vol.ConfigMap.LocalObjectReference.Name {
-		case long0, long1, "rules-configmap-one":
+		case long0, long1, dotted, "rules-configmap-one":
 			require.Empty(t, validation.IsDNS1123Label(vol.Name))
 			names[vol.ConfigMap.LocalObjectReference.Name] = vol.Name
 		}
 	}
-	require.Len(t, names, 3)
+	require.Len(t, names, 4)
 	require.Equal(t, "rules-configmap-one", names["rules-configmap-one"])
 	require.NotEqual(t, names[long0], names[long1])
 	require.NotEqual(t, long0, names[long0])
+	require.NotEqual(t, dotted, names[dotted])
+	require.NotContains(t, names[dotted], ".")
 
 	for configMapName, volumeName := range names {
 		assertRuleConfigMapMounted(t, sset, configMapName, volumeName)

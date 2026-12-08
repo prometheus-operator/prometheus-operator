@@ -988,12 +988,15 @@ func TestSidecarResources(t *testing.T) {
 func TestLongRuleConfigMapVolumeName(t *testing.T) {
 	long0 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-0"
 	long1 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-1"
+	dotted := "thanos-ruler-foo.bar-rulefiles-0"
 	require.Greater(t, len(long0), validation.DNS1123LabelMaxLength)
+	require.NotEmpty(t, validation.IsDNS1123Label(dotted))
+	require.Empty(t, validation.IsDNS1123Subdomain(dotted))
 
 	sset, err := makeStatefulSet(&monitoringv1.ThanosRuler{
 		ObjectMeta: metav1.ObjectMeta{Name: "ruler"},
 		Spec:       monitoringv1.ThanosRulerSpec{QueryEndpoints: emptyQueryEndpoints},
-	}, defaultTestConfig, []string{long0, long1, "my-configmap"}, "", &operator.ShardedSecret{})
+	}, defaultTestConfig, []string{long0, long1, dotted, "my-configmap"}, "", &operator.ShardedSecret{})
 	require.NoError(t, err)
 
 	names := map[string]string{}
@@ -1002,15 +1005,17 @@ func TestLongRuleConfigMapVolumeName(t *testing.T) {
 			continue
 		}
 		switch vol.ConfigMap.LocalObjectReference.Name {
-		case long0, long1, "my-configmap":
+		case long0, long1, dotted, "my-configmap":
 			require.Empty(t, validation.IsDNS1123Label(vol.Name))
 			names[vol.ConfigMap.LocalObjectReference.Name] = vol.Name
 		}
 	}
-	require.Len(t, names, 3)
+	require.Len(t, names, 4)
 	require.Equal(t, "my-configmap", names["my-configmap"])
 	require.NotEqual(t, names[long0], names[long1])
 	require.NotEqual(t, long0, names[long0])
+	require.NotEqual(t, dotted, names[dotted])
+	require.NotContains(t, names[dotted], ".")
 
 	for configMapName, volumeName := range names {
 		found := false
