@@ -47,6 +47,10 @@ func addRemoteWritesToStore(ctx context.Context, store *assets.StoreBuilder, nam
 		return err
 	}
 
+	if err := store.AddGoogleIAM(ctx, namespace, rw.GoogleIAM); err != nil {
+		return err
+	}
+
 	if err := store.AddProxyConfig(ctx, namespace, rw.ProxyConfig); err != nil {
 		return err
 	}

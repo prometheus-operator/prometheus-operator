@@ -7488,16 +7488,37 @@ spec:
 
                         Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `azureAd`.
                       properties:
-                        credentialsFile:
+                        credentials:
                           description: |-
-                            credentialsFile defines the path to a Google Cloud service account
-                            credentials JSON file with monitoring write permissions.
+                            credentials defines a key of a Secret in the namespace that contains the
+                            Google Cloud service account credentials JSON with monitoring write
+                            permissions.
 
                             If omitted, Prometheus uses Application Default Credentials (for example,
                             Workload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS
                             environment variable).
-                          minLength: 1
-                          type: string
+                          properties:
+                            key:
+                              description: The key of the secret to select from.  Must
+                                be a valid secret key.
+                              type: string
+                            name:
+                              default: ""
+                              description: |-
+                                Name of the referent.
+                                This field is effectively required, but due to backwards compatibility is
+                                allowed to be empty. Instances of this type with an empty value here are
+                                almost certainly wrong.
+                                More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                              type: string
+                            optional:
+                              description: Specify whether the Secret or its key must
+                                be defined
+                              type: boolean
+                          required:
+                          - key
+                          type: object
+                          x-kubernetes-map-type: atomic
                       type: object
                     headers:
                       additionalProperties:

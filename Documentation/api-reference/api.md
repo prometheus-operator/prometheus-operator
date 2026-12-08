@@ -12494,15 +12494,18 @@ Examples: <code>45ms</code>, <code>30s</code>, <code>1m</code>, <code>1h20m15s</
 <tbody>
 <tr>
 <td>
-<code>credentialsFile</code><br/>
+<code>credentials</code><br/>
 <em>
-string
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#secretkeyselector-v1-core">
+Kubernetes core/v1.SecretKeySelector
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>credentialsFile defines the path to a Google Cloud service account
-credentials JSON file with monitoring write permissions.</p>
+<p>credentials defines a key of a Secret in the namespace that contains the
+Google Cloud service account credentials JSON with monitoring write
+permissions.</p>
 <p>If omitted, Prometheus uses Application Default Credentials (for example,
 Workload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS
 environment variable).</p>

@@ -1786,3 +1786,73 @@ func TestReadinessProbe(t *testing.T) {
 		})
 	}
 }
+
+func TestGoogleIAMCredentialsVolumes(t *testing.T) {
+	remoteWrite := []monitoringv1.RemoteWriteSpec{
+		{
+			URL: "http://example.com/a",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+		},
+		{
+			URL:       "http://example.com/adc",
+			GoogleIAM: &monitoringv1.GoogleIAM{},
+		},
+	}
+
+	for _, tc := range []struct {
+		name        string
+		version     string
+		expectMount bool
+	}{
+		{
+			name:        "v0.37.0 mounts credentials secret",
+			version:     "v0.37.0",
+			expectMount: true,
+		},
+		{
+			name:        "v0.36.0 omits credentials secret mount",
+			version:     "v0.36.0",
+			expectMount: false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tr := &monitoringv1.ThanosRuler{
+				Spec: monitoringv1.ThanosRulerSpec{
+					Version:        new(tc.version),
+					QueryEndpoints: emptyQueryEndpoints,
+					RemoteWrite:    remoteWrite,
+				},
+			}
+
+			sset, err := makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+			require.NoError(t, err)
+
+			var foundVol *corev1.Volume
+			for i := range sset.Spec.Template.Spec.Volumes {
+				v := &sset.Spec.Template.Spec.Volumes[i]
+				if v.Secret != nil && v.Secret.SecretName == "gcp-sa" {
+					foundVol = v
+					break
+				}
+			}
+
+			if !tc.expectMount {
+				require.Nil(t, foundVol)
+				return
+			}
+
+			require.NotNil(t, foundVol)
+			require.Equal(t, []corev1.KeyToPath{{Key: "key.json", Path: "key.json"}}, foundVol.Secret.Items)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[0].VolumeMounts, corev1.VolumeMount{
+				Name:      foundVol.Name,
+				ReadOnly:  true,
+				MountPath: "/etc/thanos/google-iam/gcp-sa",
+			})
+		})
+	}
+}

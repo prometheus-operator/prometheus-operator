@@ -202,13 +202,36 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					GoogleIAM: &monitoringv1.GoogleIAM{},
 				},
 				{
-					URL: "http://example.com/with-file",
+					URL: "http://example.com/with-credentials",
 					GoogleIAM: &monitoringv1.GoogleIAM{
-						CredentialsFile: new("/etc/thanos/secrets/gcp/key.json"),
+						Credentials: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "gcp-sa",
+							},
+							Key: "key.json",
+						},
 					},
 				},
 			},
 			golden: "v0.37.0_google_iam_remote_write_config.golden",
+		},
+		{
+			name:    "with v0.37.0 googleIAM missing secret",
+			version: "v0.37.0",
+			remoteWrite: []monitoringv1.RemoteWriteSpec{
+				{
+					URL: "http://example.com/missing-secret",
+					GoogleIAM: &monitoringv1.GoogleIAM{
+						Credentials: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "missing-gcp-sa",
+							},
+							Key: "key.json",
+						},
+					},
+				},
+			},
+			expectErr: true,
 		},
 		{
 			name:    "remote write with invalid write relabel config regex",
@@ -295,7 +318,27 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			cs := fake.NewClientset()
+			cs := fake.NewClientset(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "sigv4-secret",
+						Namespace: "default",
+					},
+					Data: map[string][]byte{
+						"access-key": []byte("access-key"),
+						"secret-key": []byte("secret-key"),
+					},
+				},
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "gcp-sa",
+						Namespace: "default",
+					},
+					Data: map[string][]byte{
+						"key.json": []byte(`{"type":"service_account"}`),
+					},
+				},
+			)
 			o := &Operator{kclient: cs, logger: slog.Default()}
 			tr := &monitoringv1.ThanosRuler{
 				ObjectMeta: metav1.ObjectMeta{
@@ -307,18 +350,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					RemoteWrite: tc.remoteWrite,
 				},
 			}
-			sb := assets.NewTestStoreBuilder(
-				&corev1.Secret{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "sigv4-secret",
-						Namespace: "default",
-					},
-					Data: map[string][]byte{
-						"access-key": []byte("access-key"),
-						"secret-key": []byte("secret-key"),
-					},
-				},
-			)
+			sb := assets.NewStoreBuilder(cs.CoreV1(), cs.CoreV1())
 
 			err := o.createOrUpdateRulerConfigSecret(context.Background(), sb, tr)
 			if tc.expectErr {

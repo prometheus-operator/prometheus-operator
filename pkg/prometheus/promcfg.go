@@ -100,6 +100,7 @@ type ConfigGenerator struct {
 	prometheusRetentionPolicies bool
 	podTopologyLabelsSupported  bool
 	inlineTLSConfig             bool
+	googleIAMDir                string
 }
 
 type ConfigGeneratorOption func(*ConfigGenerator)
@@ -153,6 +154,14 @@ func WithInlineTLSConfig() ConfigGeneratorOption {
 func WithPrometheusVersion(version semver.Version) ConfigGeneratorOption {
 	return func(cg *ConfigGenerator) {
 		cg.version = version
+	}
+}
+
+// WithGoogleIAMDir sets the directory where Google IAM credential secrets are
+// mounted in the container. Defaults to GoogleIAMDir when unset.
+func WithGoogleIAMDir(dir string) ConfigGeneratorOption {
+	return func(cg *ConfigGenerator) {
+		cg.googleIAMDir = dir
 	}
 }
 
@@ -295,6 +304,7 @@ func (cg *ConfigGenerator) WithKeyVals(keyvals ...any) *ConfigGenerator {
 		prometheusRetentionPolicies: cg.prometheusRetentionPolicies,
 		podTopologyLabelsSupported:  cg.podTopologyLabelsSupported,
 		inlineTLSConfig:             cg.inlineTLSConfig,
+		googleIAMDir:                cg.googleIAMDir,
 	}
 }
 
@@ -317,6 +327,7 @@ func (cg *ConfigGenerator) WithMinimumVersion(version string) *ConfigGenerator {
 			prometheusRetentionPolicies: cg.prometheusRetentionPolicies,
 			podTopologyLabelsSupported:  cg.podTopologyLabelsSupported,
 			inlineTLSConfig:             cg.inlineTLSConfig,
+			googleIAMDir:                cg.googleIAMDir,
 		}
 	}
 
@@ -342,6 +353,7 @@ func (cg *ConfigGenerator) WithMaximumVersion(version string) *ConfigGenerator {
 			prometheusRetentionPolicies: cg.prometheusRetentionPolicies,
 			podTopologyLabelsSupported:  cg.podTopologyLabelsSupported,
 			inlineTLSConfig:             cg.inlineTLSConfig,
+			googleIAMDir:                cg.googleIAMDir,
 		}
 	}
 
@@ -3097,11 +3109,15 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 
 	if spec.GoogleIAM != nil {
 		googleIAM := yaml.MapSlice{}
-		if credentialsFile := ptr.Deref(spec.GoogleIAM.CredentialsFile, ""); credentialsFile != "" {
-			googleIAM = append(googleIAM, yaml.MapItem{Key: "credentials_file", Value: credentialsFile})
+		if cred := spec.GoogleIAM.Credentials; cred != nil && cred.Name != "" && cred.Key != "" {
+			dir := cg.googleIAMDir
+			if dir == "" {
+				dir = GoogleIAMDir
+			}
+			googleIAM = append(googleIAM, yaml.MapItem{Key: "credentials_file", Value: path.Join(dir, cred.Name, cred.Key)})
 		}
 
-		cfg = cg.WithMinimumVersion("2.55.0").AppendMapItem(cfg, "google_iam", googleIAM)
+		cfg = cg.WithMinimumVersion(GoogleIAMMinVersion).AppendMapItem(cfg, "google_iam", googleIAM)
 	}
 
 	if spec.FollowRedirects != nil {

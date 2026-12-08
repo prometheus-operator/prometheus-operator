@@ -16,19 +16,23 @@
 
 package v1
 
+import (
+	corev1 "k8s.io/api/core/v1"
+)
+
 // GoogleIAMApplyConfiguration represents a declarative configuration of the GoogleIAM type for use
 // with apply.
 //
 // GoogleIAM defines Google Cloud IAM authentication for remote write.
 type GoogleIAMApplyConfiguration struct {
-	// credentialsFile defines the path to a Google Cloud service account
-	// credentials JSON file with monitoring write permissions.
+	// credentials defines a key of a Secret in the namespace that contains the
+	// Google Cloud service account credentials JSON with monitoring write
+	// permissions.
 	//
 	// If omitted, Prometheus uses Application Default Credentials (for example,
 	// Workload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS
 	// environment variable).
-	//
-	CredentialsFile *string `json:"credentialsFile,omitempty"`
+	Credentials *corev1.SecretKeySelector `json:"credentials,omitempty"`
 }
 
 // GoogleIAMApplyConfiguration constructs a declarative configuration of the GoogleIAM type for use with
@@ -37,10 +41,10 @@ func GoogleIAM() *GoogleIAMApplyConfiguration {
 	return &GoogleIAMApplyConfiguration{}
 }
 
-// WithCredentialsFile sets the CredentialsFile field in the declarative configuration to the given value
+// WithCredentials sets the Credentials field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
-// If called multiple times, the CredentialsFile field is set to the value of the last call.
-func (b *GoogleIAMApplyConfiguration) WithCredentialsFile(value string) *GoogleIAMApplyConfiguration {
-	b.CredentialsFile = &value
+// If called multiple times, the Credentials field is set to the value of the last call.
+func (b *GoogleIAMApplyConfiguration) WithCredentials(value corev1.SecretKeySelector) *GoogleIAMApplyConfiguration {
+	b.Credentials = &value
 	return b
 }

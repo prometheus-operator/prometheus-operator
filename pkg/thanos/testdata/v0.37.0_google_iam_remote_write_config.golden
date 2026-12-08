@@ -1,6 +1,6 @@
 remote_write:
 - url: http://example.com
   google_iam: {}
-- url: http://example.com/with-file
+- url: http://example.com/with-credentials
   google_iam:
-    credentials_file: /etc/thanos/secrets/gcp/key.json
+    credentials_file: /etc/thanos/google-iam/gcp-sa/key.json

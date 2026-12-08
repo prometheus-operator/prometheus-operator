@@ -2142,16 +2142,16 @@ type AzureWorkloadIdentity struct {
 // GoogleIAM defines Google Cloud IAM authentication for remote write.
 // +k8s:openapi-gen=true
 type GoogleIAM struct {
-	// credentialsFile defines the path to a Google Cloud service account
-	// credentials JSON file with monitoring write permissions.
+	// credentials defines a key of a Secret in the namespace that contains the
+	// Google Cloud service account credentials JSON with monitoring write
+	// permissions.
 	//
 	// If omitted, Prometheus uses Application Default Credentials (for example,
 	// Workload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS
 	// environment variable).
 	//
-	// +kubebuilder:validation:MinLength=1
 	// +optional
-	CredentialsFile *string `json:"credentialsFile,omitempty"`
+	Credentials *v1.SecretKeySelector `json:"credentials,omitempty"`
 }
 
 // RemoteReadSpec defines the configuration for Prometheus to read back samples
