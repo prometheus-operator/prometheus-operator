@@ -61,12 +61,10 @@ func (c *Operator) selectPrometheusRules(p *monitoringv1.Prometheus, logger *slo
 		switch f {
 		case "promql-experimental-functions":
 			parserOptions.EnableExperimentalFunctions = true
-		case "promql-duration-expr":
-			parserOptions.ExperimentalDurationExpr = true
-		case "promql-extended-range-selectors":
-			parserOptions.EnableExtendedRangeSelectors = true
 		case "promql-binop-fill-modifiers":
 			parserOptions.EnableBinopFillModifiers = true
+		case "promql-unquoted-utf8-names":
+			parserOptions.EnableUnquotedUTF8Names = true
 		}
 	}
 

@@ -1,6 +1,8 @@
 ## UNRELEASED
 
+* [CHANGE] Update the PromQL parser to v3.16.0 which enables duration expressions as well as smoothed and anchored range selector modifiers by default with no way to disable them. In addition the `duration-expression-parsing` and `extended-range-selectors` values for the `--promql-options` argument of the admission webhook are deprecated and may be removed in a future version. It is highly recommended to upgrade Prometheus resources to a version >= v3.16.0 since older versions may reject rules using these features. #9070
 * [FEATURE] Add `autoGomemlimit` field to the `Alertmanager` CRD to configure the `--auto-gomemlimit` command-line flags. It requires Alertmanager >= v0.35.0.
+* [ENHANCEMENT] Support for unquoted UTF-8 names in `PrometheusRule` expressions (Prometheus only, it requires the `promql-unquoted-utf8-names` feature to be enabled) and in the admission webhook (`--promql-options=unquoted-utf8-names` argument). #9070
 * [BUGFIX] Accept `PrometheusRule` resources with PromQL expressions requiring specific features to be enabled in Prometheus. #9072
 
 ## 0.95.2 / 2026-11-10
