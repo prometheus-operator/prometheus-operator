@@ -5285,6 +5285,28 @@ func testPrometheusCRDValidation(t *testing.T) {
 			expectedErrorMessage: "remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures",
 		},
 		{
+			name: "invalid-remote-write-mode-stateless-unrelated-feature",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"extra-scrape-metrics",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStateless),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures",
+		},
+		{
 			name: "invalid-remote-write-mode-stateless-st-missing-metadata-feature",
 			prometheusSpec: monitoringv1.PrometheusSpec{
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
