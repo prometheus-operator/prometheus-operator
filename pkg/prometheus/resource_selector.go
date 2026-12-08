@@ -687,15 +687,15 @@ func (rs *ResourceSelector) checkScrapeConfig(ctx context.Context, sc *monitorin
 	}
 
 	if err := rs.validateOVHCloudSDConfigs(ctx, sc); err != nil {
-		return fmt.Errorf("OVHCloudSDConfigs: %w", err)
+		return fmt.Errorf("ovhcloudSDConfigs: %w", err)
 	}
 
 	if err := rs.validateScalewaySDConfigs(ctx, sc); err != nil {
-		return fmt.Errorf("ScalewaySDConfigs: %w", err)
+		return fmt.Errorf("scalewaySDConfigs: %w", err)
 	}
 
 	if err := rs.validateIonosSDConfigs(ctx, sc); err != nil {
-		return fmt.Errorf("IonosSDConfigs: %w", err)
+		return fmt.Errorf("ionosSDConfigs: %w", err)
 	}
 
 	return nil
@@ -781,20 +781,23 @@ func (rs *ResourceSelector) validateKubernetesSDConfigs(ctx context.Context, sc 
 
 func (rs *ResourceSelector) validateConsulSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	validate := func(config monitoringv1alpha1.ConsulSDConfig) error {
-		if config.PathPrefix != nil && rs.version.LT(semver.MustParse("2.45.0")) {
-			return fmt.Errorf("field `config.PathPrefix` is only supported for Prometheus version >= 2.45.0")
+		version2_45 := semver.MustParse("2.45.0")
+		if config.PathPrefix != nil && rs.version.LT(version2_45) {
+			return errSDFieldNotSupported("pathPrefix", version2_45)
 		}
 
-		if config.Namespace != nil && rs.version.LT(semver.MustParse("2.28.0")) {
-			return fmt.Errorf("field `config.Namespace` is only supported for Prometheus version >= 2.28.0")
+		version2_28 := semver.MustParse("2.28.0")
+		if config.Namespace != nil && rs.version.LT(version2_28) {
+			return errSDFieldNotSupported("namespace", version2_28)
 		}
 
 		if config.Filter != nil && rs.version.Major < 3 {
-			return fmt.Errorf("field `config.Filter` is only supported for Prometheus version >= 3.0.0")
+			return errSDFieldNotSupported("filter", semver.Version{Major: 3})
 		}
 
-		if config.HealthFilter != nil && rs.version.LT(semver.MustParse("3.11.2")) {
-			return fmt.Errorf("field `config.HealthFilter` is only supported for Prometheus version >= 3.11.2")
+		version3_11_2 := semver.MustParse("3.11.2")
+		if config.HealthFilter != nil && rs.version.LT(version3_11_2) {
+			return errSDFieldNotSupported("healthFilter", version3_11_2)
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
@@ -833,7 +836,7 @@ func (rs *ResourceSelector) validateConsulSDConfigs(ctx context.Context, sc *mon
 
 func (rs *ResourceSelector) validateHTTPSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	if len(sc.Spec.HTTPSDConfigs) > 0 && rs.version.LT(semver.MustParse("2.28.0")) {
-		return fmt.Errorf("HTTP SD configuration is only supported for Prometheus version >= 2.28.0")
+		return errSDNotSupported(semver.MustParse("2.28.0"))
 	}
 
 	validate := func(config monitoringv1alpha1.HTTPSDConfig) error {
@@ -930,8 +933,9 @@ func (rs *ResourceSelector) validateAzureSDConfigs(ctx context.Context, sc *moni
 			return errors.New("WorkloadIdentity authentication is only supported from Prometheus version 3.11.0")
 		}
 
-		if config.ResourceGroup != nil && rs.version.LT(semver.MustParse("2.35.0")) {
-			return errors.New("ResourceGroup is only supported from Prometheus version >= 2.35.0")
+		version2_35 := semver.MustParse("2.35.0")
+		if config.ResourceGroup != nil && rs.version.LT(version2_35) {
+			return errSDFieldNotSupported("resourceGroup", version2_35)
 		}
 
 		// Since Prometheus uses default authentication method as "OAuth"
@@ -1013,7 +1017,7 @@ func (rs *ResourceSelector) validateOpenStackSDConfigs(ctx context.Context, sc *
 
 func (rs *ResourceSelector) validateDigitalOceanSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	if len(sc.Spec.DigitalOceanSDConfigs) > 0 && rs.version.LT(semver.MustParse("2.20.0")) {
-		return fmt.Errorf("service discovery for Digital Ocean is only supported for Prometheus version >= 2.20.0")
+		return errSDNotSupported(semver.MustParse("2.20.0"))
 	}
 
 	validate := func(config monitoringv1alpha1.DigitalOceanSDConfig) error {
@@ -1043,8 +1047,9 @@ func (rs *ResourceSelector) validateDigitalOceanSDConfigs(ctx context.Context, s
 
 func (rs *ResourceSelector) validateDockerSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	validate := func(config monitoringv1alpha1.DockerSDConfig) error {
-		if config.MatchFirstNetwork != nil && rs.version.LT(semver.MustParse("2.54.1")) {
-			return errors.New("field `matchFirstNetwork` is only supported for Prometheus version >= 2.54.1")
+		version2_54_1 := semver.MustParse("2.54.1")
+		if config.MatchFirstNetwork != nil && rs.version.LT(version2_54_1) {
+			return errSDFieldNotSupported("matchFirstNetwork", version2_54_1)
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
@@ -1081,7 +1086,7 @@ func (rs *ResourceSelector) validateDockerSDConfigs(ctx context.Context, sc *mon
 }
 func (rs *ResourceSelector) validateLinodeSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	if len(sc.Spec.LinodeSDConfigs) > 0 && rs.version.LT(semver.MustParse("2.28.0")) {
-		return fmt.Errorf("linode SD configuration is only supported for Prometheus version >= 2.28.0")
+		return errSDNotSupported(semver.MustParse("2.28.0"))
 	}
 
 	validate := func(config monitoringv1alpha1.LinodeSDConfig) error {
@@ -1110,8 +1115,9 @@ func (rs *ResourceSelector) validateLinodeSDConfigs(ctx context.Context, sc *mon
 }
 func (rs *ResourceSelector) validateKumaSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	validate := func(config monitoringv1alpha1.KumaSDConfig) error {
-		if config.ClientID != nil && rs.version.LT(semver.MustParse("2.50.0")) {
-			return fmt.Errorf("field `clientID` in kuma SD configuration is only supported for Prometheus version >= 2.50.0")
+		version2_50 := semver.MustParse("2.50.0")
+		if config.ClientID != nil && rs.version.LT(version2_50) {
+			return errSDFieldNotSupported("clientID", version2_50)
 		}
 
 		if err := validateServer(string(config.Server)); err != nil {
@@ -1178,8 +1184,9 @@ func (rs *ResourceSelector) validateEurekaSDConfigs(ctx context.Context, sc *mon
 
 func (rs *ResourceSelector) validateHetznerSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	validate := func(config monitoringv1alpha1.HetznerSDConfig) error {
-		if config.LabelSelector != nil && rs.version.LT(semver.MustParse("3.5.0")) {
-			return errors.New("field `labelSelector` is only supported for Prometheus version >= 3.5.0")
+		version3_5 := semver.MustParse("3.5.0")
+		if config.LabelSelector != nil && rs.version.LT(version3_5) {
+			return errSDFieldNotSupported("labelSelector", version3_5)
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
@@ -1246,7 +1253,7 @@ func (rs *ResourceSelector) validateNomadSDConfigs(ctx context.Context, sc *moni
 
 func (rs *ResourceSelector) validateDockerSwarmSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	if len(sc.Spec.DockerSwarmSDConfigs) > 0 && rs.version.LT(semver.MustParse("2.20.0")) {
-		return fmt.Errorf("dockerswarm SD configuration is only supported for Prometheus version >= 2.20.0")
+		return errSDNotSupported(semver.MustParse("2.20.0"))
 	}
 
 	validate := func(config monitoringv1alpha1.DockerSwarmSDConfig) error {
@@ -1284,7 +1291,7 @@ func (rs *ResourceSelector) validateDockerSwarmSDConfigs(ctx context.Context, sc
 
 func (rs *ResourceSelector) validatePuppetDBSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	if len(sc.Spec.PuppetDBSDConfigs) > 0 && rs.version.LT(semver.MustParse("2.31.0")) {
-		return fmt.Errorf("puppetDB SD configuration is only supported for Prometheus version >= 2.31.0")
+		return errSDNotSupported(semver.MustParse("2.31.0"))
 	}
 
 	validate := func(config monitoringv1alpha1.PuppetDBSDConfig) error {
@@ -1329,7 +1336,7 @@ func (rs *ResourceSelector) validatePuppetDBSDConfigs(ctx context.Context, sc *m
 
 func (rs *ResourceSelector) validateLightSailSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	if len(sc.Spec.LightSailSDConfigs) > 0 && rs.version.LT(semver.MustParse("2.27.0")) {
-		return fmt.Errorf("lightSail SD configuration is only supported for Prometheus version >= 2.27.0")
+		return errSDNotSupported(semver.MustParse("2.27.0"))
 	}
 
 	validate := func(config monitoringv1alpha1.LightSailSDConfig) error {
@@ -1374,7 +1381,7 @@ func (rs *ResourceSelector) validateLightSailSDConfigs(ctx context.Context, sc *
 
 func (rs *ResourceSelector) validateOVHCloudSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	if len(sc.Spec.OVHCloudSDConfigs) > 0 && rs.version.LT(semver.MustParse("2.40.0")) {
-		return fmt.Errorf("OVHCloud SD configuration is only supported for Prometheus version >= 2.40.0")
+		return errSDNotSupported(semver.MustParse("2.40.0"))
 	}
 
 	validate := func(config monitoringv1alpha1.OVHCloudSDConfig) error {
@@ -1399,7 +1406,7 @@ func (rs *ResourceSelector) validateOVHCloudSDConfigs(ctx context.Context, sc *m
 
 func (rs *ResourceSelector) validateScalewaySDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	if len(sc.Spec.ScalewaySDConfigs) > 0 && rs.version.LT(semver.MustParse("2.26.0")) {
-		return fmt.Errorf("ScaleWay SD configuration is only supported for Prometheus version >= 2.26.0")
+		return errSDNotSupported(semver.MustParse("2.26.0"))
 	}
 
 	validate := func(config monitoringv1alpha1.ScalewaySDConfig) error {
@@ -1435,7 +1442,7 @@ func (rs *ResourceSelector) validateStaticConfig(sc *monitoringv1alpha1.ScrapeCo
 
 func (rs *ResourceSelector) validateIonosSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	if len(sc.Spec.IonosSDConfigs) > 0 && rs.version.LT(semver.MustParse("2.36.0")) {
-		return fmt.Errorf("IONOS SD configuration is only supported for Prometheus version >= 2.36.0")
+		return errSDNotSupported(semver.MustParse("2.36.0"))
 	}
 
 	validate := func(config monitoringv1alpha1.IonosSDConfig) error {
@@ -1459,4 +1466,14 @@ func (rs *ResourceSelector) validateIonosSDConfigs(ctx context.Context, sc *moni
 		}
 	}
 	return nil
+}
+
+func errSDNotSupported(supportedVersion semver.Version) error {
+	return fmt.Errorf("supports Prometheus version >= %s", supportedVersion.String())
+}
+
+// errSDFieldNotSupported shows the error for field supports Prometheus version.
+// fieldName must match the Kubernetes manifest field name.
+func errSDFieldNotSupported(fieldName string, supportedVersion semver.Version) error {
+	return fmt.Errorf("'%s' supports Prometheus version >= %s", fieldName, supportedVersion.String())
 }

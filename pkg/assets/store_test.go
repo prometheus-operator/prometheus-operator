@@ -141,6 +141,18 @@ func TestGetSecretKey(t *testing.T) {
 	}
 }
 
+func TestGetKeyUnsetSelector(t *testing.T) {
+	c := fake.NewClientset()
+	store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+
+	s, err := store.GetKey(context.Background(), "ns1", monitoringv1.SecretOrConfigMap{})
+	require.NoError(t, err)
+	require.Empty(t, s)
+
+	_, err = store.GetKey(context.Background(), "ns1", monitoringv1.SecretOrConfigMap{}, notEmpty)
+	require.Error(t, err)
+}
+
 func TestAddBasicAuth(t *testing.T) {
 	c := fake.NewClientset(
 		&corev1.Secret{
@@ -365,6 +377,8 @@ func TestAddTLSConfig(t *testing.T) {
 				"cmCA":   caPEM,
 				"cmCert": certPEM,
 				"cmKey":  keyPEM,
+
+				"empty": "",
 			},
 		},
 		&corev1.Secret{
@@ -379,6 +393,7 @@ func TestAddTLSConfig(t *testing.T) {
 
 				"invalidCA": []byte("invalidCA"),
 				"wrongKey":  []byte("wrongKey"),
+				"empty":     []byte(""),
 			},
 		},
 	)
@@ -800,6 +815,72 @@ func TestAddTLSConfig(t *testing.T) {
 
 			err: true,
 		},
+		{
+			// Empty CA certificate.
+			ns: "ns1",
+			tlsConfig: &monitoringv1.TLSConfig{
+				SafeTLSConfig: monitoringv1.SafeTLSConfig{
+					CA: monitoringv1.SecretOrConfigMap{
+						ConfigMap: &corev1.ConfigMapKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "cm",
+							},
+							Key: "empty",
+						},
+					},
+				},
+			},
+
+			err: true,
+		},
+		{
+			// Empty cert.
+			ns: "ns1",
+			tlsConfig: &monitoringv1.TLSConfig{
+				SafeTLSConfig: monitoringv1.SafeTLSConfig{
+					Cert: monitoringv1.SecretOrConfigMap{
+						Secret: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "secret",
+							},
+							Key: "empty",
+						},
+					},
+					KeySecret: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "secret",
+						},
+						Key: "secretKey",
+					},
+				},
+			},
+
+			err: true,
+		},
+		{
+			// Empty key.
+			ns: "ns1",
+			tlsConfig: &monitoringv1.TLSConfig{
+				SafeTLSConfig: monitoringv1.SafeTLSConfig{
+					Cert: monitoringv1.SecretOrConfigMap{
+						Secret: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "secret",
+							},
+							Key: "secretCert",
+						},
+					},
+					KeySecret: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "secret",
+						},
+						Key: "empty",
+					},
+				},
+			},
+
+			err: true,
+		},
 	} {
 		t.Run("", func(t *testing.T) {
 			store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
@@ -1081,6 +1162,106 @@ func TestAddSigV4(t *testing.T) {
 	}
 }
 
+func TestAddOAuth2(t *testing.T) {
+	c := fake.NewClientset(
+		&corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "cm",
+				Namespace: "ns1",
+			},
+			Data: map[string]string{
+				"clientID": "client-id",
+				"empty":    "",
+			},
+		},
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "secret",
+				Namespace: "ns1",
+			},
+			Data: map[string][]byte{
+				"clientID":     []byte("client-id"),
+				"clientSecret": []byte("client-secret"),
+				"empty":        []byte(""),
+			},
+		},
+	)
+
+	for _, tc := range []struct {
+		name     string
+		clientID monitoringv1.SecretOrConfigMap
+		err      bool
+	}{
+		{
+			name: "client id in secret",
+			clientID: monitoringv1.SecretOrConfigMap{
+				Secret: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "secret",
+					},
+					Key: "clientID",
+				},
+			},
+		},
+		{
+			name: "client id in configmap",
+			clientID: monitoringv1.SecretOrConfigMap{
+				ConfigMap: &corev1.ConfigMapKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "cm",
+					},
+					Key: "clientID",
+				},
+			},
+		},
+		{
+			name: "empty client id in secret",
+			clientID: monitoringv1.SecretOrConfigMap{
+				Secret: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "secret",
+					},
+					Key: "empty",
+				},
+			},
+			err: true,
+		},
+		{
+			name: "empty client id in configmap",
+			clientID: monitoringv1.SecretOrConfigMap{
+				ConfigMap: &corev1.ConfigMapKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "cm",
+					},
+					Key: "empty",
+				},
+			},
+			err: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+
+			err := store.AddOAuth2(context.Background(), "ns1", &monitoringv1.OAuth2{
+				ClientID: tc.clientID,
+				ClientSecret: corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "secret",
+					},
+					Key: "clientSecret",
+				},
+				TokenURL: "http://example.com/token",
+			})
+			if tc.err {
+				require.Error(t, err)
+				return
+			}
+
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestAddAzureOAuth(t *testing.T) {
 	const (
 		clientSecret = "clientSecretKey"
@@ -1093,6 +1274,7 @@ func TestAddAzureOAuth(t *testing.T) {
 			},
 			Data: map[string][]byte{
 				clientSecret: []byte("val1"),
+				"empty":      []byte(""),
 			},
 		},
 	)
@@ -1135,6 +1317,14 @@ func TestAddAzureOAuth(t *testing.T) {
 			ns:           "ns1",
 			selectedName: "secret",
 			secretKey:    "wrong-secret-key",
+
+			err: true,
+		},
+		{
+			title:        "empty clientSecret",
+			ns:           "ns1",
+			selectedName: "secret",
+			secretKey:    "empty",
 
 			err: true,
 		},
