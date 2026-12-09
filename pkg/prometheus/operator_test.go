@@ -584,6 +584,21 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 			},
 		},
 		{
+			name:    "with_GoogleIAM_unsupported_version",
+			version: "v2.54.0",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+			},
+			expectErr: true,
+		},
+		{
+			name:    "with_GoogleIAM_minimum_version",
+			version: "v2.55.0",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+			},
+		},
+		{
 			name: "with_GoogleIAM",
 			spec: monitoringv1.RemoteWriteSpec{
 				GoogleIAM: &monitoringv1.GoogleIAM{},

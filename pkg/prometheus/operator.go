@@ -214,6 +214,10 @@ func (cg *ConfigGenerator) validateRemoteWriteSpec(spec monitoringv1.RemoteWrite
 		}
 	}
 
+	if spec.GoogleIAM != nil && !cg.WithMinimumVersion(GoogleIAMMinVersion).IsCompatible() {
+		return fmt.Errorf("googleIAM requires Prometheus >= v%s", GoogleIAMMinVersion)
+	}
+
 	lcv, err := validation.NewLabelConfigValidatorFromVersion(cg.version)
 	if err != nil {
 		return fmt.Errorf("failed to create the relabel configuration validator: %w", err)

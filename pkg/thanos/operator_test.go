@@ -183,7 +183,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			golden: "v0.36.0_remote_write_config_unsupported_fields.golden",
 		},
 		{
-			name:    "with v0.36.0 dropping googleIAM",
+			name:    "with v0.36.0 rejecting googleIAM",
 			version: "v0.36.0",
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
@@ -191,7 +191,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					GoogleIAM: &monitoringv1.GoogleIAM{},
 				},
 			},
-			golden: "v0.36.0_google_iam_remote_write_config.golden",
+			expectErr: true,
 		},
 		{
 			name:    "with v0.37.0 googleIAM",

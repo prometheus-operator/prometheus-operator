@@ -15381,7 +15381,7 @@ func TestAddRemoteWriteToStoreGoogleIAM(t *testing.T) {
 				},
 			}
 
-			err := mustNewConfigGenerator(t, nil).AddRemoteWriteToStore(context.Background(), store, "default", rws)
+			err := mustNewConfigGenerator(t, defaultPrometheus()).AddRemoteWriteToStore(context.Background(), store, "default", rws)
 			if tc.expectErr {
 				require.Error(t, err)
 				return
