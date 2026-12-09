@@ -126,8 +126,8 @@ func shouldAcceptValidRule(t *testing.T) {
 }
 
 func shouldAcceptRulesWithEmptyDurations(t *testing.T) {
-	durationPtr := func(d string) *monitoringv1.NonEmptyDuration {
-		v := monitoringv1.NonEmptyDuration(d)
+	durationPtr := func(d string) *monitoringv1.Duration {
+		v := monitoringv1.Duration(d)
 		return &v
 	}
 

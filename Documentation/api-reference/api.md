@@ -19302,8 +19302,8 @@ k8s.io/apimachinery/pkg/util/intstr.IntOrString
 <td>
 <code>for</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
-NonEmptyDuration
+<a href="#monitoring.coreos.com/v1.Duration">
+Duration
 </a>
 </em>
 </td>
@@ -19399,8 +19399,8 @@ The field is ignored for Thanos Ruler.</p>
 <td>
 <code>interval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
-NonEmptyDuration
+<a href="#monitoring.coreos.com/v1.Duration">
+Duration
 </a>
 </em>
 </td>

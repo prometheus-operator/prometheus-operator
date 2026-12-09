@@ -3355,7 +3355,7 @@ func (in *Rule) DeepCopyInto(out *Rule) {
 	out.Expr = in.Expr
 	if in.For != nil {
 		in, out := &in.For, &out.For
-		*out = new(NonEmptyDuration)
+		*out = new(Duration)
 		**out = **in
 	}
 	if in.KeepFiringFor != nil {
@@ -3401,7 +3401,7 @@ func (in *RuleGroup) DeepCopyInto(out *RuleGroup) {
 	}
 	if in.Interval != nil {
 		in, out := &in.Interval, &out.Interval
-		*out = new(NonEmptyDuration)
+		*out = new(Duration)
 		**out = **in
 	}
 	if in.QueryOffset != nil {
