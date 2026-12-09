@@ -2818,7 +2818,7 @@ var OVHCloudSDTestCases = []scrapeCRDTestCase{
 				},
 			},
 		},
-		expectedError: false,
+		expectedError: true,
 	},
 	{
 		name: "Valid RefreshInterval",
