@@ -36,7 +36,7 @@ type LinodeSDConfigApplyConfiguration struct {
 	TagSeparator *string `json:"tagSeparator,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// authorization defines the header configuration to authenticate against the Linode API.
 	// Cannot be set at the same time as `oauth2`.
 	Authorization *monitoringv1.SafeAuthorizationApplyConfiguration `json:"authorization,omitempty"`
@@ -85,7 +85,7 @@ func (b *LinodeSDConfigApplyConfiguration) WithTagSeparator(value string) *Linod
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *LinodeSDConfigApplyConfiguration) WithRefreshInterval(value v1.Duration) *LinodeSDConfigApplyConfiguration {
+func (b *LinodeSDConfigApplyConfiguration) WithRefreshInterval(value v1.NonEmptyDuration) *LinodeSDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }

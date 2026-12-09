@@ -49,7 +49,7 @@ type AzureSDConfigApplyConfiguration struct {
 	ResourceGroup *string `json:"resourceGroup,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *monitoringv1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *monitoringv1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// port defines the port to scrape metrics from. If using the public IP address, this must
 	// instead be specified in the relabeling rule.
 	Port *int32 `json:"port,omitempty"`
@@ -137,7 +137,7 @@ func (b *AzureSDConfigApplyConfiguration) WithResourceGroup(value string) *Azure
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *AzureSDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.Duration) *AzureSDConfigApplyConfiguration {
+func (b *AzureSDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.NonEmptyDuration) *AzureSDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }

@@ -333,11 +333,11 @@ type CommonPrometheusFields struct {
 	// Default: "30s"
 	// +kubebuilder:default:="30s"
 	// +optional
-	ScrapeInterval Duration `json:"scrapeInterval,omitempty"`
+	ScrapeInterval NonEmptyDuration `json:"scrapeInterval,omitempty"`
 	// scrapeTimeout defines the number of seconds to wait until a scrape request times out.
 	// The value cannot be greater than the scrape interval otherwise the operator will reject the resource.
 	// +optional
-	ScrapeTimeout Duration `json:"scrapeTimeout,omitempty"`
+	ScrapeTimeout NonEmptyDuration `json:"scrapeTimeout,omitempty"`
 
 	// scrapeProtocols defines the protocols to negotiate during a scrape. It tells clients the
 	// protocols supported by Prometheus in order of preference (from most to least preferred).
@@ -1381,12 +1381,12 @@ type PrometheusSpec struct {
 	// Default: "30s"
 	// +kubebuilder:default:="30s"
 	// +optional
-	EvaluationInterval Duration `json:"evaluationInterval,omitempty"`
+	EvaluationInterval NonEmptyDuration `json:"evaluationInterval,omitempty"`
 
 	// ruleQueryOffset defines the offset the rule evaluation timestamp of this particular group by the specified duration into the past.
 	// It requires Prometheus >= v2.53.0.
 	// +optional
-	RuleQueryOffset *Duration `json:"ruleQueryOffset,omitempty"`
+	RuleQueryOffset *NonEmptyDuration `json:"ruleQueryOffset,omitempty"`
 
 	// enableAdminAPI defines access to the Prometheus web admin API.
 	//

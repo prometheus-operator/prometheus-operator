@@ -2530,8 +2530,8 @@ string
 <td>
 <code>scrapeInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -2545,8 +2545,8 @@ Duration
 <td>
 <code>scrapeTimeout</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -4234,8 +4234,8 @@ It requires to enable the <code>exemplar-storage</code> feature flag to be effec
 <td>
 <code>evaluationInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -4249,8 +4249,8 @@ Default: &ldquo;30s&rdquo;</p>
 <td>
 <code>ruleQueryOffset</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -9193,8 +9193,8 @@ string
 <td>
 <code>scrapeInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -9208,8 +9208,8 @@ Duration
 <td>
 <code>scrapeTimeout</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -11068,7 +11068,7 @@ DNSConfig.</p>
 <h3 id="monitoring.coreos.com/v1.Duration">Duration
 (<code>string</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.AlertmanagerEndpoints">AlertmanagerEndpoints</a>, <a href="#monitoring.coreos.com/v1.AlertmanagerGlobalConfig">AlertmanagerGlobalConfig</a>, <a href="#monitoring.coreos.com/v1.CommonPrometheusFields">CommonPrometheusFields</a>, <a href="#monitoring.coreos.com/v1.Endpoint">Endpoint</a>, <a href="#monitoring.coreos.com/v1.MetadataConfig">MetadataConfig</a>, <a href="#monitoring.coreos.com/v1.PodMetricsEndpoint">PodMetricsEndpoint</a>, <a href="#monitoring.coreos.com/v1.ProbeSpec">ProbeSpec</a>, <a href="#monitoring.coreos.com/v1.PrometheusSpec">PrometheusSpec</a>, <a href="#monitoring.coreos.com/v1.QuerySpec">QuerySpec</a>, <a href="#monitoring.coreos.com/v1.QueueConfig">QueueConfig</a>, <a href="#monitoring.coreos.com/v1.RemoteReadSpec">RemoteReadSpec</a>, <a href="#monitoring.coreos.com/v1.RemoteWriteSpec">RemoteWriteSpec</a>, <a href="#monitoring.coreos.com/v1.RetainConfig">RetainConfig</a>, <a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1.RuleGroup">RuleGroup</a>, <a href="#monitoring.coreos.com/v1.TSDBSpec">TSDBSpec</a>, <a href="#monitoring.coreos.com/v1.ThanosRulerSpec">ThanosRulerSpec</a>, <a href="#monitoring.coreos.com/v1.ThanosSpec">ThanosSpec</a>, <a href="#monitoring.coreos.com/v1.TracingConfig">TracingConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.AzureSDConfig">AzureSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.ConsulSDConfig">ConsulSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.DNSSDConfig">DNSSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.DigitalOceanSDConfig">DigitalOceanSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.DockerSDConfig">DockerSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.DockerSwarmSDConfig">DockerSwarmSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.EC2SDConfig">EC2SDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.EurekaSDConfig">EurekaSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.FileSDConfig">FileSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.GCESDConfig">GCESDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.HTTPSDConfig">HTTPSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.HetznerSDConfig">HetznerSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.IonosSDConfig">IonosSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.KumaSDConfig">KumaSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.LightSailSDConfig">LightSailSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.LinodeSDConfig">LinodeSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.NomadSDConfig">NomadSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.OVHCloudSDConfig">OVHCloudSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.OpenStackSDConfig">OpenStackSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.PagerDutyConfig">PagerDutyConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.PuppetDBSDConfig">PuppetDBSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.PushoverConfig">PushoverConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.ScalewaySDConfig">ScalewaySDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.ScrapeConfigSpec">ScrapeConfigSpec</a>, <a href="#monitoring.coreos.com/v1alpha1.SlackConfig">SlackConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.WebhookConfig">WebhookConfig</a>, <a href="#monitoring.coreos.com/v1beta1.PagerDutyConfig">PagerDutyConfig</a>, <a href="#monitoring.coreos.com/v1beta1.PushoverConfig">PushoverConfig</a>, <a href="#monitoring.coreos.com/v1beta1.SlackConfig">SlackConfig</a>, <a href="#monitoring.coreos.com/v1beta1.WebhookConfig">WebhookConfig</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.AlertmanagerEndpoints">AlertmanagerEndpoints</a>, <a href="#monitoring.coreos.com/v1.AlertmanagerGlobalConfig">AlertmanagerGlobalConfig</a>, <a href="#monitoring.coreos.com/v1.Endpoint">Endpoint</a>, <a href="#monitoring.coreos.com/v1.MetadataConfig">MetadataConfig</a>, <a href="#monitoring.coreos.com/v1.PodMetricsEndpoint">PodMetricsEndpoint</a>, <a href="#monitoring.coreos.com/v1.ProbeSpec">ProbeSpec</a>, <a href="#monitoring.coreos.com/v1.PrometheusSpec">PrometheusSpec</a>, <a href="#monitoring.coreos.com/v1.QuerySpec">QuerySpec</a>, <a href="#monitoring.coreos.com/v1.QueueConfig">QueueConfig</a>, <a href="#monitoring.coreos.com/v1.RemoteReadSpec">RemoteReadSpec</a>, <a href="#monitoring.coreos.com/v1.RemoteWriteSpec">RemoteWriteSpec</a>, <a href="#monitoring.coreos.com/v1.RetainConfig">RetainConfig</a>, <a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1.RuleGroup">RuleGroup</a>, <a href="#monitoring.coreos.com/v1.TSDBSpec">TSDBSpec</a>, <a href="#monitoring.coreos.com/v1.ThanosRulerSpec">ThanosRulerSpec</a>, <a href="#monitoring.coreos.com/v1.ThanosSpec">ThanosSpec</a>, <a href="#monitoring.coreos.com/v1.TracingConfig">TracingConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.KumaSDConfig">KumaSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.PagerDutyConfig">PagerDutyConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.PushoverConfig">PushoverConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.SlackConfig">SlackConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.WebhookConfig">WebhookConfig</a>, <a href="#monitoring.coreos.com/v1beta1.PagerDutyConfig">PagerDutyConfig</a>, <a href="#monitoring.coreos.com/v1beta1.PushoverConfig">PushoverConfig</a>, <a href="#monitoring.coreos.com/v1beta1.SlackConfig">SlackConfig</a>, <a href="#monitoring.coreos.com/v1beta1.WebhookConfig">WebhookConfig</a>)
 </p>
 <div>
 <p>Duration is a valid time duration that can be parsed by Prometheus model.ParseDuration() function.
@@ -13580,7 +13580,7 @@ It requires Prometheus &gt;= v3.0.0.</p>
 <h3 id="monitoring.coreos.com/v1.NonEmptyDuration">NonEmptyDuration
 (<code>string</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1alpha1.Route">Route</a>, <a href="#monitoring.coreos.com/v1beta1.Route">Route</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.CommonPrometheusFields">CommonPrometheusFields</a>, <a href="#monitoring.coreos.com/v1.PrometheusSpec">PrometheusSpec</a>, <a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1alpha1.AzureSDConfig">AzureSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.ConsulSDConfig">ConsulSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.DNSSDConfig">DNSSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.DigitalOceanSDConfig">DigitalOceanSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.DockerSDConfig">DockerSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.DockerSwarmSDConfig">DockerSwarmSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.EC2SDConfig">EC2SDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.EurekaSDConfig">EurekaSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.FileSDConfig">FileSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.GCESDConfig">GCESDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.HTTPSDConfig">HTTPSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.HetznerSDConfig">HetznerSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.IonosSDConfig">IonosSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.KumaSDConfig">KumaSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.LightSailSDConfig">LightSailSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.LinodeSDConfig">LinodeSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.NomadSDConfig">NomadSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.OVHCloudSDConfig">OVHCloudSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.OpenStackSDConfig">OpenStackSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.PuppetDBSDConfig">PuppetDBSDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.Route">Route</a>, <a href="#monitoring.coreos.com/v1alpha1.ScalewaySDConfig">ScalewaySDConfig</a>, <a href="#monitoring.coreos.com/v1alpha1.ScrapeConfigSpec">ScrapeConfigSpec</a>, <a href="#monitoring.coreos.com/v1beta1.Route">Route</a>)
 </p>
 <div>
 <p>NonEmptyDuration is a valid time duration that can be parsed by Prometheus model.ParseDuration() function.
@@ -16096,8 +16096,8 @@ string
 <td>
 <code>scrapeInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -16111,8 +16111,8 @@ Duration
 <td>
 <code>scrapeTimeout</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -17800,8 +17800,8 @@ It requires to enable the <code>exemplar-storage</code> feature flag to be effec
 <td>
 <code>evaluationInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -17815,8 +17815,8 @@ Default: &ldquo;30s&rdquo;</p>
 <td>
 <code>ruleQueryOffset</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -24227,8 +24227,8 @@ string
 <td>
 <code>scrapeInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -24242,8 +24242,8 @@ Duration
 <td>
 <code>scrapeTimeout</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -26023,8 +26023,8 @@ string
 <td>
 <code>scrapeInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -26037,8 +26037,8 @@ Duration
 <td>
 <code>scrapeTimeout</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -26793,8 +26793,8 @@ Requires  Prometheus v2.35.0 and above</p>
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -27160,8 +27160,8 @@ If unset, Prometheus uses its default value.</p>
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -27372,8 +27372,8 @@ See <a href="https://prometheus.io/docs/prometheus/latest/configuration/configur
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -27614,8 +27614,8 @@ int32
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -27905,8 +27905,8 @@ Filters
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -28085,8 +28085,8 @@ Nodes: <a href="https://docs.docker.com/engine/api/v1.40/#operation/NodeList">ht
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -28326,8 +28326,8 @@ instead be specified in the relabeling rule.</p>
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -28898,8 +28898,8 @@ bool
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -28948,8 +28948,8 @@ Files must be mounted using Prometheus.ConfigMaps or Prometheus.Secrets.</p>
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -29071,8 +29071,8 @@ Syntax of this filter is described in the filter query parameter section:
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -29333,8 +29333,8 @@ URL
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -29691,8 +29691,8 @@ int32
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -29826,8 +29826,8 @@ int32
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -30369,8 +30369,8 @@ It requires Prometheus &gt;= v2.50.0.</p>
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -30618,8 +30618,8 @@ string
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -30839,8 +30839,8 @@ string
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -31440,8 +31440,8 @@ When specified, only resources within this namespace will be discovered.</p>
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -31718,8 +31718,8 @@ When not specified, defaults to the standard OVHCloud API endpoint for the regio
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -32007,8 +32007,8 @@ It is only relevant for the &lsquo;instance&rsquo; role and usually requires adm
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -33173,8 +33173,8 @@ string
 <td>
 <code>scrapeInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -33188,8 +33188,8 @@ Duration
 <td>
 <code>scrapeTimeout</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -34579,8 +34579,8 @@ that you don&rsquo;t have secrets exposed as parameters if you enable this.</p>
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -36157,8 +36157,8 @@ string
 <td>
 <code>refreshInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -36650,8 +36650,8 @@ string
 <td>
 <code>scrapeInterval</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -36664,8 +36664,8 @@ Duration
 <td>
 <code>scrapeTimeout</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>

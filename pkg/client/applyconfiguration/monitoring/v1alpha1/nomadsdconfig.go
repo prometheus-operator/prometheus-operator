@@ -37,7 +37,7 @@ type NomadSDConfigApplyConfiguration struct {
 	Namespace *string `json:"namespace,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// region defines the Nomad region to query for service discovery.
 	// When specified, only resources within this region will be discovered.
 	Region *string `json:"region,omitempty"`
@@ -89,7 +89,7 @@ func (b *NomadSDConfigApplyConfiguration) WithNamespace(value string) *NomadSDCo
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *NomadSDConfigApplyConfiguration) WithRefreshInterval(value v1.Duration) *NomadSDConfigApplyConfiguration {
+func (b *NomadSDConfigApplyConfiguration) WithRefreshInterval(value v1.NonEmptyDuration) *NomadSDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }

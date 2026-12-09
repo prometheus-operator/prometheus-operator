@@ -32,7 +32,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	typedcorev1 "k8s.io/client-go/kubernetes/typed/core/v1"
-	"k8s.io/utils/ptr"
 	"sigs.k8s.io/yaml"
 
 	sortutil "github.com/prometheus-operator/prometheus-operator/internal/sortutil"
@@ -204,7 +203,25 @@ func (prs *PrometheusRuleSelector) sanitizePrometheusRulesSpec(promRuleSpec moni
 		}
 	}
 
-	return promRuleSpec
+	return dropEmptyRuleDurations(promRuleSpec)
+}
+
+// dropEmptyRuleDurations turns empty interval and for values into nil so they
+// are omitted from generated YAML. Prometheus rejects an empty duration.
+func dropEmptyRuleDurations(spec monitoringv1.PrometheusRuleSpec) monitoringv1.PrometheusRuleSpec {
+	for i := range spec.Groups {
+		if spec.Groups[i].Interval != nil && *spec.Groups[i].Interval == "" {
+			spec.Groups[i].Interval = nil
+		}
+
+		for j := range spec.Groups[i].Rules {
+			if spec.Groups[i].Rules[j].For != nil && *spec.Groups[i].Rules[j].For == "" {
+				spec.Groups[i].Rules[j].For = nil
+			}
+		}
+	}
+
+	return spec
 }
 
 // ValidateRule takes PrometheusRuleSpec and validates it using the upstream prometheus rule validator.
@@ -213,19 +230,9 @@ func ValidateRule(promRuleSpec monitoringv1.PrometheusRuleSpec, validationScheme
 		// The upstream Prometheus rule validator doesn't support the
 		// partial_response_strategy field.
 		promRuleSpec.Groups[i].PartialResponseStrategy = ""
-
-		// Empty durations need to be translated to nil to be omitted from the
-		// YAML output otherwise the generated configuration will not be valid.
-		if promRuleSpec.Groups[i].Interval != nil && *promRuleSpec.Groups[i].Interval == "" {
-			promRuleSpec.Groups[i].Interval = nil
-		}
-
-		for j := range promRuleSpec.Groups[i].Rules {
-			if ptr.Deref(promRuleSpec.Groups[i].Rules[j].For, "") == "" {
-				promRuleSpec.Groups[i].Rules[j].For = nil
-			}
-		}
 	}
+
+	promRuleSpec = dropEmptyRuleDurations(promRuleSpec)
 
 	content, err := yaml.Marshal(promRuleSpec)
 	if err != nil {

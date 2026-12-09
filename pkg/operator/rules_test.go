@@ -155,8 +155,11 @@ func shouldAcceptRulesWithEmptyDurations(t *testing.T) {
 	}
 	promVersion, _ := semver.ParseTolerant(DefaultPrometheusVersion)
 	pr := newRuleSelectorForConfigGeneration(PrometheusFormat, promVersion)
-	_, err := pr.generateRulesConfiguration(rules)
+	content, err := pr.generateRulesConfiguration(rules)
 	require.NoError(t, err)
+	// Empty interval and for must be omitted. Prometheus rejects duration "".
+	require.NotContains(t, content, "interval:")
+	require.NotContains(t, content, "for:")
 }
 
 func shouldRejectRuleWithInvalidLabels(t *testing.T) {

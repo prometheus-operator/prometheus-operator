@@ -2918,7 +2918,7 @@ func (in *PrometheusSpec) DeepCopyInto(out *PrometheusSpec) {
 	}
 	if in.RuleQueryOffset != nil {
 		in, out := &in.RuleQueryOffset, &out.RuleQueryOffset
-		*out = new(Duration)
+		*out = new(NonEmptyDuration)
 		**out = **in
 	}
 }

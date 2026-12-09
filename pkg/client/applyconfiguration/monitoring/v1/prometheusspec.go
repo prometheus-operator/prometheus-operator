@@ -152,10 +152,10 @@ type PrometheusSpecApplyConfiguration struct {
 	Exemplars *ExemplarsApplyConfiguration `json:"exemplars,omitempty"`
 	// evaluationInterval defines the interval between rule evaluations.
 	// Default: "30s"
-	EvaluationInterval *monitoringv1.Duration `json:"evaluationInterval,omitempty"`
+	EvaluationInterval *monitoringv1.NonEmptyDuration `json:"evaluationInterval,omitempty"`
 	// ruleQueryOffset defines the offset the rule evaluation timestamp of this particular group by the specified duration into the past.
 	// It requires Prometheus >= v2.53.0.
-	RuleQueryOffset *monitoringv1.Duration `json:"ruleQueryOffset,omitempty"`
+	RuleQueryOffset *monitoringv1.NonEmptyDuration `json:"ruleQueryOffset,omitempty"`
 	// enableAdminAPI defines access to the Prometheus web admin API.
 	//
 	// WARNING: Enabling the admin APIs enables mutating endpoints, to delete data,
@@ -347,7 +347,7 @@ func (b *PrometheusSpecApplyConfiguration) WithLogFormat(value string) *Promethe
 // WithScrapeInterval sets the ScrapeInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the ScrapeInterval field is set to the value of the last call.
-func (b *PrometheusSpecApplyConfiguration) WithScrapeInterval(value monitoringv1.Duration) *PrometheusSpecApplyConfiguration {
+func (b *PrometheusSpecApplyConfiguration) WithScrapeInterval(value monitoringv1.NonEmptyDuration) *PrometheusSpecApplyConfiguration {
 	b.CommonPrometheusFieldsApplyConfiguration.ScrapeInterval = &value
 	return b
 }
@@ -355,7 +355,7 @@ func (b *PrometheusSpecApplyConfiguration) WithScrapeInterval(value monitoringv1
 // WithScrapeTimeout sets the ScrapeTimeout field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the ScrapeTimeout field is set to the value of the last call.
-func (b *PrometheusSpecApplyConfiguration) WithScrapeTimeout(value monitoringv1.Duration) *PrometheusSpecApplyConfiguration {
+func (b *PrometheusSpecApplyConfiguration) WithScrapeTimeout(value monitoringv1.NonEmptyDuration) *PrometheusSpecApplyConfiguration {
 	b.CommonPrometheusFieldsApplyConfiguration.ScrapeTimeout = &value
 	return b
 }
@@ -1261,7 +1261,7 @@ func (b *PrometheusSpecApplyConfiguration) WithExemplars(value *ExemplarsApplyCo
 // WithEvaluationInterval sets the EvaluationInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the EvaluationInterval field is set to the value of the last call.
-func (b *PrometheusSpecApplyConfiguration) WithEvaluationInterval(value monitoringv1.Duration) *PrometheusSpecApplyConfiguration {
+func (b *PrometheusSpecApplyConfiguration) WithEvaluationInterval(value monitoringv1.NonEmptyDuration) *PrometheusSpecApplyConfiguration {
 	b.EvaluationInterval = &value
 	return b
 }
@@ -1269,7 +1269,7 @@ func (b *PrometheusSpecApplyConfiguration) WithEvaluationInterval(value monitori
 // WithRuleQueryOffset sets the RuleQueryOffset field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RuleQueryOffset field is set to the value of the last call.
-func (b *PrometheusSpecApplyConfiguration) WithRuleQueryOffset(value monitoringv1.Duration) *PrometheusSpecApplyConfiguration {
+func (b *PrometheusSpecApplyConfiguration) WithRuleQueryOffset(value monitoringv1.NonEmptyDuration) *PrometheusSpecApplyConfiguration {
 	b.RuleQueryOffset = &value
 	return b
 }

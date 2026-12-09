@@ -163,7 +163,7 @@ func (in *AzureSDConfig) DeepCopyInto(out *AzureSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.Port != nil {
@@ -286,7 +286,7 @@ func (in *ConsulSDConfig) DeepCopyInto(out *ConsulSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.BasicAuth != nil {
@@ -342,7 +342,7 @@ func (in *DNSSDConfig) DeepCopyInto(out *DNSSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.Type != nil {
@@ -418,7 +418,7 @@ func (in *DigitalOceanSDConfig) DeepCopyInto(out *DigitalOceanSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 }
@@ -517,7 +517,7 @@ func (in *DockerSDConfig) DeepCopyInto(out *DockerSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.BasicAuth != nil {
@@ -574,7 +574,7 @@ func (in *DockerSwarmSDConfig) DeepCopyInto(out *DockerSwarmSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.BasicAuth != nil {
@@ -650,7 +650,7 @@ func (in *EC2SDConfig) DeepCopyInto(out *EC2SDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.Filters != nil {
@@ -834,7 +834,7 @@ func (in *EurekaSDConfig) DeepCopyInto(out *EurekaSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 }
@@ -859,7 +859,7 @@ func (in *FileSDConfig) DeepCopyInto(out *FileSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 }
@@ -925,7 +925,7 @@ func (in *GCESDConfig) DeepCopyInto(out *GCESDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.Port != nil {
@@ -1011,7 +1011,7 @@ func (in *HTTPSDConfig) DeepCopyInto(out *HTTPSDConfig) {
 	*out = *in
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.BasicAuth != nil {
@@ -1098,7 +1098,7 @@ func (in *HetznerSDConfig) DeepCopyInto(out *HetznerSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.LabelSelector != nil {
@@ -1158,7 +1158,7 @@ func (in *IonosSDConfig) DeepCopyInto(out *IonosSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	in.Authorization.DeepCopyInto(&out.Authorization)
@@ -1313,7 +1313,7 @@ func (in *KumaSDConfig) DeepCopyInto(out *KumaSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.FetchTimeout != nil {
@@ -1394,7 +1394,7 @@ func (in *LightSailSDConfig) DeepCopyInto(out *LightSailSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.Port != nil {
@@ -1465,7 +1465,7 @@ func (in *LinodeSDConfig) DeepCopyInto(out *LinodeSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.Authorization != nil {
@@ -1664,7 +1664,7 @@ func (in *NomadSDConfig) DeepCopyInto(out *NomadSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.Region != nil {
@@ -1732,7 +1732,7 @@ func (in *OVHCloudSDConfig) DeepCopyInto(out *OVHCloudSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 }
@@ -1812,7 +1812,7 @@ func (in *OpenStackSDConfig) DeepCopyInto(out *OpenStackSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.Port != nil {
@@ -2197,7 +2197,7 @@ func (in *PuppetDBSDConfig) DeepCopyInto(out *PuppetDBSDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.Port != nil {
@@ -2799,7 +2799,7 @@ func (in *ScalewaySDConfig) DeepCopyInto(out *ScalewaySDConfig) {
 	}
 	if in.RefreshInterval != nil {
 		in, out := &in.RefreshInterval, &out.RefreshInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	in.ProxyConfig.DeepCopyInto(&out.ProxyConfig)
@@ -3056,12 +3056,12 @@ func (in *ScrapeConfigSpec) DeepCopyInto(out *ScrapeConfigSpec) {
 	}
 	if in.ScrapeInterval != nil {
 		in, out := &in.ScrapeInterval, &out.ScrapeInterval
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.ScrapeTimeout != nil {
 		in, out := &in.ScrapeTimeout, &out.ScrapeTimeout
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	if in.ScrapeProtocols != nil {
