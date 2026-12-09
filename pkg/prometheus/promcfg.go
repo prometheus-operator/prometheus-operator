@@ -176,8 +176,9 @@ func NewConfigGenerator(
 	}
 
 	cg := &ConfigGenerator{
-		logger: logger,
-		prom:   p,
+		logger:       logger,
+		prom:         p,
+		googleIAMDir: GoogleIAMDir,
 	}
 
 	if cg.prom == nil {
@@ -3110,11 +3111,7 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 	if spec.GoogleIAM != nil {
 		googleIAM := yaml.MapSlice{}
 		if cred := spec.GoogleIAM.Credentials; cred != nil {
-			dir := cg.googleIAMDir
-			if dir == "" {
-				dir = GoogleIAMDir
-			}
-			googleIAM = append(googleIAM, yaml.MapItem{Key: "credentials_file", Value: path.Join(dir, cred.Name, cred.Key)})
+			googleIAM = append(googleIAM, yaml.MapItem{Key: "credentials_file", Value: path.Join(cg.googleIAMDir, cred.Name, cred.Key)})
 		}
 
 		cfg = cg.WithMinimumVersion(GoogleIAMMinVersion).AppendMapItem(cfg, "google_iam", googleIAM)
