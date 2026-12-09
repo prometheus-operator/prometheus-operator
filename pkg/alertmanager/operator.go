@@ -2198,6 +2198,7 @@ func (c *Operator) createOrUpdateWebConfigSecret(ctx context.Context, a *monitor
 		webConfigDir,
 		webConfigSecretName(a.Name),
 		fields,
+		false,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to initialize web config: %w", err)
