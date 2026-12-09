@@ -214,12 +214,6 @@ func (cg *ConfigGenerator) validateRemoteWriteSpec(spec monitoringv1.RemoteWrite
 		}
 	}
 
-	if spec.GoogleIAM != nil && spec.GoogleIAM.Credentials != nil {
-		if spec.GoogleIAM.Credentials.Name == "" || spec.GoogleIAM.Credentials.Key == "" {
-			return fmt.Errorf("googleIAM credentials secret name and key must be non-empty")
-		}
-	}
-
 	lcv, err := validation.NewLabelConfigValidatorFromVersion(cg.version)
 	if err != nil {
 		return fmt.Errorf("failed to create the relabel configuration validator: %w", err)

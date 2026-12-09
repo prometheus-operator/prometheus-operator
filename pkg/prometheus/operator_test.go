@@ -603,30 +603,6 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 			},
 		},
 		{
-			name: "with_GoogleIAM_and_credentials_empty_name",
-			spec: monitoringv1.RemoteWriteSpec{
-				GoogleIAM: &monitoringv1.GoogleIAM{
-					Credentials: &corev1.SecretKeySelector{
-						Key: "key.json",
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
-			name: "with_GoogleIAM_and_credentials_empty_key",
-			spec: monitoringv1.RemoteWriteSpec{
-				GoogleIAM: &monitoringv1.GoogleIAM{
-					Credentials: &corev1.SecretKeySelector{
-						LocalObjectReference: corev1.LocalObjectReference{
-							Name: "gcp-sa",
-						},
-					},
-				},
-			},
-			expectErr: true,
-		},
-		{
 			name: "with_GoogleIAM_and_BasicAuth",
 			spec: monitoringv1.RemoteWriteSpec{
 				GoogleIAM: &monitoringv1.GoogleIAM{},
