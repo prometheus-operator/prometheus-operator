@@ -25,6 +25,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
+	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
@@ -982,6 +983,80 @@ func TestSidecarResources(t *testing.T) {
 		require.NoError(t, err)
 		return sset
 	})
+}
+
+func TestLongRuleConfigMapVolumeName(t *testing.T) {
+	long0 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-0"
+	long1 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-1"
+	dotted := "thanos-ruler-foo.bar-rulefiles-0"
+	require.Greater(t, len(long0), validation.DNS1123LabelMaxLength)
+	require.NotEmpty(t, validation.IsDNS1123Label(dotted))
+	require.Empty(t, validation.IsDNS1123Subdomain(dotted))
+
+	short := "my-configmap"
+	sset, err := makeStatefulSet(&monitoringv1.ThanosRuler{
+		ObjectMeta: metav1.ObjectMeta{Name: "ruler"},
+		Spec:       monitoringv1.ThanosRulerSpec{QueryEndpoints: emptyQueryEndpoints},
+	}, defaultTestConfig, []string{long0, long1, dotted, short}, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+
+	want := map[string]struct{}{long0: {}, long1: {}, dotted: {}, short: {}}
+	names := map[string]string{}
+	for _, vol := range sset.Spec.Template.Spec.Volumes {
+		if vol.ConfigMap == nil {
+			continue
+		}
+		configMapName := vol.ConfigMap.LocalObjectReference.Name
+		if _, ok := want[configMapName]; !ok {
+			continue
+		}
+		names[configMapName] = vol.Name
+	}
+
+	for _, tc := range []struct {
+		name        string
+		configMap   string
+		passthrough bool
+	}{
+		{name: "long name", configMap: long0},
+		{name: "second long name", configMap: long1},
+		{name: "dotted name", configMap: dotted},
+		{name: "short name", configMap: short, passthrough: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			volumeName, ok := names[tc.configMap]
+			require.Truef(t, ok, "volume for %s", tc.configMap)
+			require.Empty(t, validation.IsDNS1123Label(volumeName))
+			if tc.passthrough {
+				require.Equal(t, tc.configMap, volumeName)
+			} else {
+				require.NotEqual(t, tc.configMap, volumeName)
+			}
+			if strings.Contains(tc.configMap, ".") {
+				require.NotContains(t, volumeName, ".")
+			}
+
+			found := false
+			check := func(mounts []corev1.VolumeMount) {
+				for _, m := range mounts {
+					if strings.HasSuffix(m.MountPath, "/"+tc.configMap) {
+						found = true
+						require.Equal(t, volumeName, m.Name)
+					}
+				}
+			}
+			for _, c := range sset.Spec.Template.Spec.Containers {
+				check(c.VolumeMounts)
+			}
+			for _, c := range sset.Spec.Template.Spec.InitContainers {
+				check(c.VolumeMounts)
+			}
+			require.Truef(t, found, "mount for %s", tc.configMap)
+		})
+	}
+
+	require.Len(t, names, 4)
+	require.NotEqual(t, names[long0], names[long1])
 }
 
 func TestStatefulSetMinReadySeconds(t *testing.T) {

@@ -32,6 +32,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
+	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/client-go/kubernetes/fake"
 	"k8s.io/utils/ptr"
 
@@ -435,6 +436,96 @@ func TestStatefulSetVolumeInitial(t *testing.T) {
 
 	require.Equalf(t, expected.Spec.Template.Spec.Volumes, sset.Spec.Template.Spec.Volumes, "expected volumes to match \n%s", pretty.Compare(expected.Spec.Template.Spec.Volumes, sset.Spec.Template.Spec.Volumes))
 	require.Equalf(t, expected.Spec.Template.Spec.Containers[0].VolumeMounts, sset.Spec.Template.Spec.Containers[0].VolumeMounts, "expected volume mounts to match \n%s", pretty.Compare(expected.Spec.Template.Spec.Containers[0].VolumeMounts, sset.Spec.Template.Spec.Containers[0].VolumeMounts))
+}
+
+func TestLongRuleConfigMapVolumeName(t *testing.T) {
+	long0 := "prometheus-" + strings.Repeat("a", 50) + "-rulefiles-0"
+	long1 := "prometheus-" + strings.Repeat("a", 50) + "-rulefiles-1"
+	dotted := "prometheus-foo.bar-rulefiles-0"
+	require.Greater(t, len(long0), validation.DNS1123LabelMaxLength)
+	require.NotEmpty(t, validation.IsDNS1123Label(dotted))
+	require.Empty(t, validation.IsDNS1123Subdomain(dotted))
+
+	p := monitoringv1.Prometheus{
+		ObjectMeta: metav1.ObjectMeta{Name: "volume-init-test"},
+	}
+	logger := prompkg.NewLogger()
+	cg, err := prompkg.NewConfigGenerator(logger, &p)
+	require.NoError(t, err)
+	shardedSecret, err := operator.ReconcileShardedSecret(
+		context.Background(),
+		map[string][]byte{},
+		fake.NewClientset(),
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: prompkg.TLSAssetsSecretName(&p), Namespace: "test"}},
+	)
+	require.NoError(t, err)
+
+	short := "rules-configmap-one"
+	sset, err := makeStatefulSet("volume-init-test", &p, defaultTestConfig, cg, []string{long0, long1, dotted, short}, "", 0, shardedSecret)
+	require.NoError(t, err)
+
+	want := map[string]struct{}{long0: {}, long1: {}, dotted: {}, short: {}}
+	names := map[string]string{}
+	for _, vol := range sset.Spec.Template.Spec.Volumes {
+		if vol.ConfigMap == nil {
+			continue
+		}
+		configMapName := vol.ConfigMap.LocalObjectReference.Name
+		if _, ok := want[configMapName]; !ok {
+			continue
+		}
+		names[configMapName] = vol.Name
+	}
+
+	for _, tc := range []struct {
+		name        string
+		configMap   string
+		passthrough bool
+	}{
+		{name: "long name", configMap: long0},
+		{name: "second long name", configMap: long1},
+		{name: "dotted name", configMap: dotted},
+		{name: "short name", configMap: short, passthrough: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			volumeName, ok := names[tc.configMap]
+			require.Truef(t, ok, "volume for %s", tc.configMap)
+			require.Empty(t, validation.IsDNS1123Label(volumeName))
+			if tc.passthrough {
+				require.Equal(t, tc.configMap, volumeName)
+			} else {
+				require.NotEqual(t, tc.configMap, volumeName)
+			}
+			if strings.Contains(tc.configMap, ".") {
+				require.NotContains(t, volumeName, ".")
+			}
+			assertRuleConfigMapMounted(t, sset, tc.configMap, volumeName)
+		})
+	}
+
+	require.Len(t, names, 4)
+	require.NotEqual(t, names[long0], names[long1])
+}
+
+func assertRuleConfigMapMounted(t *testing.T, sset *appsv1.StatefulSet, configMapName, volumeName string) {
+	t.Helper()
+	found := false
+	check := func(mounts []corev1.VolumeMount) {
+		for _, m := range mounts {
+			if strings.HasSuffix(m.MountPath, "/"+configMapName) {
+				found = true
+				require.Equal(t, volumeName, m.Name)
+				require.Empty(t, validation.IsDNS1123Label(m.Name))
+			}
+		}
+	}
+	for _, c := range sset.Spec.Template.Spec.Containers {
+		check(c.VolumeMounts)
+	}
+	for _, c := range sset.Spec.Template.Spec.InitContainers {
+		check(c.VolumeMounts)
+	}
+	require.Truef(t, found, "mount for %s", configMapName)
 }
 
 func TestAdditionalConfigMap(t *testing.T) {
