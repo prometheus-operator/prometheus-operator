@@ -38,15 +38,29 @@ import (
 // config-reloader) and memory is only consumed for the data actually stored.
 var configOutVolumeSizeLimit = resource.MustParse("100Mi")
 
-// ConfigOutEmptyDir returns the EmptyDir volume source for the volume into
-// which the config-reloader writes the uncompressed configuration.
-func ConfigOutEmptyDir() *corev1.EmptyDirVolumeSource {
+// configOutVolumeName is the name of the volume into which the
+// config-reloader writes the uncompressed configuration.
+const configOutVolumeName = "config-out"
+
+// ConfigOutVolume returns the volume into which the config-reloader writes
+// the uncompressed configuration and a read-only mount of this volume at
+// mountPath.
+func ConfigOutVolume(mountPath string) (corev1.Volume, corev1.VolumeMount) {
 	sizeLimit := configOutVolumeSizeLimit.DeepCopy()
 
-	return &corev1.EmptyDirVolumeSource{
-		// tmpfs is used here to avoid writing sensitive data into disk.
-		Medium:    corev1.StorageMediumMemory,
-		SizeLimit: &sizeLimit,
+	return corev1.Volume{
+		Name: configOutVolumeName,
+		VolumeSource: corev1.VolumeSource{
+			EmptyDir: &corev1.EmptyDirVolumeSource{
+				// tmpfs is used here to avoid writing sensitive data into disk.
+				Medium:    corev1.StorageMediumMemory,
+				SizeLimit: &sizeLimit,
+			},
+		},
+	}, corev1.VolumeMount{
+		Name:      configOutVolumeName,
+		ReadOnly:  true,
+		MountPath: mountPath,
 	}
 }
 

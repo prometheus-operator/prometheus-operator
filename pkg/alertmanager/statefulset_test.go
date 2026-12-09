@@ -239,7 +239,7 @@ func TestConfigOutVolumeSizeLimit(t *testing.T) {
 
 	var configOut *corev1.Volume
 	for i, v := range sset.Spec.Template.Spec.Volumes {
-		if v.Name == alertmanagerConfigOutVolumeName {
+		if v.Name == "config-out" {
 			configOut = &sset.Spec.Template.Spec.Volumes[i]
 		}
 	}

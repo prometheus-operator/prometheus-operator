@@ -58,7 +58,6 @@ const (
 	clusterTLSConfigDir                = "/etc/alertmanager/cluster_tls_config"
 	alertmanagerConfigVolumeName       = "config-volume"
 	alertmanagerConfigDir              = "/etc/alertmanager/config"
-	alertmanagerConfigOutVolumeName    = "config-out"
 	alertmanagerConfigOutDir           = "/etc/alertmanager/config_out"
 	alertmanagerConfigFile             = "alertmanager.yaml"
 	alertmanagerConfigFileCompressed   = "alertmanager.yaml.gz"
@@ -536,6 +535,10 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 	// regular rolling update.
 	amArgs = append(amArgs, monitoringv1.Argument{Name: "cluster.reconnect-timeout", Value: "5m"})
 
+	configOutVolume, configOutVolumeMount := operator.ConfigOutVolume(alertmanagerConfigOutDir)
+	configReloaderConfigOutVolumeMount := configOutVolumeMount
+	configReloaderConfigOutVolumeMount.ReadOnly = false
+
 	volumes := []corev1.Volume{
 		{
 			Name: alertmanagerConfigVolumeName,
@@ -546,12 +549,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			},
 		},
 		tlsSecrets.Volume(tlsAssetsVolumeName),
-		{
-			Name: alertmanagerConfigOutVolumeName,
-			VolumeSource: corev1.VolumeSource{
-				EmptyDir: operator.ConfigOutEmptyDir(),
-			},
-		},
+		configOutVolume,
 	}
 
 	volName := volumeName(a.Name)
@@ -566,11 +564,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			Name:      alertmanagerConfigVolumeName,
 			MountPath: alertmanagerConfigDir,
 		},
-		{
-			Name:      alertmanagerConfigOutVolumeName,
-			ReadOnly:  true,
-			MountPath: alertmanagerConfigOutDir,
-		},
+		configOutVolumeMount,
 		{
 			Name:      tlsAssetsVolumeName,
 			ReadOnly:  true,
@@ -592,10 +586,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			MountPath: alertmanagerConfigDir,
 			ReadOnly:  true,
 		},
-		{
-			Name:      alertmanagerConfigOutVolumeName,
-			MountPath: alertmanagerConfigOutDir,
-		},
+		configReloaderConfigOutVolumeMount,
 	}
 
 	amCfg := a.Spec.AlertmanagerConfiguration
