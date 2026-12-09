@@ -549,10 +549,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 		{
 			Name: alertmanagerConfigOutVolumeName,
 			VolumeSource: corev1.VolumeSource{
-				EmptyDir: &corev1.EmptyDirVolumeSource{
-					// tmpfs is used here to avoid writing sensitive data into disk.
-					Medium: corev1.StorageMediumMemory,
-				},
+				EmptyDir: operator.ConfigOutEmptyDir(),
 			},
 		},
 	}

@@ -23,8 +23,32 @@ import (
 	"strconv"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/util/intstr"
 )
+
+// configOutVolumeSizeLimit is the size limit of the volume into which the
+// config-reloader writes the uncompressed configuration.
+//
+// The configuration is read from a gzip-compressed Secret (at most 1MiB) and
+// the config-reloader writes a temporary file before renaming it, so the
+// volume briefly holds 2 copies of the configuration. The value leaves ample
+// headroom: because the volume is memory-backed, its content is charged to
+// the memory limit of the writing container (50Mi by default for the
+// config-reloader) and memory is only consumed for the data actually stored.
+var configOutVolumeSizeLimit = resource.MustParse("100Mi")
+
+// ConfigOutEmptyDir returns the EmptyDir volume source for the volume into
+// which the config-reloader writes the uncompressed configuration.
+func ConfigOutEmptyDir() *corev1.EmptyDirVolumeSource {
+	sizeLimit := configOutVolumeSizeLimit.DeepCopy()
+
+	return &corev1.EmptyDirVolumeSource{
+		// tmpfs is used here to avoid writing sensitive data into disk.
+		Medium:    corev1.StorageMediumMemory,
+		SizeLimit: &sizeLimit,
+	}
+}
 
 const (
 	configReloaderPort     = 8080

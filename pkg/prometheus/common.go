@@ -285,10 +285,7 @@ func BuildCommonVolumes(p monitoringv1.PrometheusInterface, tlsSecrets *operator
 		{
 			Name: "config-out",
 			VolumeSource: corev1.VolumeSource{
-				EmptyDir: &corev1.EmptyDirVolumeSource{
-					// tmpfs is used here to avoid writing sensitive data into disk.
-					Medium: corev1.StorageMediumMemory,
-				},
+				EmptyDir: operator.ConfigOutEmptyDir(),
 			},
 		},
 	}
