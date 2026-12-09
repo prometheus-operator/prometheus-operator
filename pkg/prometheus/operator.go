@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/common/model"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -225,6 +226,14 @@ func (cg *ConfigGenerator) validateRemoteWriteSpec(spec monitoringv1.RemoteWrite
 		return err
 	}
 
+	if err := validateQueueConfig(spec.QueueConfig); err != nil {
+		return fmt.Errorf("queueConfig: %w", err)
+	}
+
+	if err := validateMetadataConfig(spec); err != nil {
+		return fmt.Errorf("metadataConfig: %w", err)
+	}
+
 	return spec.Validate()
 }
 
@@ -266,6 +275,77 @@ func validateRemoteHeaders(headers map[string]string) error {
 		if reservedRemoteHeaders.Has(h) {
 			return fmt.Errorf("headers: %q is a reserved header and can't be set", header)
 		}
+	}
+
+	return nil
+}
+
+// validateQueueConfig returns an error if maxBackoff is less than minBackoff,
+// which makes Prometheus fail to load its configuration. These fields aren't
+// validated by the CRD because CEL can't compare durations within the cost
+// budget.
+func validateQueueConfig(qc *monitoringv1.QueueConfig) error {
+	if qc == nil || (qc.MinBackoff == nil && qc.MaxBackoff == nil) {
+		return nil
+	}
+
+	minBackoff := ptr.Deref(qc.MinBackoff, defaultQueueMinBackoff)
+	maxBackoff := ptr.Deref(qc.MaxBackoff, defaultQueueMaxBackoff)
+
+	minDuration, err := model.ParseDuration(string(minBackoff))
+	if err != nil {
+		return fmt.Errorf("invalid minBackoff: %w", err)
+	}
+
+	maxDuration, err := model.ParseDuration(string(maxBackoff))
+	if err != nil {
+		return fmt.Errorf("invalid maxBackoff: %w", err)
+	}
+
+	// The values contradict each other. Prometheus rejects them since v3.12.0.
+	if maxDuration < minDuration {
+		return fmt.Errorf(
+			"maxBackoff (%s) must not be less than minBackoff (%s)",
+			describeBackoff(qc.MaxBackoff, maxBackoff),
+			describeBackoff(qc.MinBackoff, minBackoff),
+		)
+	}
+
+	return nil
+}
+
+// describeBackoff returns the value to print in an error message, telling
+// whether it's the default value.
+func describeBackoff(set *monitoringv1.Duration, value monitoringv1.Duration) string {
+	if set == nil {
+		return "default " + string(value)
+	}
+
+	return string(value)
+}
+
+// validateMetadataConfig returns an error if sendInterval isn't greater than
+// zero when the metadata is sent with Remote Write 1.0. This field isn't
+// validated by the CRD because CEL can't parse durations within the cost
+// budget.
+func validateMetadataConfig(spec monitoringv1.RemoteWriteSpec) error {
+	mc := spec.MetadataConfig
+	if mc == nil || !mc.Send || ptr.Deref(spec.MessageVersion, "") == monitoringv1.RemoteWriteMessageVersion2_0 {
+		return nil
+	}
+
+	// The operator doesn't write an empty interval.
+	if mc.SendInterval == "" {
+		return nil
+	}
+
+	sendInterval, err := model.ParseDuration(string(mc.SendInterval))
+	if err != nil {
+		return fmt.Errorf("invalid sendInterval: %w", err)
+	}
+
+	if sendInterval <= 0 {
+		return fmt.Errorf("sendInterval (%s) must be greater than 0", mc.SendInterval)
 	}
 
 	return nil

@@ -1954,19 +1954,28 @@ const (
 
 // QueueConfig allows the tuning of remote write's queue_config parameters.
 // This object is referenced in the RemoteWriteSpec object.
+// +kubebuilder:validation:XValidation:rule="has(self.minShards) ? self.minShards <= (has(self.maxShards) && self.maxShards != 0 ? self.maxShards : 50) : true",message="minShards must be less than or equal to maxShards (50 if unset or zero)"
 // +k8s:openapi-gen=true
 type QueueConfig struct {
 	// capacity defines the number of samples to buffer per shard before we start
 	// dropping them.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	Capacity int `json:"capacity,omitempty"`
 	// minShards defines the minimum number of shards, i.e. amount of concurrency.
+	//
+	// If unset or zero, the operator assumes 1.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MinShards int `json:"minShards,omitempty"`
 	// maxShards defines the maximum number of shards, i.e. amount of concurrency.
+	//
+	// If unset or zero, the operator assumes 50.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MaxShards int `json:"maxShards,omitempty"`
 	// maxSamplesPerSend defines the maximum number of samples per send.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MaxSamplesPerSend int `json:"maxSamplesPerSend,omitempty"`
 	// batchSendDeadline defines the maximum time a sample will wait in buffer.
@@ -1976,9 +1985,13 @@ type QueueConfig struct {
 	// +optional
 	MaxRetries int `json:"maxRetries,omitempty"`
 	// minBackoff defines the initial retry delay. Gets doubled for every retry.
+	//
+	// If unset, the operator assumes 30ms.
 	// +optional
 	MinBackoff *Duration `json:"minBackoff,omitempty"`
 	// maxBackoff defines the maximum retry delay.
+	//
+	// If unset, the operator assumes 5s.
 	// +optional
 	MaxBackoff *Duration `json:"maxBackoff,omitempty"`
 	// retryOnRateLimit defines the retry upon receiving a 429 status code from the remote-write storage.
