@@ -398,9 +398,6 @@ func BuildGoogleIAMVolumes(rws []monitoringv1.RemoteWriteSpec, mountDir string) 
 			continue
 		}
 		cred := rw.GoogleIAM.Credentials
-		if cred.Name == "" || cred.Key == "" {
-			continue
-		}
 		if secretKeys[cred.Name] == nil {
 			secretKeys[cred.Name] = sets.New[string]()
 		}
