@@ -18,6 +18,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,10 +28,12 @@ import (
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/client-go/kubernetes/fake"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
+	"github.com/prometheus-operator/prometheus-operator/pkg/namespacelabeler"
 )
 
 func TestMakeRulesConfigMaps(t *testing.T) {
@@ -76,6 +79,7 @@ func newRuleSelectorForConfigGeneration(ruleFormat RuleConfigurationFormat, vers
 	return PrometheusRuleSelector{
 		ruleFormat: ruleFormat,
 		version:    version,
+		nsLabeler:  namespacelabeler.New("", nil, false),
 		logger:     logger,
 	}
 }
@@ -829,4 +833,80 @@ func TestPrometheusRuleSync(t *testing.T) {
 			prs.AppendConfigMapNames([]string{"prometheus-foo-rulefiles-0", "prometheus-foo-rulefiles-1", "prometheus-foo-rulefiles-2"}, 3),
 		)
 	})
+}
+
+func TestSelectRulesCountsRejectedRules(t *testing.T) {
+	newRule := func(name, expr string) *monitoringv1.PrometheusRule {
+		return &monitoringv1.PrometheusRule{
+			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "ns", UID: "uid-" + types.UID(name)},
+			Spec: monitoringv1.PrometheusRuleSpec{
+				Groups: []monitoringv1.RuleGroup{{
+					Name:  "group",
+					Rules: []monitoringv1.Rule{{Record: "rec", Expr: intstr.FromString(expr)}},
+				}},
+			},
+		}
+	}
+
+	for _, tc := range []struct {
+		name             string
+		enforcedNsLabel  string
+		parserOptions    parser.Options
+		expectedAccepted []string
+		expectedRejected []string
+	}{
+		{
+			name:             "invalid expression without namespace enforcement",
+			expectedAccepted: []string{"ns/valid"},
+			expectedRejected: []string{"ns/experimental", "ns/invalid"},
+		},
+		{
+			name:             "invalid expression with namespace enforcement",
+			enforcedNsLabel:  "namespace",
+			expectedAccepted: []string{"ns/valid"},
+			expectedRejected: []string{"ns/experimental", "ns/invalid"},
+		},
+		{
+			name:             "experimental function with namespace enforcement and parser option",
+			enforcedNsLabel:  "namespace",
+			parserOptions:    parser.Options{EnableExperimentalFunctions: true},
+			expectedAccepted: []string{"ns/experimental", "ns/valid"},
+			expectedRejected: []string{"ns/invalid"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prs := newRuleSelectorForConfigGeneration(PrometheusFormat, semver.MustParse("3.0.0"))
+			prs.nsLabeler = namespacelabeler.New(tc.enforcedNsLabel, nil, true)
+			prs.parserOptions = tc.parserOptions
+			prs.eventRecorder = NewFakeRecorder(10, nil)
+
+			promRules := map[string]*monitoringv1.PrometheusRule{}
+			for _, r := range []*monitoringv1.PrometheusRule{
+				newRule("valid", "up"),
+				newRule("experimental", "limitk(5, up)"),
+				newRule("invalid", "up{"),
+			} {
+				promRules[r.Name+".yaml"] = r
+			}
+
+			selection := prs.selectRules(promRules)
+
+			require.Equal(t, len(promRules), selection.SelectedLen())
+			require.Equal(t, len(tc.expectedRejected), selection.RejectedLen())
+
+			var accepted, rejected []string
+			for k, r := range selection.Selected() {
+				if r.err != nil {
+					require.Equal(t, InvalidConfigurationEvent, r.reason)
+					rejected = append(rejected, k)
+					continue
+				}
+				accepted = append(accepted, k)
+			}
+			slices.Sort(accepted)
+			slices.Sort(rejected)
+			require.Equal(t, tc.expectedAccepted, accepted)
+			require.Equal(t, tc.expectedRejected, rejected)
+		})
+	}
 }
