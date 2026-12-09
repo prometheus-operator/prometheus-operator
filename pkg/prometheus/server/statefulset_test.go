@@ -659,6 +659,37 @@ func TestListenLocalWithWebTLSPrePromtool(t *testing.T) {
 	require.Contains(t, script, "wget -q -O /dev/null --no-check-certificate https://localhost:9090/-/ready")
 }
 
+func TestWebTLSBeforeWebConfig(t *testing.T) {
+	sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
+		Spec: monitoringv1.PrometheusSpec{
+			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+				Version: "v2.23.0",
+				Web: &monitoringv1.PrometheusWebSpec{
+					WebConfigFileFields: monitoringv1.WebConfigFileFields{
+						TLSConfig: &monitoringv1.WebTLSConfig{
+							KeySecret: corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+								Key:                  "tls.key",
+							},
+							Cert: monitoringv1.SecretOrConfigMap{
+								Secret: &corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+									Key:                  "tls.crt",
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	probe := sset.Spec.Template.Spec.Containers[0].ReadinessProbe
+	require.NotNil(t, probe.HTTPGet)
+	require.Empty(t, probe.HTTPGet.Scheme)
+}
+
 func TestListenTLS(t *testing.T) {
 	sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
 		Spec: monitoringv1.PrometheusSpec{
