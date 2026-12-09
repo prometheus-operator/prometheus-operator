@@ -280,12 +280,27 @@ func validateRemoteHeaders(headers map[string]string) error {
 	return nil
 }
 
-// validateQueueConfig returns an error if maxBackoff is less than minBackoff,
-// which makes Prometheus fail to load its configuration. These fields aren't
-// validated by the CRD because CEL can't compare durations within the cost
+// validateQueueConfig returns an error if batchSendDeadline isn't greater than
+// zero or if maxBackoff is less than minBackoff. These fields aren't validated
+// by the CRD because CEL can't parse or compare durations within the cost
 // budget.
 func validateQueueConfig(qc *monitoringv1.QueueConfig) error {
-	if qc == nil || (qc.MinBackoff == nil && qc.MaxBackoff == nil) {
+	if qc == nil {
+		return nil
+	}
+
+	if qc.BatchSendDeadline != nil {
+		batchSendDeadline, err := model.ParseDuration(string(*qc.BatchSendDeadline))
+		if err != nil {
+			return fmt.Errorf("invalid batchSendDeadline: %w", err)
+		}
+
+		if batchSendDeadline <= 0 {
+			return fmt.Errorf("batchSendDeadline (%s) must be greater than 0", *qc.BatchSendDeadline)
+		}
+	}
+
+	if qc.MinBackoff == nil && qc.MaxBackoff == nil {
 		return nil
 	}
 

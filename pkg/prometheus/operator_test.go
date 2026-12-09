@@ -534,6 +534,35 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 			expectErr: true,
 		},
 		{
+			name: "with_queueConfig_valid_batchSendDeadline",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					BatchSendDeadline: new(monitoringv1.Duration("5s")),
+				},
+			},
+		},
+		{
+			name: "with_queueConfig_zero_batchSendDeadline",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					BatchSendDeadline: new(monitoringv1.Duration("0s")),
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_empty_queueConfig_batchSendDeadline",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					BatchSendDeadline: new(monitoringv1.Duration("")),
+				},
+			},
+			expectErr: true,
+		},
+		{
 			name: "with_metadataConfig_send_enabled_and_default_values",
 			spec: monitoringv1.RemoteWriteSpec{
 				URL: monitoringv1.URL("http://example.com"),
