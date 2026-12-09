@@ -1016,7 +1016,7 @@ func (cg *ConfigGenerator) GenerateServerConfiguration(
 
 	// validates the value of scrapeTimeout based on scrapeInterval
 	if cpf.ScrapeTimeout != "" {
-		if err := CompareScrapeTimeoutToScrapeInterval(cpf.ScrapeTimeout, cpf.ScrapeInterval); err != nil {
+		if err := CompareScrapeTimeoutToScrapeInterval(monitoringv1.Duration(cpf.ScrapeTimeout), monitoringv1.Duration(cpf.ScrapeInterval)); err != nil {
 			return nil, err
 		}
 	}
@@ -3210,7 +3210,7 @@ func (cg *ConfigGenerator) appendRuntime(slice yaml.MapSlice) yaml.MapSlice {
 	return cg.AppendMapItem(slice, "runtime", runtimeSlice)
 }
 
-func (cg *ConfigGenerator) appendEvaluationInterval(slice yaml.MapSlice, evaluationInterval monitoringv1.Duration) yaml.MapSlice {
+func (cg *ConfigGenerator) appendEvaluationInterval(slice yaml.MapSlice, evaluationInterval monitoringv1.NonEmptyDuration) yaml.MapSlice {
 	if evaluationInterval == "" {
 		return slice
 	}
@@ -3263,11 +3263,11 @@ func (cg *ConfigGenerator) appendExternalLabels(slice yaml.MapSlice) yaml.MapSli
 }
 
 // Prometheus rejects an empty duration string. Nil and "" are unset; any other value, including "0", is kept.
-func nonEmptyDuration(d *monitoringv1.Duration) bool {
+func nonEmptyDuration(d *monitoringv1.NonEmptyDuration) bool {
 	return d != nil && *d != ""
 }
 
-func (cg *ConfigGenerator) appendRuleQueryOffset(slice yaml.MapSlice, ruleQueryOffset *monitoringv1.Duration) yaml.MapSlice {
+func (cg *ConfigGenerator) appendRuleQueryOffset(slice yaml.MapSlice, ruleQueryOffset *monitoringv1.NonEmptyDuration) yaml.MapSlice {
 	if !nonEmptyDuration(ruleQueryOffset) {
 		return slice
 	}
@@ -3388,7 +3388,7 @@ func (cg *ConfigGenerator) GenerateAgentConfiguration(
 
 	// validates the value of scrapeTimeout based on scrapeInterval
 	if cpf.ScrapeTimeout != "" {
-		if err := CompareScrapeTimeoutToScrapeInterval(cpf.ScrapeTimeout, cpf.ScrapeInterval); err != nil {
+		if err := CompareScrapeTimeoutToScrapeInterval(monitoringv1.Duration(cpf.ScrapeTimeout), monitoringv1.Duration(cpf.ScrapeInterval)); err != nil {
 			return nil, err
 		}
 	}

@@ -2931,7 +2931,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 								},
 							},
 						},
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						EnableHTTP2:     new(true),
 					},
 				}

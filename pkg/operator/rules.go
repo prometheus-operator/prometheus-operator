@@ -125,7 +125,6 @@ func (prs *PrometheusRuleSelector) generateRulesConfiguration(promRule *monitori
 	promRuleSpec := promRule.Spec
 
 	promRuleSpec = prs.sanitizePrometheusRulesSpec(promRuleSpec, logger)
-	promRuleSpec = dropEmptyRuleDurations(promRuleSpec)
 
 	content, err := yaml.Marshal(promRuleSpec)
 	if err != nil {
@@ -197,7 +196,7 @@ func (prs *PrometheusRuleSelector) sanitizePrometheusRulesSpec(promRuleSpec moni
 		}
 	}
 
-	return promRuleSpec
+	return dropEmptyRuleDurations(promRuleSpec)
 }
 
 // dropEmptyRuleDurations turns empty interval and for values into nil so they

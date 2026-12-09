@@ -47,7 +47,7 @@ type GCESDConfigApplyConfiguration struct {
 	Filter *string `json:"filter,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// port defines the port to scrape metrics from. If using the public IP address, this must
 	// instead be specified in the relabeling rule.
 	Port *int32 `json:"port,omitempty"`
@@ -88,7 +88,7 @@ func (b *GCESDConfigApplyConfiguration) WithFilter(value string) *GCESDConfigApp
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *GCESDConfigApplyConfiguration) WithRefreshInterval(value v1.Duration) *GCESDConfigApplyConfiguration {
+func (b *GCESDConfigApplyConfiguration) WithRefreshInterval(value v1.NonEmptyDuration) *GCESDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }

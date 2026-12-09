@@ -258,11 +258,11 @@ type ScrapeConfigSpec struct {
 	MetricsPath *string `json:"metricsPath,omitempty"`
 	// scrapeInterval defines the interval between consecutive scrapes.
 	// +optional
-	ScrapeInterval *v1.Duration `json:"scrapeInterval,omitempty"`
+	ScrapeInterval *v1.NonEmptyDuration `json:"scrapeInterval,omitempty"`
 	// scrapeTimeout defines the number of seconds to wait until a scrape request times out.
 	// The value cannot be greater than the scrape interval otherwise the operator will reject the resource.
 	// +optional
-	ScrapeTimeout *v1.Duration `json:"scrapeTimeout,omitempty"`
+	ScrapeTimeout *v1.NonEmptyDuration `json:"scrapeTimeout,omitempty"`
 	// scrapeProtocols defines the protocols to negotiate during a scrape. It tells clients the
 	// protocols supported by Prometheus in order of preference (from most to least preferred).
 	//
@@ -430,7 +430,7 @@ type FileSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 }
 
 // HTTPSDConfig defines a prometheus HTTP service discovery configuration
@@ -443,7 +443,7 @@ type HTTPSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// basicAuth defines information to use on every scrape request.
 	// More info: https://prometheus.io/docs/operating/configuration/#endpoints
 	// Cannot be set at the same time as `authorization`, or `oAuth2`.
@@ -598,7 +598,7 @@ type ConsulSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// basicAuth defines the information to authenticate against the Consul Server.
 	// More info: https://prometheus.io/docs/operating/configuration/#endpoints
 	// Cannot be set at the same time as `authorization`, or `oauth2`.
@@ -648,7 +648,7 @@ type DNSSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// type defines the type of DNS query to perform. One of SRV, A, AAAA, MX or NS.
 	// If not set, Prometheus uses its default value.
 	//
@@ -698,7 +698,7 @@ type EC2SDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// filters can be used optionally to filter the instance list by other criteria.
 	// Available filter criteria can be found here:
 	// https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_DescribeInstances.html
@@ -768,7 +768,7 @@ type AzureSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// port defines the port to scrape metrics from. If using the public IP address, this must
 	// instead be specified in the relabeling rule.
 	// +kubebuilder:validation:Minimum=0
@@ -833,7 +833,7 @@ type GCESDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// port defines the port to scrape metrics from. If using the public IP address, this must
 	// instead be specified in the relabeling rule.
 	// +kubebuilder:validation:Minimum=0
@@ -940,7 +940,7 @@ type OpenStackSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// port defines the port to scrape metrics from. If using the public IP address, this must
 	// instead be specified in the relabeling rule.
 	// +kubebuilder:validation:Minimum=0
@@ -987,7 +987,7 @@ type DigitalOceanSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 }
 
 // KumaSDConfig allow retrieving scrape targets from Kuma's control plane.
@@ -1005,7 +1005,7 @@ type KumaSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// fetchTimeout defines the time after which the monitoring assignments are refreshed.
 	// +optional
 	FetchTimeout *v1.Duration `json:"fetchTimeout,omitempty"`
@@ -1066,7 +1066,7 @@ type EurekaSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 }
 
 // Docker SD configurations allow retrieving scrape targets from Docker Engine hosts.
@@ -1106,7 +1106,7 @@ type DockerSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// basicAuth defines information to use on every scrape request.
 	// +optional
 	BasicAuth *v1.BasicAuth `json:"basicAuth,omitempty"`
@@ -1172,7 +1172,7 @@ type HetznerSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// labelSelector defines the label selector used to filter the servers when fetching them from the API.
 	// It requires Prometheus >= v3.5.0.
 	// +kubebuilder:validation:MinLength=1
@@ -1196,7 +1196,7 @@ type NomadSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// region defines the Nomad region to query for service discovery.
 	// When specified, only resources within this region will be discovered.
 	// +kubebuilder:validation:MinLength=1
@@ -1273,7 +1273,7 @@ type OVHCloudSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 }
 
 // DockerSwarmRole defines the role of Docker Swarm targets to retrieve.
@@ -1314,7 +1314,7 @@ type DockerSwarmSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// basicAuth defines information to use on every scrape request.
 	// +optional
 	BasicAuth *v1.BasicAuth `json:"basicAuth,omitempty"`
@@ -1358,7 +1358,7 @@ type LinodeSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// authorization defines the header configuration to authenticate against the Linode API.
 	// Cannot be set at the same time as `oauth2`.
 	// +optional
@@ -1398,7 +1398,7 @@ type PuppetDBSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// port defines the port to scrape metrics from. If using the public IP address, this must
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=65535
@@ -1452,7 +1452,7 @@ type LightSailSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// port defines the port to scrape metrics from. If using the public IP address, this must
 	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=65535
@@ -1536,7 +1536,7 @@ type ScalewaySDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// +optional
 	v1.ProxyConfig `json:",inline"`
 	// followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
@@ -1565,7 +1565,7 @@ type IonosSDConfig struct {
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
 	// +optional
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// authorization defines the header configuration to authenticate against the IONOS API.
 	// Cannot be set at the same time as `oauth2`.
 	// +required

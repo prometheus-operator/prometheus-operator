@@ -7508,6 +7508,7 @@ spec:
                   scrapeInterval defines interval between consecutive scrapes.
 
                   Default: "30s"
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               scrapeNativeHistograms:
@@ -7547,6 +7548,7 @@ spec:
                 description: |-
                   scrapeTimeout defines the number of seconds to wait until a scrape request times out.
                   The value cannot be greater than the scrape interval otherwise the operator will reject the resource.
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               secrets:

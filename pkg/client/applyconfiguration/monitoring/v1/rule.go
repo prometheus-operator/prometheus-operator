@@ -36,7 +36,7 @@ type RuleApplyConfiguration struct {
 	// expr defines the PromQL expression to evaluate.
 	Expr *intstr.IntOrString `json:"expr,omitempty"`
 	// for defines how alerts are considered firing once they have been returned for this long.
-	For *monitoringv1.Duration `json:"for,omitempty"`
+	For *monitoringv1.NonEmptyDuration `json:"for,omitempty"`
 	// keep_firing_for defines how long an alert will continue firing after the condition that triggered it has cleared.
 	KeepFiringFor *monitoringv1.NonEmptyDuration `json:"keep_firing_for,omitempty"`
 	// labels defines labels to add or overwrite.
@@ -79,7 +79,7 @@ func (b *RuleApplyConfiguration) WithExpr(value intstr.IntOrString) *RuleApplyCo
 // WithFor sets the For field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the For field is set to the value of the last call.
-func (b *RuleApplyConfiguration) WithFor(value monitoringv1.Duration) *RuleApplyConfiguration {
+func (b *RuleApplyConfiguration) WithFor(value monitoringv1.NonEmptyDuration) *RuleApplyConfiguration {
 	b.For = &value
 	return b
 }

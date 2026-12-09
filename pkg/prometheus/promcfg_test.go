@@ -109,22 +109,22 @@ func TestConfigGeneration(t *testing.T) {
 
 func TestGlobalSettings(t *testing.T) {
 	var (
-		expectedBodySizeLimit         monitoringv1.ByteSize = "1000MB"
-		expectedRuleQueryOffset       monitoringv1.Duration = "30s"
-		expectedSampleLimit           int64                 = 10000
-		expectedTargetLimit           int64                 = 1000
-		expectedLabelLimit            int64                 = 50
-		expectedLabelNameLengthLimit  int64                 = 40
-		expectedLabelValueLengthLimit int64                 = 30
-		expectedkeepDroppedTargets    int64                 = 50
+		expectedBodySizeLimit         monitoringv1.ByteSize         = "1000MB"
+		expectedRuleQueryOffset       monitoringv1.NonEmptyDuration = "30s"
+		expectedSampleLimit           int64                         = 10000
+		expectedTargetLimit           int64                         = 1000
+		expectedLabelLimit            int64                         = 50
+		expectedLabelNameLengthLimit  int64                         = 40
+		expectedLabelValueLengthLimit int64                         = 30
+		expectedkeepDroppedTargets    int64                         = 50
 	)
 
 	for _, tc := range []struct {
 		Scenario                    string
-		RuleQueryOffset             *monitoringv1.Duration
-		EvaluationInterval          monitoringv1.Duration
-		ScrapeInterval              monitoringv1.Duration
-		ScrapeTimeout               monitoringv1.Duration
+		RuleQueryOffset             *monitoringv1.NonEmptyDuration
+		EvaluationInterval          monitoringv1.NonEmptyDuration
+		ScrapeInterval              monitoringv1.NonEmptyDuration
+		ScrapeTimeout               monitoringv1.NonEmptyDuration
 		ScrapeProtocols             []monitoringv1.ScrapeProtocol
 		ExternalLabels              map[string]string
 		PrometheusExternalLabelName *string
@@ -1750,14 +1750,14 @@ func TestEmptyDurationsAreOmitted(t *testing.T) {
 
 	t.Run("empty optional durations are omitted", func(t *testing.T) {
 		p := defaultPrometheus()
-		p.Spec.RuleQueryOffset = ptr.To(monitoringv1.Duration(""))
+		p.Spec.RuleQueryOffset = ptr.To(monitoringv1.NonEmptyDuration(""))
 		cg := mustNewConfigGenerator(t, p)
 
 		cfg, err := cg.GenerateServerConfiguration(p, ConfigResources{}, &assets.StoreBuilder{}, nil, nil, nil, nil)
 		require.NoError(t, err)
 		require.NotContains(t, string(cfg), "rule_query_offset")
 
-		empty := monitoringv1.Duration("")
+		empty := monitoringv1.NonEmptyDuration("")
 		sc := &monitoringv1alpha1.ScrapeConfig{
 			ObjectMeta: metav1.ObjectMeta{Name: "sc", Namespace: "ns"},
 			Spec: monitoringv1alpha1.ScrapeConfigSpec{
@@ -1776,8 +1776,8 @@ func TestEmptyDurationsAreOmitted(t *testing.T) {
 	t.Run("empty service discovery refresh interval", func(t *testing.T) {
 		p := defaultPrometheus()
 		cg := mustNewConfigGenerator(t, p)
-		empty := monitoringv1.Duration("")
-		set := monitoringv1.Duration("30s")
+		empty := monitoringv1.NonEmptyDuration("")
+		set := monitoringv1.NonEmptyDuration("30s")
 		store := (&assets.StoreBuilder{}).ForNamespace("ns")
 
 		emptyCfg := &monitoringv1alpha1.ScrapeConfig{
@@ -6974,7 +6974,7 @@ func TestProbeSpecConfig(t *testing.T) {
 // function (patchProm) that modifies the default Prometheus CR used if necessary for the test
 // case.
 func TestScrapeConfigSpecConfig(t *testing.T) {
-	refreshInterval := monitoringv1.Duration("5m")
+	refreshInterval := monitoringv1.NonEmptyDuration("5m")
 	for _, tc := range []struct {
 		name            string
 		version         string
@@ -7349,14 +7349,14 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 		{
 			name: "scrape_interval",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				ScrapeInterval: ptr.To(monitoringv1.Duration("15s")),
+				ScrapeInterval: ptr.To(monitoringv1.NonEmptyDuration("15s")),
 			},
 			golden: "ScrapeConfigSpecConfig_ScrapeInterval.golden",
 		},
 		{
 			name: "scrape_timeout",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				ScrapeTimeout: ptr.To(monitoringv1.Duration("10s")),
+				ScrapeTimeout: ptr.To(monitoringv1.NonEmptyDuration("10s")),
 			},
 			golden: "ScrapeConfigSpecConfig_ScrapeTimeout.golden",
 		},
@@ -8390,7 +8390,7 @@ func TestScrapeConfigSpecConfigWithConsulSD(t *testing.T) {
 							"name":    "node_name",
 						},
 						AllowStale:      new(false),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						ProxyConfig: monitoringv1.ProxyConfig{
 							ProxyURL:             new("http://no-proxy.com"),
 							NoProxy:              new("0.0.0.0"),
@@ -8692,7 +8692,7 @@ func TestScrapeConfigSpecConfigWithEC2SD(t *testing.T) {
 							},
 							Key: "secretKey",
 						},
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -8706,7 +8706,7 @@ func TestScrapeConfigSpecConfigWithEC2SD(t *testing.T) {
 					{
 						Region:          new("us-east-1"),
 						RoleARN:         new("arn:aws:iam::123456789:role/prometheus-role"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -8720,7 +8720,7 @@ func TestScrapeConfigSpecConfigWithEC2SD(t *testing.T) {
 					{
 						Region:          new("us-east-1"),
 						RoleARN:         new("arn:aws:iam::123456789:role/prometheus-role"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 						Filters: []monitoringv1alpha1.Filter{
 							{
@@ -8745,7 +8745,7 @@ func TestScrapeConfigSpecConfigWithEC2SD(t *testing.T) {
 					{
 						Region:          new("us-east-1"),
 						RoleARN:         new("arn:aws:iam::123456789:role/prometheus-role"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 						Filters: []monitoringv1alpha1.Filter{
 							{
@@ -8814,7 +8814,7 @@ func TestScrapeConfigSpecConfigWithEC2SD(t *testing.T) {
 								},
 							},
 						},
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 					},
@@ -8958,7 +8958,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 							Key: "clientSecret",
 						},
 						ResourceGroup:   new("my-resource-group"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -8974,7 +8974,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
 						ResourceGroup:        new("my-resource-group"),
-						RefreshInterval:      ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval:      ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:                 new(int32(9100)),
 					},
 				},
@@ -9280,7 +9280,7 @@ func TestScrapeConfigSpecConfigWithGCESD(t *testing.T) {
 					{
 						Project:         "devops-dev",
 						Zone:            "us-west-1",
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -9294,7 +9294,7 @@ func TestScrapeConfigSpecConfigWithGCESD(t *testing.T) {
 					{
 						Project:         "devops-dev",
 						Zone:            "us-west-1",
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 						Filter:          new("filter-expression"),
 						TagSeparator:    new("tag-value"),
@@ -9390,7 +9390,7 @@ func TestScrapeConfigSpecConfigWithOpenStackSD(t *testing.T) {
 							Key: "password",
 						},
 						DomainName:      new("devops-project-1"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -9495,7 +9495,7 @@ func TestScrapeConfigSpecConfigWithDigitalOceanSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Port:            new(int32(9100)),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 					},
 				},
 			},
@@ -9678,7 +9678,7 @@ func TestScrapeConfigSpecConfigWithDockerSDConfig(t *testing.T) {
 						FollowRedirects:    new(true),
 						EnableHTTP2:        new(true),
 						Port:               new(int32(9100)),
-						RefreshInterval:    ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval:    ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						HostNetworkingHost: new("localhost"),
 						Filters: []monitoringv1alpha1.Filter{
 							{Name: "dummy_label_1",
@@ -10052,7 +10052,7 @@ func TestScrapeConfigSpecConfigWithLinodeSDConfig(t *testing.T) {
 						FollowRedirects: new(true),
 						Port:            new(int32(9100)),
 						TagSeparator:    new(","),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("5m")),
 						EnableHTTP2:     new(true),
 						TLSConfig: &monitoringv1.SafeTLSConfig{
 							CA: monitoringv1.SecretOrConfigMap{
@@ -10111,7 +10111,7 @@ func TestScrapeConfigSpecConfigWithLinodeSDConfig(t *testing.T) {
 							},
 						},
 						TagSeparator:    new(","),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("5m")),
 						EnableHTTP2:     new(true),
 						TLSConfig: &monitoringv1.SafeTLSConfig{
 							CA: monitoringv1.SecretOrConfigMap{
@@ -10235,7 +10235,7 @@ func TestScrapeConfigSpecConfigWithHetznerSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Port:            new(int32(9100)),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("5m")),
 					},
 				},
 			},
@@ -10266,7 +10266,7 @@ func TestScrapeConfigSpecConfigWithHetznerSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Port:            new(int32(9100)),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("5m")),
 						LabelSelector:   new("label_value"),
 					},
 				},
@@ -10298,7 +10298,7 @@ func TestScrapeConfigSpecConfigWithHetznerSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Port:            new(int32(9100)),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("5m")),
 						LabelSelector:   new("label_value"),
 					},
 				},
@@ -11002,7 +11002,7 @@ func TestScrapeConfigSpecConfigWithKumaSD(t *testing.T) {
 						Server:          "http://127.0.0.1:5681",
 						ClientID:        new("client"),
 						FetchTimeout:    (*monitoringv1.Duration)(new("5s")),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -11290,7 +11290,7 @@ func defaultScrapeConfig() *monitoringv1alpha1.ScrapeConfig {
 			HTTPSDConfigs: []monitoringv1alpha1.HTTPSDConfig{
 				{
 					URL:             "http://localhost:9100/sd.json",
-					RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+					RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("5m")),
 					ProxyConfig: monitoringv1.ProxyConfig{
 						ProxyURL:             new("http://no-proxy.com"),
 						NoProxy:              new("0.0.0.0"),
@@ -11831,7 +11831,7 @@ func TestScrapeConfigSpecConfigWithEurekaSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Server:          "http://localhost:8761/eureka",
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -12015,7 +12015,7 @@ func TestScrapeConfigSpecConfigWithNomadSD(t *testing.T) {
 						Namespace:       new("default"),
 						Region:          new("default"),
 						Server:          "http://127.0.0.1:4646",
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -12196,7 +12196,7 @@ func TestScrapeConfigSpecConfigWithDockerswarmSD(t *testing.T) {
 						},
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 						Filters: []monitoringv1alpha1.Filter{
 							{
 								Name:   "foo",
@@ -12247,7 +12247,7 @@ func TestScrapeConfigSpecConfigWithDockerswarmSD(t *testing.T) {
 						},
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -12430,7 +12430,7 @@ func TestScrapeConfigSpecConfigWithPuppetDBSD(t *testing.T) {
 						},
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -12475,7 +12475,7 @@ func TestScrapeConfigSpecConfigWithPuppetDBSD(t *testing.T) {
 						},
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -12645,7 +12645,7 @@ func TestScrapeConfigSpecConfigWithLightSailSD(t *testing.T) {
 							},
 							Key: "secretKey",
 						},
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -12660,7 +12660,7 @@ func TestScrapeConfigSpecConfigWithLightSailSD(t *testing.T) {
 						Region:          new("us-east-1"),
 						Endpoint:        new("https://lightsail.us-east-1.amazonaws.com/"),
 						RoleARN:         new("arn:aws:iam::123456789:role/prometheus-role"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -12699,7 +12699,7 @@ func TestScrapeConfigSpecConfigWithLightSailSD(t *testing.T) {
 						},
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -12743,7 +12743,7 @@ func TestScrapeConfigSpecConfigWithLightSailSD(t *testing.T) {
 						},
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -12928,7 +12928,7 @@ func TestScrapeConfigSpecConfigWithOVHCloudSD(t *testing.T) {
 						},
 						Service:         monitoringv1alpha1.OVHServiceDedicatedServer,
 						Endpoint:        new("127.0.0.1"),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -13020,7 +13020,7 @@ func TestScrapeConfigSpecConfigWithScalewaySD(t *testing.T) {
 						},
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},
@@ -13168,7 +13168,7 @@ func TestScrapeConfigSpecConfigWithIonosSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Port:            new(int32(9100)),
-						RefreshInterval: (*monitoringv1.Duration)(new("30s")),
+						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},
 			},

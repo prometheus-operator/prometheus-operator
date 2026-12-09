@@ -92,7 +92,7 @@ type RuleGroup struct {
 	Labels map[string]string `json:"labels,omitempty"`
 	// interval defines how often rules in the group are evaluated.
 	// +optional
-	Interval *Duration `json:"interval,omitempty"`
+	Interval *NonEmptyDuration `json:"interval,omitempty"`
 	// query_offset defines the offset the rule evaluation timestamp of this particular group by the specified duration into the past.
 	//
 	// It requires Prometheus >= v2.53.0.
@@ -135,7 +135,7 @@ type Rule struct {
 	Expr intstr.IntOrString `json:"expr"`
 	// for defines how alerts are considered firing once they have been returned for this long.
 	// +optional
-	For *Duration `json:"for,omitempty"`
+	For *NonEmptyDuration `json:"for,omitempty"`
 	// keep_firing_for defines how long an alert will continue firing after the condition that triggered it has cleared.
 	// +optional
 	//nolint:kubeapilinter // The json tag doesn't meet the conventions to be compatible with Prometheus format.

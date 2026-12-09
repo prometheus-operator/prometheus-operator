@@ -293,7 +293,7 @@ func validateScrapeIntervalAndTimeout(p monitoringv1.PrometheusInterface, scrape
 		return nil
 	}
 	if scrapeInterval == "" {
-		scrapeInterval = p.GetCommonPrometheusFields().ScrapeInterval
+		scrapeInterval = monitoringv1.Duration(p.GetCommonPrometheusFields().ScrapeInterval)
 	}
 	return CompareScrapeTimeoutToScrapeInterval(scrapeTimeout, scrapeInterval)
 }
@@ -593,11 +593,11 @@ func (rs *ResourceSelector) checkScrapeConfig(ctx context.Context, sc *monitorin
 
 	var scrapeInterval, scrapeTimeout monitoringv1.Duration = "", ""
 	if sc.Spec.ScrapeInterval != nil {
-		scrapeInterval = *sc.Spec.ScrapeInterval
+		scrapeInterval = monitoringv1.Duration(*sc.Spec.ScrapeInterval)
 	}
 
 	if sc.Spec.ScrapeTimeout != nil {
-		scrapeTimeout = *sc.Spec.ScrapeTimeout
+		scrapeTimeout = monitoringv1.Duration(*sc.Spec.ScrapeTimeout)
 	}
 
 	if err := validateScrapeIntervalAndTimeout(rs.p, scrapeInterval, scrapeTimeout); err != nil {

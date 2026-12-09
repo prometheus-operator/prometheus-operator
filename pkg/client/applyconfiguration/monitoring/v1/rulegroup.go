@@ -36,7 +36,7 @@ type RuleGroupApplyConfiguration struct {
 	// The field is ignored for Thanos Ruler.
 	Labels map[string]string `json:"labels,omitempty"`
 	// interval defines how often rules in the group are evaluated.
-	Interval *monitoringv1.Duration `json:"interval,omitempty"`
+	Interval *monitoringv1.NonEmptyDuration `json:"interval,omitempty"`
 	// query_offset defines the offset the rule evaluation timestamp of this particular group by the specified duration into the past.
 	//
 	// It requires Prometheus >= v2.53.0.
@@ -85,7 +85,7 @@ func (b *RuleGroupApplyConfiguration) WithLabels(entries map[string]string) *Rul
 // WithInterval sets the Interval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the Interval field is set to the value of the last call.
-func (b *RuleGroupApplyConfiguration) WithInterval(value monitoringv1.Duration) *RuleGroupApplyConfiguration {
+func (b *RuleGroupApplyConfiguration) WithInterval(value monitoringv1.NonEmptyDuration) *RuleGroupApplyConfiguration {
 	b.Interval = &value
 	return b
 }

@@ -36,7 +36,7 @@ type KumaSDConfigApplyConfiguration struct {
 	ClientID *string `json:"clientID,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// fetchTimeout defines the time after which the monitoring assignments are refreshed.
 	FetchTimeout *v1.Duration `json:"fetchTimeout,omitempty"`
 	// ProxyConfig allows customizing the proxy behaviour for this scrape config.
@@ -81,7 +81,7 @@ func (b *KumaSDConfigApplyConfiguration) WithClientID(value string) *KumaSDConfi
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *KumaSDConfigApplyConfiguration) WithRefreshInterval(value v1.Duration) *KumaSDConfigApplyConfiguration {
+func (b *KumaSDConfigApplyConfiguration) WithRefreshInterval(value v1.NonEmptyDuration) *KumaSDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }
