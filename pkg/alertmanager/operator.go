@@ -1442,6 +1442,11 @@ func checkReceivers(ctx context.Context, amc *monitoringv1alpha1.AlertmanagerCon
 		if err != nil {
 			return err
 		}
+
+		err = checkMattermostConfigs(ctx, receiver.MattermostConfigs, amc.GetNamespace(), store, amVersion)
+		if err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -2029,6 +2034,77 @@ func checkMSTeamsV2Configs(
 		if config.WebhookURL != nil {
 			if _, err := store.GetSecretKey(ctx, namespace, *config.WebhookURL, validation.NotEmpty); err != nil {
 				return fmt.Errorf("webhookURL: %w", err)
+			}
+		}
+
+		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+			return err
+		}
+
+		if err := configureHTTPConfigInStore(ctx, config.HTTPConfig, namespace, store); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func checkMattermostConfigs(
+	ctx context.Context,
+	configs []monitoringv1alpha1.MattermostConfig,
+	namespace string,
+	store *assets.StoreBuilder,
+	amVersion semver.Version,
+) error {
+	if len(configs) == 0 {
+		return nil
+	}
+
+	version30 := semver.MustParse("0.30.0")
+	if amVersion.LT(version30) {
+		return unsupportedCRIntegrationErr("mattermost", amVersion, version30)
+	}
+
+	version32 := semver.MustParse("0.32.0")
+
+	for _, config := range configs {
+		if config.WebhookURL != nil {
+			url, err := store.GetSecretKey(ctx, namespace, *config.WebhookURL)
+			if err != nil {
+				return fmt.Errorf("webhookURL: %w", err)
+			}
+			if err := validation.ValidateSecretURL(strings.TrimSpace(url)); err != nil {
+				return fmt.Errorf("failed to validate webhookURL: %w", err)
+			}
+		}
+
+		// check the attachment top level fields and reject if below 0.32.0.
+		if amVersion.LT(version32) {
+			fields := []struct {
+				name  string
+				value *string
+			}{
+				{"fallback", config.Fallback},
+				{"color", config.Color},
+				{"pretext", config.Pretext},
+				{"authorName", config.AuthorName},
+				{"authorLink", config.AuthorLink},
+				{"authorIcon", config.AuthorIcon},
+				{"title", config.Title},
+				{"titleLink", config.TitleLink},
+				{"thumbURL", config.ThumbURL},
+				{"footer", config.Footer},
+				{"footerIcon", config.FooterIcon},
+				{"imageURL", config.ImageURL},
+			}
+			for _, field := range fields {
+				if field.value != nil {
+					return unsupportedCRFieldErr(field.name, amVersion, version32)
+				}
+			}
+
+			if len(config.Fields) > 0 {
+				return unsupportedCRFieldErr("fields", amVersion, version32)
 			}
 		}
 
