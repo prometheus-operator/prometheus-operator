@@ -460,30 +460,51 @@ func TestLongRuleConfigMapVolumeName(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	sset, err := makeStatefulSet("volume-init-test", &p, defaultTestConfig, cg, []string{long0, long1, dotted, "rules-configmap-one"}, "", 0, shardedSecret)
+	short := "rules-configmap-one"
+	sset, err := makeStatefulSet("volume-init-test", &p, defaultTestConfig, cg, []string{long0, long1, dotted, short}, "", 0, shardedSecret)
 	require.NoError(t, err)
 
+	want := map[string]struct{}{long0: {}, long1: {}, dotted: {}, short: {}}
 	names := map[string]string{}
 	for _, vol := range sset.Spec.Template.Spec.Volumes {
 		if vol.ConfigMap == nil {
 			continue
 		}
-		switch vol.ConfigMap.LocalObjectReference.Name {
-		case long0, long1, dotted, "rules-configmap-one":
-			require.Empty(t, validation.IsDNS1123Label(vol.Name))
-			names[vol.ConfigMap.LocalObjectReference.Name] = vol.Name
+		configMapName := vol.ConfigMap.LocalObjectReference.Name
+		if _, ok := want[configMapName]; !ok {
+			continue
 		}
+		names[configMapName] = vol.Name
 	}
-	require.Len(t, names, 4)
-	require.Equal(t, "rules-configmap-one", names["rules-configmap-one"])
-	require.NotEqual(t, names[long0], names[long1])
-	require.NotEqual(t, long0, names[long0])
-	require.NotEqual(t, dotted, names[dotted])
-	require.NotContains(t, names[dotted], ".")
 
-	for configMapName, volumeName := range names {
-		assertRuleConfigMapMounted(t, sset, configMapName, volumeName)
+	for _, tc := range []struct {
+		name        string
+		configMap   string
+		passthrough bool
+	}{
+		{name: "long name", configMap: long0},
+		{name: "second long name", configMap: long1},
+		{name: "dotted name", configMap: dotted},
+		{name: "short name", configMap: short, passthrough: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			volumeName, ok := names[tc.configMap]
+			require.Truef(t, ok, "volume for %s", tc.configMap)
+			require.Empty(t, validation.IsDNS1123Label(volumeName))
+			if tc.passthrough {
+				require.Equal(t, tc.configMap, volumeName)
+			} else {
+				require.NotEqual(t, tc.configMap, volumeName)
+			}
+			if strings.Contains(tc.configMap, ".") {
+				require.NotContains(t, volumeName, ".")
+			}
+			assertRuleConfigMapMounted(t, sset, tc.configMap, volumeName)
+		})
 	}
+
+	require.Len(t, names, 4)
+	require.NotEqual(t, names[long0], names[long1])
 }
 
 func assertRuleConfigMapMounted(t *testing.T, sset *appsv1.StatefulSet, configMapName, volumeName string) {

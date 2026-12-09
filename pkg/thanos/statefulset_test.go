@@ -993,48 +993,70 @@ func TestLongRuleConfigMapVolumeName(t *testing.T) {
 	require.NotEmpty(t, validation.IsDNS1123Label(dotted))
 	require.Empty(t, validation.IsDNS1123Subdomain(dotted))
 
+	short := "my-configmap"
 	sset, err := makeStatefulSet(&monitoringv1.ThanosRuler{
 		ObjectMeta: metav1.ObjectMeta{Name: "ruler"},
 		Spec:       monitoringv1.ThanosRulerSpec{QueryEndpoints: emptyQueryEndpoints},
-	}, defaultTestConfig, []string{long0, long1, dotted, "my-configmap"}, "", &operator.ShardedSecret{})
+	}, defaultTestConfig, []string{long0, long1, dotted, short}, "", &operator.ShardedSecret{})
 	require.NoError(t, err)
 
+	want := map[string]struct{}{long0: {}, long1: {}, dotted: {}, short: {}}
 	names := map[string]string{}
 	for _, vol := range sset.Spec.Template.Spec.Volumes {
 		if vol.ConfigMap == nil {
 			continue
 		}
-		switch vol.ConfigMap.LocalObjectReference.Name {
-		case long0, long1, dotted, "my-configmap":
-			require.Empty(t, validation.IsDNS1123Label(vol.Name))
-			names[vol.ConfigMap.LocalObjectReference.Name] = vol.Name
+		configMapName := vol.ConfigMap.LocalObjectReference.Name
+		if _, ok := want[configMapName]; !ok {
+			continue
 		}
+		names[configMapName] = vol.Name
 	}
-	require.Len(t, names, 4)
-	require.Equal(t, "my-configmap", names["my-configmap"])
-	require.NotEqual(t, names[long0], names[long1])
-	require.NotEqual(t, long0, names[long0])
-	require.NotEqual(t, dotted, names[dotted])
-	require.NotContains(t, names[dotted], ".")
 
-	for configMapName, volumeName := range names {
-		found := false
-		check := func(mounts []corev1.VolumeMount) {
-			for _, m := range mounts {
-				if strings.HasSuffix(m.MountPath, "/"+configMapName) {
-					found = true
-					require.Equal(t, volumeName, m.Name)
+	for _, tc := range []struct {
+		name        string
+		configMap   string
+		passthrough bool
+	}{
+		{name: "long name", configMap: long0},
+		{name: "second long name", configMap: long1},
+		{name: "dotted name", configMap: dotted},
+		{name: "short name", configMap: short, passthrough: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			volumeName, ok := names[tc.configMap]
+			require.Truef(t, ok, "volume for %s", tc.configMap)
+			require.Empty(t, validation.IsDNS1123Label(volumeName))
+			if tc.passthrough {
+				require.Equal(t, tc.configMap, volumeName)
+			} else {
+				require.NotEqual(t, tc.configMap, volumeName)
+			}
+			if strings.Contains(tc.configMap, ".") {
+				require.NotContains(t, volumeName, ".")
+			}
+
+			found := false
+			check := func(mounts []corev1.VolumeMount) {
+				for _, m := range mounts {
+					if strings.HasSuffix(m.MountPath, "/"+tc.configMap) {
+						found = true
+						require.Equal(t, volumeName, m.Name)
+					}
 				}
 			}
-		}
-		for _, c := range sset.Spec.Template.Spec.Containers {
-			check(c.VolumeMounts)
-		}
-		for _, c := range sset.Spec.Template.Spec.InitContainers {
-			check(c.VolumeMounts)
-		}
-		require.Truef(t, found, "mount for %s", configMapName)
+			for _, c := range sset.Spec.Template.Spec.Containers {
+				check(c.VolumeMounts)
+			}
+			for _, c := range sset.Spec.Template.Spec.InitContainers {
+				check(c.VolumeMounts)
+			}
+			require.Truef(t, found, "mount for %s", tc.configMap)
+		})
 	}
+
+	require.Len(t, names, 4)
+	require.NotEqual(t, names[long0], names[long1])
 }
 
 func TestStatefulSetMinReadySeconds(t *testing.T) {
