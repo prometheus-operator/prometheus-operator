@@ -3109,7 +3109,7 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 
 	if spec.GoogleIAM != nil {
 		googleIAM := yaml.MapSlice{}
-		if cred := spec.GoogleIAM.Credentials; cred != nil && cred.Name != "" && cred.Key != "" {
+		if cred := spec.GoogleIAM.Credentials; cred != nil {
 			dir := cg.googleIAMDir
 			if dir == "" {
 				dir = GoogleIAMDir
