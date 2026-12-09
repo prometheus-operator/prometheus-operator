@@ -388,7 +388,7 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 				fields = tr.Spec.Web.WebConfigFileFields
 			}
 
-			webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(tr.Name), fields)
+			webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(tr.Name), fields, false)
 			if err != nil {
 				return nil, err
 			}

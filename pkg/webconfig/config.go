@@ -54,7 +54,9 @@ type Config struct {
 }
 
 // New creates a new Config.
-func New(mountingDir string, secretName string, configFileFields monitoringv1.WebConfigFileFields) (*Config, error) {
+// probeClientConfig adds the promtool HTTP client file to the web config secret.
+// Prometheus listenLocal probes mount that file when web TLS is enabled.
+func New(mountingDir string, secretName string, configFileFields monitoringv1.WebConfigFileFields, probeClientConfig bool) (*Config, error) {
 	tlsConfig := configFileFields.TLSConfig
 
 	if err := tlsConfig.Validate(); err != nil {
@@ -62,19 +64,12 @@ func New(mountingDir string, secretName string, configFileFields monitoringv1.We
 	}
 
 	return &Config{
-		tlsConfig:   tlsConfig,
-		httpConfig:  configFileFields.HTTPConfig,
-		mountingDir: mountingDir,
-		secretName:  secretName,
+		tlsConfig:         tlsConfig,
+		httpConfig:        configFileFields.HTTPConfig,
+		mountingDir:       mountingDir,
+		secretName:        secretName,
+		probeClientConfig: probeClientConfig,
 	}, nil
-}
-
-// WithProbeClientConfig returns a Config that stores a promtool client config
-// in the web config secret. The probe mounts that file only for listenLocal
-// with web TLS.
-func (c Config) WithProbeClientConfig() *Config {
-	c.probeClientConfig = true
-	return &c
 }
 
 // ProbeClientConfigMount returns the mount for ProbeClientConfigFile.

@@ -1233,12 +1233,10 @@ func (c *Operator) createOrUpdateWebConfigSecret(ctx context.Context, p *monitor
 		prompkg.WebConfigDir,
 		prompkg.WebConfigSecretName(p),
 		fields,
+		p.Spec.ListenLocal && fields.TLSConfig != nil,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to initialize web config: %w", err)
-	}
-	if p.Spec.ListenLocal && fields.TLSConfig != nil {
-		webConfig = webConfig.WithProbeClientConfig()
 	}
 
 	s := &corev1.Secret{}

@@ -522,7 +522,7 @@ func BuildWebconfig(
 		fields = cpf.Web.WebConfigFileFields
 	}
 
-	webConfig, err := webconfig.New(WebConfigDir, WebConfigSecretName(p), fields)
+	webConfig, err := webconfig.New(WebConfigDir, WebConfigSecretName(p), fields, false)
 	if err != nil {
 		return monitoringv1.Argument{}, nil, nil, err
 	}
