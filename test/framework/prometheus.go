@@ -224,7 +224,7 @@ func (prwtc PromRemoteWriteTestConfig) AddRemoteWriteWithTLSToPrometheus(p *moni
 		URL:            monitoringv1.URL(url),
 		MessageVersion: prwtc.RemoteWriteMessageVersion,
 		QueueConfig: &monitoringv1.QueueConfig{
-			BatchSendDeadline: (*monitoringv1.Duration)(new("1s")),
+			BatchSendDeadline: (*monitoringv1.NonEmptyDuration)(new("1s")),
 		},
 	}}
 
