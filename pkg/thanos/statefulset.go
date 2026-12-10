@@ -392,7 +392,7 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 				fields = tr.Spec.Web.WebConfigFileFields
 			}
 
-			webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(tr.Name), fields)
+			webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(tr.Name), fields, false)
 			if err != nil {
 				return nil, err
 			}
@@ -498,7 +498,7 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 			Resources:       tr.Spec.Resources,
 			Ports:           ports,
 			// Add only a readiness probe, see https://github.com/prometheus-operator/prometheus-operator/issues/7096 for the rationale.
-			ReadinessProbe:           makeReadinessProbe(tr.Spec.ListenLocal, portName, isHTTPS),
+			ReadinessProbe:           makeReadinessProbe(tr.Spec.ListenLocal, portName, isHTTPS, len(ruleConfigMapNames) != 0),
 			TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
 			SecurityContext: &corev1.SecurityContext{
 				AllowPrivilegeEscalation: new(false),
@@ -648,7 +648,7 @@ func rulerConfigSecretName(name string) string {
 	return fmt.Sprintf("%s-config", prefixedName(name))
 }
 
-func makeReadinessProbe(listenLocal bool, portName string, isHTTPS bool) *corev1.Probe {
+func makeReadinessProbe(listenLocal bool, portName string, isHTTPS, webConfigMounted bool) *corev1.Probe {
 	probe := &corev1.Probe{
 		TimeoutSeconds:   probeTimeoutSeconds,
 		PeriodSeconds:    5,
@@ -656,9 +656,15 @@ func makeReadinessProbe(listenLocal bool, portName string, isHTTPS bool) *corev1
 	}
 
 	if listenLocal {
+		// Web TLS is mounted only when rule ConfigMaps exist. Probing HTTPS
+		// without that mount asks an HTTP server for TLS.
+		scheme := "http"
+		if isHTTPS && webConfigMounted {
+			scheme = "https"
+		}
 		probe.ProbeHandler = corev1.ProbeHandler{
 			Exec: operator.ExecAction((&url.URL{
-				Scheme: "http",
+				Scheme: scheme,
 				Host:   "localhost:10902",
 				Path:   readinessProbePath,
 			}).String()),

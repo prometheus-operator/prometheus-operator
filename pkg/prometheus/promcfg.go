@@ -47,6 +47,7 @@ import (
 	namespacelabeler "github.com/prometheus-operator/prometheus-operator/pkg/namespacelabeler"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
 	"github.com/prometheus-operator/prometheus-operator/pkg/prometheus/validation"
+	"github.com/prometheus-operator/prometheus-operator/pkg/webconfig"
 )
 
 const (
@@ -1446,12 +1447,24 @@ func (cg *ConfigGenerator) BuildProbes() (*corev1.Probe, *corev1.Probe, *corev1.
 
 func (cg *ConfigGenerator) buildProbeHandler(probePath string) corev1.ProbeHandler {
 	cpf := cg.prom.GetCommonPrometheusFields()
+	// Web configuration requires Prometheus >= 2.24.0. IsCompatible()
+	// without a minimum version does not check that.
+	webTLS := cpf.Web != nil && cpf.Web.TLSConfig != nil && cg.WithMinimumVersion("2.24.0").IsCompatible()
 
 	probePath = path.Clean(cpf.WebRoutePrefix() + probePath)
 	handler := corev1.ProbeHandler{}
 	if cpf.ListenLocal {
+		scheme := "http"
+		var httpConfigFile string
+		// Match the HTTPGet probe: web TLS makes the server speak HTTPS.
+		// promtool still verifies certificates, so give it a client config
+		// that skips verification, the same way the kubelet HTTPS probe does.
+		if webTLS {
+			scheme = "https"
+			httpConfigFile = path.Join(WebConfigDir, webconfig.ProbeClientConfigFile)
+		}
 		probeURL := url.URL{
-			Scheme: "http",
+			Scheme: scheme,
 			Host:   "localhost:9090",
 			Path:   probePath,
 		}
@@ -1459,7 +1472,7 @@ func (cg *ConfigGenerator) buildProbeHandler(probePath string) corev1.ProbeHandl
 		// available in distroless images that lack curl/wget. Older versions and
 		// the config-reloader keep the shell-based ExecAction.
 		if cg.WithMinimumVersion("2.44.0").IsCompatible() {
-			handler.Exec = operator.PromtoolExecAction(probeURL.String())
+			handler.Exec = operator.PromtoolExecAction(probeURL.String(), httpConfigFile)
 		} else {
 			handler.Exec = operator.ExecAction(probeURL.String())
 		}
@@ -1471,7 +1484,7 @@ func (cg *ConfigGenerator) buildProbeHandler(probePath string) corev1.ProbeHandl
 		Path: probePath,
 		Port: intstr.FromString(cpf.PortName),
 	}
-	if cpf.Web != nil && cpf.Web.TLSConfig != nil && cg.IsCompatible() {
+	if webTLS {
 		handler.HTTPGet.Scheme = corev1.URISchemeHTTPS
 	}
 

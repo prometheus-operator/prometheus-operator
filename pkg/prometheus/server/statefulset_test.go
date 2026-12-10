@@ -665,6 +665,121 @@ func TestListenLocalPrePromtoolVersion(t *testing.T) {
 	require.Equal(t, expectedLivenessProbe, actualLivenessProbe)
 }
 
+func TestListenLocalWithWebTLS(t *testing.T) {
+	tlsFields := monitoringv1.WebConfigFileFields{
+		TLSConfig: &monitoringv1.WebTLSConfig{
+			KeySecret: corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+			},
+			Cert: monitoringv1.SecretOrConfigMap{
+				ConfigMap: &corev1.ConfigMapKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "some-configmap"},
+				},
+			},
+		},
+	}
+	sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
+		Spec: monitoringv1.PrometheusSpec{
+			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+				ListenLocal: true,
+				Web:         &monitoringv1.PrometheusWebSpec{WebConfigFileFields: tlsFields},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	expectedProbeHandler := func(check string) corev1.ProbeHandler {
+		return corev1.ProbeHandler{
+			Exec: &corev1.ExecAction{
+				Command: []string{
+					"promtool",
+					"check",
+					check,
+					"--url",
+					"https://localhost:9090",
+					"--http.config.file",
+					"/etc/prometheus/web_config/probe-http-config.yaml",
+				},
+			},
+		}
+	}
+	container := sset.Spec.Template.Spec.Containers[0]
+	require.Equal(t, expectedProbeHandler("ready"), container.StartupProbe.ProbeHandler)
+	require.Equal(t, expectedProbeHandler("ready"), container.ReadinessProbe.ProbeHandler)
+	require.Equal(t, expectedProbeHandler("healthy"), container.LivenessProbe.ProbeHandler)
+
+	var mounted bool
+	for _, mount := range container.VolumeMounts {
+		if mount.MountPath == "/etc/prometheus/web_config/probe-http-config.yaml" && mount.SubPath == "probe-http-config.yaml" {
+			mounted = true
+		}
+	}
+	require.True(t, mounted, "promtool HTTP client config is not mounted")
+}
+
+func TestListenLocalWithWebTLSPrePromtool(t *testing.T) {
+	sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
+		Spec: monitoringv1.PrometheusSpec{
+			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+				ListenLocal: true,
+				Version:     "v2.43.0",
+				Web: &monitoringv1.PrometheusWebSpec{
+					WebConfigFileFields: monitoringv1.WebConfigFileFields{
+						TLSConfig: &monitoringv1.WebTLSConfig{
+							KeySecret: corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+								Key:                  "tls.key",
+							},
+							Cert: monitoringv1.SecretOrConfigMap{
+								Secret: &corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+									Key:                  "tls.crt",
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	script := sset.Spec.Template.Spec.Containers[0].ReadinessProbe.Exec.Command[2]
+	require.Contains(t, script, "curl --fail --insecure https://localhost:9090/-/ready")
+	require.Contains(t, script, "wget -q -O /dev/null --no-check-certificate https://localhost:9090/-/ready")
+}
+
+func TestWebTLSBeforeWebConfig(t *testing.T) {
+	sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
+		Spec: monitoringv1.PrometheusSpec{
+			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+				Version: "v2.23.0",
+				Web: &monitoringv1.PrometheusWebSpec{
+					WebConfigFileFields: monitoringv1.WebConfigFileFields{
+						TLSConfig: &monitoringv1.WebTLSConfig{
+							KeySecret: corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+								Key:                  "tls.key",
+							},
+							Cert: monitoringv1.SecretOrConfigMap{
+								Secret: &corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+									Key:                  "tls.crt",
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	probe := sset.Spec.Template.Spec.Containers[0].ReadinessProbe
+	require.NotNil(t, probe.HTTPGet)
+	require.Empty(t, probe.HTTPGet.Scheme)
+}
+
 func TestListenTLS(t *testing.T) {
 	sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
 		Spec: monitoringv1.PrometheusSpec{
