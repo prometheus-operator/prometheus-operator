@@ -702,34 +702,34 @@ func (rs *ResourceSelector) checkScrapeConfig(ctx context.Context, sc *monitorin
 }
 
 func (rs *ResourceSelector) validateKubernetesSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.KubernetesSDConfigs {
+	validate := func(config monitoringv1alpha1.KubernetesSDConfig) error {
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if config.Role == monitoringv1alpha1.KubernetesRoleEndpointSlice && rs.version.LT(semver.MustParse("2.21.0")) {
-			return fmt.Errorf("[%d]: EndpointSlice role is only supported for Prometheus version >= 2.21.0", i)
+			return errors.New("EndpointSlice role is only supported for Prometheus version >= 2.21.0")
 		}
 
 		if config.APIServer != nil && config.Namespaces != nil {
 			if ptr.Deref(config.Namespaces.IncludeOwnNamespace, false) {
-				return fmt.Errorf("[%d]: %w", i, errors.New("cannot use 'apiServer' and 'namespaces.ownNamespace' simultaneously"))
+				return errors.New("cannot use 'apiServer' and 'namespaces.ownNamespace' simultaneously")
 			}
 		}
 
@@ -745,26 +745,34 @@ func (rs *ResourceSelector) validateKubernetesSDConfigs(ctx context.Context, sc 
 		for _, s := range config.Selectors {
 			configRole := strings.ToLower(string(config.Role))
 			if _, ok := allowedSelectors[configRole]; !ok {
-				return fmt.Errorf("[%d]: invalid role: %q, expecting one of: pod, service, endpoints, endpointslice, node or ingress", i, s.Role)
+				return fmt.Errorf("invalid role: %q, expecting one of: pod, service, endpoints, endpointslice, node or ingress", s.Role)
 			}
 
 			if !slices.Contains(allowedSelectors[configRole], strings.ToLower(string(s.Role))) {
-				return fmt.Errorf("[%d] : %s role supports only %s selectors", i, config.Role, strings.Join(allowedSelectors[configRole], ", "))
+				return fmt.Errorf("%s role supports only %s selectors", config.Role, strings.Join(allowedSelectors[configRole], ", "))
 			}
 		}
 
 		for _, s := range config.Selectors {
 			if s.Field != nil {
 				if _, err := fields.ParseSelector(*s.Field); err != nil {
-					return fmt.Errorf("[%d]: %w", i, err)
+					return err
 				}
 			}
 
 			if s.Label != nil {
 				if _, err := labels.Parse(*s.Label); err != nil {
-					return fmt.Errorf("[%d]: %w", i, err)
+					return err
 				}
 			}
+		}
+
+		return nil
+	}
+
+	for i, config := range sc.Spec.KubernetesSDConfigs {
+		if err := validate(config); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
 
@@ -772,49 +780,53 @@ func (rs *ResourceSelector) validateKubernetesSDConfigs(ctx context.Context, sc 
 }
 
 func (rs *ResourceSelector) validateConsulSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.ConsulSDConfigs {
+	validate := func(config monitoringv1alpha1.ConsulSDConfig) error {
 		version2_45 := semver.MustParse("2.45.0")
 		if config.PathPrefix != nil && rs.version.LT(version2_45) {
-			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("pathPrefix", version2_45))
+			return errSDFieldNotSupported("pathPrefix", version2_45)
 		}
 
 		version2_28 := semver.MustParse("2.28.0")
 		if config.Namespace != nil && rs.version.LT(version2_28) {
-			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("namespace", version2_28))
+			return errSDFieldNotSupported("namespace", version2_28)
 		}
 
 		if config.Filter != nil && rs.version.Major < 3 {
-			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("filter", semver.Version{Major: 3}))
+			return errSDFieldNotSupported("filter", semver.Version{Major: 3})
 		}
 
 		version3_11_2 := semver.MustParse("3.11.2")
 		if config.HealthFilter != nil && rs.version.LT(version3_11_2) {
-			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("healthFilter", version3_11_2))
+			return errSDFieldNotSupported("healthFilter", version3_11_2)
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if config.TokenRef != nil {
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.TokenRef); err != nil {
-				return fmt.Errorf("[%d]: %w", i, err)
+				return err
 			}
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.ConsulSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -827,28 +839,32 @@ func (rs *ResourceSelector) validateHTTPSDConfigs(ctx context.Context, sc *monit
 		return errSDNotSupported(semver.MustParse("2.28.0"))
 	}
 
-	for i, config := range sc.Spec.HTTPSDConfigs {
+	validate := func(config monitoringv1alpha1.HTTPSDConfig) error {
 		if _, err := url.Parse(string(config.URL)); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.HTTPSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -857,11 +873,19 @@ func (rs *ResourceSelector) validateHTTPSDConfigs(ctx context.Context, sc *monit
 }
 
 func (rs *ResourceSelector) validateDNSSDConfigs(sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.DNSSDConfigs {
+	validate := func(config monitoringv1alpha1.DNSSDConfig) error {
 		if config.Type != nil {
 			if *config.Type != "SRV" && config.Port == nil {
-				return fmt.Errorf("[%d]: %s %q", i, "port required for record type", *config.Type)
+				return fmt.Errorf("%s %q", "port required for record type", *config.Type)
 			}
+		}
+
+		return nil
+	}
+
+	for i, config := range sc.Spec.DNSSDConfigs {
+		if err := validate(config); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
 
@@ -869,24 +893,28 @@ func (rs *ResourceSelector) validateDNSSDConfigs(sc *monitoringv1alpha1.ScrapeCo
 }
 
 func (rs *ResourceSelector) validateEC2SDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.EC2SDConfigs {
+	validate := func(config monitoringv1alpha1.EC2SDConfig) error {
 		if config.AccessKey != nil {
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.AccessKey); err != nil {
-				return fmt.Errorf("[%d]: %w", i, err)
+				return err
 			}
 		}
 
 		if config.SecretKey != nil {
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.SecretKey); err != nil {
-				return fmt.Errorf("[%d]: %w", i, err)
+				return err
 			}
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.EC2SDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -895,59 +923,63 @@ func (rs *ResourceSelector) validateEC2SDConfigs(ctx context.Context, sc *monito
 }
 
 func (rs *ResourceSelector) validateAzureSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.AzureSDConfigs {
+	validate := func(config monitoringv1alpha1.AzureSDConfig) error {
 		authMethod := ptr.Deref(config.AuthenticationMethod, "")
 		if authMethod == "SDK" && rs.version.LT(semver.MustParse("2.52.0")) {
-			return fmt.Errorf("[%d]: SDK authentication is only supported from Prometheus version 2.52.0", i)
+			return errors.New("SDK authentication is only supported from Prometheus version 2.52.0")
 		}
 
 		if authMethod == "WorkloadIdentity" && rs.version.LT(semver.MustParse("3.11.0")) {
-			return fmt.Errorf("[%d]: WorkloadIdentity authentication is only supported from Prometheus version 3.11.0", i)
+			return errors.New("WorkloadIdentity authentication is only supported from Prometheus version 3.11.0")
 		}
 
 		version2_35 := semver.MustParse("2.35.0")
 		if config.ResourceGroup != nil && rs.version.LT(version2_35) {
-			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("resourceGroup", version2_35))
+			return errSDFieldNotSupported("resourceGroup", version2_35)
 		}
 
 		// Since Prometheus uses default authentication method as "OAuth"
 		if authMethod == "ManagedIdentity" || authMethod == "SDK" || authMethod == "WorkloadIdentity" {
-			continue
+			return nil
 		}
 
 		if len(ptr.Deref(config.TenantID, "")) == 0 {
-			return fmt.Errorf("[%d]: configuration requires a tenantID", i)
+			return errors.New("configuration requires a tenantID")
 		}
 
 		if len(ptr.Deref(config.ClientID, "")) == 0 {
-			return fmt.Errorf("[%d]: configuration requires a clientID", i)
+			return errors.New("configuration requires a clientID")
 		}
 
 		if config.ClientSecret == nil {
-			return fmt.Errorf("[%d]: configuration requires a clientSecret", i)
+			return errors.New("configuration requires a clientSecret")
 		}
 
 		if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.ClientSecret); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
+		return rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization)
+	}
+
+	for i, config := range sc.Spec.AzureSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -956,23 +988,27 @@ func (rs *ResourceSelector) validateAzureSDConfigs(ctx context.Context, sc *moni
 }
 
 func (rs *ResourceSelector) validateOpenStackSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.OpenStackSDConfigs {
+	validate := func(config monitoringv1alpha1.OpenStackSDConfig) error {
 		if config.Role == monitoringv1alpha1.OpenStackRoleLoadBalancer && rs.version.LT(semver.MustParse("3.2.0")) {
-			return fmt.Errorf("[%d]: The %s role is only supported from Prometheus version 3.2.0", i, string(config.Role))
+			return fmt.Errorf("the %s role is only supported from Prometheus version 3.2.0", string(config.Role))
 		}
 		if config.Password != nil {
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.Password); err != nil {
-				return fmt.Errorf("[%d]: %w", i, err)
+				return err
 			}
 		}
 
 		if config.ApplicationCredentialSecret != nil {
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.ApplicationCredentialSecret); err != nil {
-				return fmt.Errorf("[%d]: %w", i, err)
+				return err
 			}
 		}
 
-		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
+		return rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig)
+	}
+
+	for i, config := range sc.Spec.OpenStackSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -984,20 +1020,24 @@ func (rs *ResourceSelector) validateDigitalOceanSDConfigs(ctx context.Context, s
 		return errSDNotSupported(semver.MustParse("2.20.0"))
 	}
 
-	for i, config := range sc.Spec.DigitalOceanSDConfigs {
+	validate := func(config monitoringv1alpha1.DigitalOceanSDConfig) error {
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.DigitalOceanSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1006,34 +1046,38 @@ func (rs *ResourceSelector) validateDigitalOceanSDConfigs(ctx context.Context, s
 }
 
 func (rs *ResourceSelector) validateDockerSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.DockerSDConfigs {
+	validate := func(config monitoringv1alpha1.DockerSDConfig) error {
 		version2_54_1 := semver.MustParse("2.54.1")
 		if config.MatchFirstNetwork != nil && rs.version.LT(version2_54_1) {
-			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("matchFirstNetwork", version2_54_1))
+			return errSDFieldNotSupported("matchFirstNetwork", version2_54_1)
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		// Validate the host daemon address url
 		if _, err := url.Parse(config.Host); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.DockerSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1045,20 +1089,24 @@ func (rs *ResourceSelector) validateLinodeSDConfigs(ctx context.Context, sc *mon
 		return errSDNotSupported(semver.MustParse("2.28.0"))
 	}
 
-	for i, config := range sc.Spec.LinodeSDConfigs {
+	validate := func(config monitoringv1alpha1.LinodeSDConfig) error {
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.LinodeSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1066,33 +1114,37 @@ func (rs *ResourceSelector) validateLinodeSDConfigs(ctx context.Context, sc *mon
 	return nil
 }
 func (rs *ResourceSelector) validateKumaSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.KumaSDConfigs {
+	validate := func(config monitoringv1alpha1.KumaSDConfig) error {
 		version2_50 := semver.MustParse("2.50.0")
 		if config.ClientID != nil && rs.version.LT(version2_50) {
-			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("clientID", version2_50))
+			return errSDFieldNotSupported("clientID", version2_50)
 		}
 
 		if err := validateServer(string(config.Server)); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.KumaSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1101,24 +1153,28 @@ func (rs *ResourceSelector) validateKumaSDConfigs(ctx context.Context, sc *monit
 }
 
 func (rs *ResourceSelector) validateEurekaSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.EurekaSDConfigs {
+	validate := func(config monitoringv1alpha1.EurekaSDConfig) error {
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.EurekaSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1127,29 +1183,33 @@ func (rs *ResourceSelector) validateEurekaSDConfigs(ctx context.Context, sc *mon
 }
 
 func (rs *ResourceSelector) validateHetznerSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.HetznerSDConfigs {
+	validate := func(config monitoringv1alpha1.HetznerSDConfig) error {
 		version3_5 := semver.MustParse("3.5.0")
 		if config.LabelSelector != nil && rs.version.LT(version3_5) {
-			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("labelSelector", version3_5))
+			return errSDFieldNotSupported("labelSelector", version3_5)
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.HetznerSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1158,28 +1218,32 @@ func (rs *ResourceSelector) validateHetznerSDConfigs(ctx context.Context, sc *mo
 }
 
 func (rs *ResourceSelector) validateNomadSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
-	for i, config := range sc.Spec.NomadSDConfigs {
+	validate := func(config monitoringv1alpha1.NomadSDConfig) error {
 		if err := validateServer(string(config.Server)); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.NomadSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1192,28 +1256,32 @@ func (rs *ResourceSelector) validateDockerSwarmSDConfigs(ctx context.Context, sc
 		return errSDNotSupported(semver.MustParse("2.20.0"))
 	}
 
-	for i, config := range sc.Spec.DockerSwarmSDConfigs {
+	validate := func(config monitoringv1alpha1.DockerSwarmSDConfig) error {
 		if _, err := url.Parse(config.Host); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.DockerSwarmSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1226,35 +1294,39 @@ func (rs *ResourceSelector) validatePuppetDBSDConfigs(ctx context.Context, sc *m
 		return errSDNotSupported(semver.MustParse("2.31.0"))
 	}
 
-	for i, config := range sc.Spec.PuppetDBSDConfigs {
+	validate := func(config monitoringv1alpha1.PuppetDBSDConfig) error {
 		parsedURL, err := url.Parse(string(config.URL))
 		if err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 		if parsedURL.Scheme != "http" && parsedURL.Scheme != "https" {
-			return fmt.Errorf("[%d]: URL scheme must be 'http' or 'https'", i)
+			return errors.New("URL scheme must be 'http' or 'https'")
 		}
 		if parsedURL.Host == "" {
-			return fmt.Errorf("[%d]: host is missing in URL", i)
+			return errors.New("host is missing in URL")
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.PuppetDBSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1267,35 +1339,39 @@ func (rs *ResourceSelector) validateLightSailSDConfigs(ctx context.Context, sc *
 		return errSDNotSupported(semver.MustParse("2.27.0"))
 	}
 
-	for i, config := range sc.Spec.LightSailSDConfigs {
+	validate := func(config monitoringv1alpha1.LightSailSDConfig) error {
 		if config.AccessKey != nil {
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.AccessKey); err != nil {
-				return fmt.Errorf("[%d]: %w", i, err)
+				return err
 			}
 		}
 		if config.SecretKey != nil {
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.SecretKey); err != nil {
-				return fmt.Errorf("[%d]: %w", i, err)
+				return err
 			}
 		}
 
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+		return addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace())
+	}
+
+	for i, config := range sc.Spec.LightSailSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1308,11 +1384,19 @@ func (rs *ResourceSelector) validateOVHCloudSDConfigs(ctx context.Context, sc *m
 		return errSDNotSupported(semver.MustParse("2.40.0"))
 	}
 
-	for i, config := range sc.Spec.OVHCloudSDConfigs {
+	validate := func(config monitoringv1alpha1.OVHCloudSDConfig) error {
 		if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), config.ApplicationSecret); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 		if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), config.ConsumerKey); err != nil {
+			return err
+		}
+
+		return nil
+	}
+
+	for i, config := range sc.Spec.OVHCloudSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1325,16 +1409,20 @@ func (rs *ResourceSelector) validateScalewaySDConfigs(ctx context.Context, sc *m
 		return errSDNotSupported(semver.MustParse("2.26.0"))
 	}
 
-	for i, config := range sc.Spec.ScalewaySDConfigs {
+	validate := func(config monitoringv1alpha1.ScalewaySDConfig) error {
 		if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), config.SecretKey); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
-		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
+		return rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig)
+	}
+
+	for i, config := range sc.Spec.ScalewaySDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
@@ -1357,19 +1445,23 @@ func (rs *ResourceSelector) validateIonosSDConfigs(ctx context.Context, sc *moni
 		return errSDNotSupported(semver.MustParse("2.36.0"))
 	}
 
-	for i, config := range sc.Spec.IonosSDConfigs {
+	validate := func(config monitoringv1alpha1.IonosSDConfig) error {
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), &config.Authorization); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
 
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
+			return err
 		}
-		if err := rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2); err != nil {
+		return rs.store.AddOAuth2(ctx, sc.GetNamespace(), config.OAuth2)
+	}
+
+	for i, config := range sc.Spec.IonosSDConfigs {
+		if err := validate(config); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
