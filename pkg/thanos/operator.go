@@ -29,6 +29,7 @@ import (
 	"gopkg.in/yaml.v2"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
@@ -57,7 +58,6 @@ const (
 	applicationNameLabelValue = "thanos-ruler"
 	controllerName            = "thanos-controller"
 	rwConfigFile              = "remote-write.yaml"
-	rulerConfigHashAnnotation = "operator.prometheus.io/thanos-ruler-config-hash"
 
 	noSelectedResourcesMessage = "No PrometheusRule have been selected."
 )
@@ -202,7 +202,10 @@ func New(ctx context.Context, restConfig *rest.Config, c operator.Config, logger
 			c.Namespaces.DenyList,
 			o.mdClient,
 			resyncPeriod,
-			nil,
+			func(options *metav1.ListOptions) {
+				options.FieldSelector = c.SecretListWatchFieldSelector.String()
+				options.LabelSelector = c.SecretListWatchLabelSelector.String()
+			},
 		),
 		corev1.SchemeGroupVersion.WithResource(string(corev1.ResourceSecrets)),
 	)
@@ -624,22 +627,10 @@ func (o *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 		return closure, nil
 	}
 
-	newSSetInputHash, err := createSSetInputHash(*tr, o.config, tlsAssets, ruleConfigMapNames, selectedRules.RuleFiles(), configHash, existingStatefulSet.Spec)
-	if err != nil {
-		return closure, err
-	}
-
-	sset, err := makeStatefulSet(tr, o.config, ruleConfigMapNames, newSSetInputHash, tlsAssets)
+	sset, err := makeStatefulSet(tr, o.config, ruleConfigMapNames, configHash, tlsAssets)
 	if err != nil {
 		return closure, fmt.Errorf("failed to generate statefulset: %w", err)
 	}
-	if len(tr.Spec.RemoteWrite) > 0 || len(secretData) > 0 {
-		// Changing only the StatefulSet's metadata would not roll its pods.
-		sset.Spec.Template.Annotations[rulerConfigHashAnnotation] = configHash
-	}
-
-	operator.SanitizeSTS(sset)
-
 	ssetClient := o.kclient.AppsV1().StatefulSets(tr.Namespace)
 	if shouldCreate {
 		logger.Debug("creating statefulset")
@@ -650,16 +641,21 @@ func (o *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 		return closure, nil
 	}
 
-	if operator.IsStatefulSetUpToDate(existingStatefulSet, newSSetInputHash, tr) {
+	_, hasLegacyHash := existingStatefulSet.Annotations[operator.InputHashAnnotationKey]
+	// Compare the desired fields, including the pod-template hash, to catch drift
+	// without treating API defaults and extra annotations as changes.
+	if !hasLegacyHash && metav1.IsControlledBy(existingStatefulSet, tr) && apiequality.Semantic.DeepDerivative(sset.Spec, existingStatefulSet.Spec) {
 		logger.Debug("statefulset is up to date, skipping any actions")
 		return closure, nil
 	}
 
-	logger.Debug("updating current statefulset", "new", newSSetInputHash, "existing", existingStatefulSet.Annotations[operator.InputHashAnnotationKey])
+	logger.Debug("updating current statefulset",
+		"new", sset.Spec.Template.Annotations[operator.InputHashAnnotationKey],
+		"existing", existingStatefulSet.Spec.Template.Annotations[operator.InputHashAnnotationKey])
 	if err = k8s.ForceUpdateStatefulSet(ctx, ssetClient, sset, func(reason string) {
 		o.metrics.StsDeleteCreateCounter().Inc()
 		logger.Info("recreating StatefulSet because the update operation wasn't possible", "reason", reason)
-	}); err != nil {
+	}, operator.InputHashAnnotationKey); err != nil {
 		return closure, err
 	}
 
@@ -793,7 +789,7 @@ func rulerSecretConfigHash(generated, referenced map[string][]byte) (string, err
 	return fmt.Sprintf("%x", sha256.Sum256(data)), nil
 }
 
-func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *operator.ShardedSecret, ruleConfigMapNames []string, ruleConfigData map[string]string, configHash string, ss appsv1.StatefulSetSpec) (string, error) {
+func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *operator.ShardedSecret, ruleConfigMapNames []string, configHash string, ss appsv1.StatefulSetSpec) (string, error) {
 	// The controller should ignore any changes to RevisionHistoryLimit field because
 	// it may be modified by external actors.
 	// See https://github.com/prometheus-operator/prometheus-operator/issues/5712
@@ -806,7 +802,6 @@ func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *opera
 		Config                 Config
 		StatefulSetSpec        appsv1.StatefulSetSpec
 		RuleConfigMaps         []string `hash:"set"`
-		RuleConfigData         map[string]string
 		ShardedSecret          *operator.ShardedSecret
 		RulerConfigHash        string
 	}{
@@ -816,7 +811,6 @@ func createSSetInputHash(tr monitoringv1.ThanosRuler, c Config, tlsAssets *opera
 		Config:                 c,
 		StatefulSetSpec:        ss,
 		RuleConfigMaps:         ruleConfigMapNames,
-		RuleConfigData:         ruleConfigData,
 		ShardedSecret:          tlsAssets,
 		RulerConfigHash:        configHash,
 	},

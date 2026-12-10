@@ -61,7 +61,7 @@ var (
 	minReplicas int32 = 1
 )
 
-func makeStatefulSet(tr *monitoringv1.ThanosRuler, config Config, ruleConfigMapNames []string, inputHash string, tlsSecrets *operator.ShardedSecret) (*appsv1.StatefulSet, error) {
+func makeStatefulSet(tr *monitoringv1.ThanosRuler, config Config, ruleConfigMapNames []string, configHash string, tlsSecrets *operator.ShardedSecret) (*appsv1.StatefulSet, error) {
 	if tr.Spec.Resources.Requests == nil {
 		tr.Spec.Resources.Requests = corev1.ResourceList{}
 	}
@@ -80,7 +80,6 @@ func makeStatefulSet(tr *monitoringv1.ThanosRuler, config Config, ruleConfigMapN
 		operator.WithName(prefixedName(tr.Name)),
 		operator.WithAnnotations(tr.GetAnnotations()),
 		operator.WithAnnotations(config.Annotations),
-		operator.WithInputHashAnnotation(inputHash),
 		operator.WithLabels(tr.GetLabels()),
 		operator.WithSelectorLabels(spec.Selector),
 		operator.WithLabels(config.Labels),
@@ -136,6 +135,17 @@ func makeStatefulSet(tr *monitoringv1.ThanosRuler, config Config, ruleConfigMapN
 	}
 
 	statefulset.Spec.Template.Spec.Volumes = append(statefulset.Spec.Template.Spec.Volumes, tr.Spec.Volumes...)
+
+	operator.SanitizeSTS(statefulset)
+	delete(statefulset.Annotations, operator.InputHashAnnotationKey)
+	delete(statefulset.Spec.Template.Annotations, operator.InputHashAnnotationKey)
+	// Hash the desired spec before adding its annotation so live defaults and
+	// the previously published hash cannot trigger a second rollout.
+	inputHash, err := createSSetInputHash(*tr, config, tlsSecrets, ruleConfigMapNames, configHash, statefulset.Spec)
+	if err != nil {
+		return nil, err
+	}
+	operator.WithInputHashAnnotation(inputHash)(&statefulset.Spec.Template)
 
 	return statefulset, nil
 }

@@ -331,27 +331,63 @@ func TestCreateSSetInputHashChangesWhenReferencedSecretDataChanges(t *testing.T)
 	require.NoError(t, err)
 	afterConfigHash, err := rulerSecretConfigHash(nil, map[string][]byte{"object-storage/config.yaml": afterSecret.Data["config.yaml"]})
 	require.NoError(t, err)
-	require.NotEqual(t, beforeConfigHash, afterConfigHash, "changing referenced Secret data must change the pod template checksum")
+	require.NotEqual(t, beforeConfigHash, afterConfigHash, "changing referenced Secret data must change the config hash")
 
-	beforeHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, nil, nil, beforeConfigHash, statefulSetSpec)
+	beforeHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, nil, beforeConfigHash, statefulSetSpec)
 	require.NoError(t, err)
-	afterHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, nil, nil, afterConfigHash, statefulSetSpec)
+	afterHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, nil, afterConfigHash, statefulSetSpec)
 	require.NoError(t, err)
-	require.NotEqual(t, beforeHash, afterHash, "changing referenced Secret data must roll the Thanos Ruler StatefulSet")
+	require.NotEqual(t, beforeHash, afterHash, "changing referenced Secret data must change the StatefulSet input hash")
 }
 
-func TestCreateSSetInputHashChangesWhenRuleConfigMapDataChanges(t *testing.T) {
+func TestCreateSSetInputHashChangesWhenGeneratedConfigDataChanges(t *testing.T) {
 	tr := monitoringv1.ThanosRuler{ObjectMeta: metav1.ObjectMeta{Name: "ruler", Namespace: "monitoring"}}
-	statefulSetSpec := appsv1.StatefulSetSpec{}
-	ruleConfigMapNames := []string{"thanos-ruler-ruler-rulefiles-0"}
-	beforeRuleConfigData := map[string]string{"rule.yaml": "groups: []"}
-	afterRuleConfigData := map[string]string{"rule.yaml": "groups: [{name: changed}]"}
+	generatedConfig := map[string][]byte{rwConfigFile: []byte("- url: http://old.example.com")}
+	beforeConfigHash, err := rulerSecretConfigHash(generatedConfig, nil)
+	require.NoError(t, err)
+	beforeHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, nil, beforeConfigHash, appsv1.StatefulSetSpec{})
+	require.NoError(t, err)
 
-	beforeHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, ruleConfigMapNames, beforeRuleConfigData, "", statefulSetSpec)
+	generatedConfig[rwConfigFile] = []byte("- url: http://new.example.com")
+	afterConfigHash, err := rulerSecretConfigHash(generatedConfig, nil)
 	require.NoError(t, err)
-	afterHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, ruleConfigMapNames, afterRuleConfigData, "", statefulSetSpec)
+	afterHash, err := createSSetInputHash(tr, Config{}, &operator.ShardedSecret{}, nil, afterConfigHash, appsv1.StatefulSetSpec{})
 	require.NoError(t, err)
-	require.NotEqual(t, beforeHash, afterHash, "changing a rule file in the same ConfigMap must change the reconciliation hash")
+	require.NotEqual(t, beforeHash, afterHash)
+}
+
+func TestCreateSSetInputHashIgnoresRuleConfigMapDataChanges(t *testing.T) {
+	tr := &monitoringv1.ThanosRuler{
+		ObjectMeta: metav1.ObjectMeta{Name: "ruler", Namespace: "monitoring"},
+		Spec:       monitoringv1.ThanosRulerSpec{QueryEndpoints: emptyQueryEndpoints},
+	}
+	cmClient := fake.NewClientset().CoreV1().ConfigMaps(tr.Namespace)
+	ruleSyncer := operator.NewPrometheusRuleSyncer(slog.Default(), "thanos-ruler-ruler", cmClient, nil, nil)
+
+	beforeRuleFiles := map[string]string{"rule.yaml": "groups: [{name: before, rules: []}]"}
+	beforeNames, err := ruleSyncer.Sync(t.Context(), beforeRuleFiles)
+	require.NoError(t, err)
+	require.Len(t, beforeNames, 1)
+	beforeConfigMap, err := cmClient.Get(t.Context(), beforeNames[0], metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, beforeRuleFiles, beforeConfigMap.Data)
+	before, err := makeStatefulSet(tr, defaultTestConfig, beforeNames, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	beforeHash := before.Spec.Template.Annotations[operator.InputHashAnnotationKey]
+	require.NotEmpty(t, beforeHash)
+
+	afterRuleFiles := map[string]string{"rule.yaml": "groups: [{name: after, rules: []}]"}
+	afterNames, err := ruleSyncer.Sync(t.Context(), afterRuleFiles)
+	require.NoError(t, err)
+	require.Equal(t, beforeNames, afterNames)
+	afterConfigMap, err := cmClient.Get(t.Context(), afterNames[0], metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, afterRuleFiles, afterConfigMap.Data)
+	after, err := makeStatefulSet(tr, defaultTestConfig, afterNames, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	afterHash := after.Spec.Template.Annotations[operator.InputHashAnnotationKey]
+	require.Equal(t, beforeHash, afterHash, "editing a rule in the same ConfigMap must leave the input hash unchanged")
+	require.Equal(t, before.Spec.Template, after.Spec.Template)
 }
 
 func TestGetThanosRulerSecretData(t *testing.T) {

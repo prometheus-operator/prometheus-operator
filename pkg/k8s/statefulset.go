@@ -61,16 +61,16 @@ func CreateStatefulSetOrPatchLabels(ctx context.Context, ssetClient clientappsv1
 }
 
 // ForceUpdateStatefulSet updates a StatefulSet resource preserving custom
-// labels and annotations. But when the update operation tries to update
-// immutable fields for example, `.spec.selector`), the function will delete
+// labels and annotations except those in annotationsToRemove. When the update
+// operation tries to change immutable fields (for example, `.spec.selector`), it deletes
 // the statefulset (relying on the higher-level controller to re-create the
 // resource during the next reconciliation).
 //
 // It calls onDeleteFunc when the deletion of the resource is required. The
 // function is given a string explaining the reason why the update was not
 // possible.
-func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.StatefulSetInterface, sset *appsv1.StatefulSet, onDeleteFunc func(string)) error {
-	err := updateStatefulSet(ctx, ssetClient, sset)
+func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.StatefulSetInterface, sset *appsv1.StatefulSet, onDeleteFunc func(string), annotationsToRemove ...string) error {
+	err := updateStatefulSet(ctx, ssetClient, sset, annotationsToRemove...)
 	if err == nil {
 		return nil
 	}
@@ -94,7 +94,7 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 }
 
 // updateStatefulSet updates a StatefulSet resource preserving custom labels and annotations from the current resource.
-func updateStatefulSet(ctx context.Context, sstClient clientappsv1.StatefulSetInterface, sset *appsv1.StatefulSet) error {
+func updateStatefulSet(ctx context.Context, sstClient clientappsv1.StatefulSetInterface, sset *appsv1.StatefulSet, annotationsToRemove ...string) error {
 	// As stated in the RetryOnConflict's documentation, the returned error shouldn't be wrapped.
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		existingSset, err := sstClient.Get(ctx, sset.Name, metav1.GetOptions{})
@@ -103,6 +103,9 @@ func updateStatefulSet(ctx context.Context, sstClient clientappsv1.StatefulSetIn
 		}
 
 		mergeMetadata(&sset.ObjectMeta, existingSset.ObjectMeta)
+		for _, annotation := range annotationsToRemove {
+			delete(sset.Annotations, annotation)
+		}
 		// Propagate annotations set by kubectl on spec.template.annotations. e.g performing a rolling restart.
 		copyKubectlAnnotations(&sset.Spec.Template.ObjectMeta, existingSset.Spec.Template.Annotations)
 

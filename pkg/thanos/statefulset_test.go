@@ -82,9 +82,8 @@ func TestStatefulSetLabelsAndAnnotations(t *testing.T) {
 	// the statefulset and pods so kubectl does not manage the generated
 	// object.
 	expectedStsAnnotations := map[string]string{
-		"prometheus-operator-input-hash": "abc",
-		"operatorannotation":             "operator-value",
-		"thanosrulerannotation":          "testannotationvalue",
+		"operatorannotation":    "operator-value",
+		"thanosrulerannotation": "testannotationvalue",
 	}
 	expectedPodAnnotations := map[string]string{
 		"kubectl.kubernetes.io/default-container": "thanos-ruler",
@@ -134,6 +133,9 @@ func TestStatefulSetLabelsAndAnnotations(t *testing.T) {
 	require.Equal(t, expectedPodLabels, sset.Spec.Template.ObjectMeta.Labels)
 
 	require.Equal(t, expectedStsAnnotations, sset.Annotations)
+	inputHash := sset.Spec.Template.Annotations[operator.InputHashAnnotationKey]
+	require.NotEmpty(t, inputHash)
+	expectedPodAnnotations[operator.InputHashAnnotationKey] = inputHash
 	require.Equal(t, expectedPodAnnotations, sset.Spec.Template.ObjectMeta.Annotations)
 }
 
