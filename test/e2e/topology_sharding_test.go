@@ -27,7 +27,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
@@ -70,9 +69,9 @@ func testPrometheusTopologySharding(t *testing.T) {
 		prometheusName = "topology-sharding"
 	)
 	p := framework.MakeBasicPrometheus(ns, prometheusName, testFramework.AppGroupLabel, 1)
-	p.Spec.ServiceDiscoveryRole = ptr.To(monitoringv1.EndpointSliceRole)
+	p.Spec.ServiceDiscoveryRole = new(monitoringv1.EndpointSliceRole)
 	p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-		Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+		Mode: new(monitoringv1.TopologyShardingStrategyMode),
 		Topology: &monitoringv1.TopologyShardingStrategy{
 			// Zone values are defined test/e2e/kind-conf.yaml
 			// The expected mapping is

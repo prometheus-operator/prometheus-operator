@@ -26,7 +26,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	clientappsv1 "k8s.io/client-go/kubernetes/typed/apps/v1"
 	"k8s.io/client-go/util/retry"
-	"k8s.io/utils/ptr"
 )
 
 // CreateStatefulSetOrPatchLabels creates a StatefulSet resource.
@@ -90,7 +89,7 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 		onDeleteFunc(strings.Join(failMsg, ", "))
 	}
 
-	return ssetClient.Delete(ctx, sset.GetName(), metav1.DeleteOptions{PropagationPolicy: ptr.To(metav1.DeletePropagationForeground)})
+	return ssetClient.Delete(ctx, sset.GetName(), metav1.DeleteOptions{PropagationPolicy: new(metav1.DeletePropagationForeground)})
 }
 
 // updateStatefulSet updates a StatefulSet resource preserving custom labels and annotations from the current resource.

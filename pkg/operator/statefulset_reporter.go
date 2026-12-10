@@ -29,7 +29,6 @@ import (
 	policyv1 "k8s.io/api/policy/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 )
@@ -348,7 +347,7 @@ func (sr *StatefulSetReporter) Repair(ctx context.Context, logger *slog.Logger, 
 		}
 
 		logger.Info("found pod which needs to be repaired, applying repair policy", "pod", pod.Name)
-		deleteOpts := metav1.DeleteOptions{PropagationPolicy: ptr.To(metav1.DeletePropagationBackground)}
+		deleteOpts := metav1.DeleteOptions{PropagationPolicy: new(metav1.DeletePropagationBackground)}
 		switch policy {
 		case EvictRepairPolicy:
 			err := sr.kclient.CoreV1().Pods(pod.Namespace).EvictV1(ctx, &policyv1.Eviction{

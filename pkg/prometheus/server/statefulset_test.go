@@ -34,7 +34,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/client-go/kubernetes/fake"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
@@ -1971,21 +1970,21 @@ func TestAutoEnableXOR2EncodingFeature(t *testing.T) {
 		{
 			name: "chunk encoding xor",
 			chunkEncoding: &monitoringv1.ChunkEncodingSpec{
-				Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor),
+				Floats: new(monitoringv1.ChunkEncodingFloatsXor),
 			},
 			expectedFlag: false,
 		},
 		{
 			name: "chunk encoding xor2 auto-enables feature",
 			chunkEncoding: &monitoringv1.ChunkEncodingSpec{
-				Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor2),
+				Floats: new(monitoringv1.ChunkEncodingFloatsXor2),
 			},
 			expectedFlag: true,
 		},
 		{
 			name: "chunk encoding xor2 with user feature flag - no duplicate",
 			chunkEncoding: &monitoringv1.ChunkEncodingSpec{
-				Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor2),
+				Floats: new(monitoringv1.ChunkEncodingFloatsXor2),
 			},
 			enableFeatures: []monitoringv1.EnableFeature{"xor2-encoding"},
 			expectedFlag:   true,
@@ -2927,7 +2926,7 @@ func TestThanosGrpcArguments(t *testing.T) {
 				GRPCServerTLSConfig: &monitoringv1.GRPCServerTLSConfig{
 					TLSConfig: monitoringv1.TLSConfig{
 						SafeTLSConfig: monitoringv1.SafeTLSConfig{
-							MinVersion: ptr.To(monitoringv1.TLSVersion13),
+							MinVersion: new(monitoringv1.TLSVersion13),
 						},
 						TLSFilesConfig: monitoringv1.TLSFilesConfig{
 							CAFile:   "/tmp/ca",
@@ -3145,7 +3144,7 @@ func TestPrometheusQuerySpec(t *testing.T) {
 			lookbackDelta:  new("2m"),
 			maxConcurrency: new(int32(10)),
 			maxSamples:     new(int32(10000)),
-			timeout:        ptr.To(monitoringv1.Duration("1m")),
+			timeout:        new(monitoringv1.Duration("1m")),
 
 			expected: []string{
 				"--query.lookback-delta=2m",
@@ -3159,7 +3158,7 @@ func TestPrometheusQuerySpec(t *testing.T) {
 			lookbackDelta:  new("2m"),
 			maxConcurrency: new(int32(0)),
 			maxSamples:     new(int32(0)),
-			timeout:        ptr.To(monitoringv1.Duration("1m")),
+			timeout:        new(monitoringv1.Duration("1m")),
 
 			expected: []string{
 				"--query.lookback-delta=2m",
@@ -3179,7 +3178,7 @@ func TestPrometheusQuerySpec(t *testing.T) {
 			lookbackDelta:  new("2m"),
 			maxConcurrency: new(int32(10)),
 			maxSamples:     new(int32(10000)),
-			timeout:        ptr.To(monitoringv1.Duration("1m")),
+			timeout:        new(monitoringv1.Duration("1m")),
 			version:        "v2.4.0",
 
 			expected: []string{
@@ -3193,7 +3192,7 @@ func TestPrometheusQuerySpec(t *testing.T) {
 			lookbackDelta:  new("2m"),
 			maxConcurrency: new(int32(10)),
 			maxSamples:     new(int32(10000)),
-			timeout:        ptr.To(monitoringv1.Duration("1m")),
+			timeout:        new(monitoringv1.Duration("1m")),
 			version:        "v2.5.0",
 
 			expected: []string{
@@ -3395,7 +3394,7 @@ func TestPodTopologySpreadConstraintWithAdditionalLabels(t *testing.T) {
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
 					TopologySpreadConstraints: []monitoringv1.TopologySpreadConstraint{
 						{
-							AdditionalLabelSelectors: ptr.To(monitoringv1.ShardAndResourceNameLabelSelector),
+							AdditionalLabelSelectors: new(monitoringv1.ShardAndResourceNameLabelSelector),
 							CoreV1TopologySpreadConstraint: monitoringv1.CoreV1TopologySpreadConstraint{
 								MaxSkew:           1,
 								TopologyKey:       "kubernetes.io/hostname",
@@ -3433,7 +3432,7 @@ func TestPodTopologySpreadConstraintWithAdditionalLabels(t *testing.T) {
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
 					TopologySpreadConstraints: []monitoringv1.TopologySpreadConstraint{
 						{
-							AdditionalLabelSelectors: ptr.To(monitoringv1.ResourceNameLabelSelector),
+							AdditionalLabelSelectors: new(monitoringv1.ResourceNameLabelSelector),
 							CoreV1TopologySpreadConstraint: monitoringv1.CoreV1TopologySpreadConstraint{
 								MaxSkew:           1,
 								TopologyKey:       "kubernetes.io/hostname",
@@ -3746,11 +3745,11 @@ func TestStatefulPodManagementPolicy(t *testing.T) {
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.ParallelPodManagement),
+			podManagementPolicy: new(monitoringv1.ParallelPodManagement),
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.OrderedReadyPodManagement),
+			podManagementPolicy: new(monitoringv1.OrderedReadyPodManagement),
 			exp:                 appsv1.OrderedReadyPodManagement,
 		},
 	} {

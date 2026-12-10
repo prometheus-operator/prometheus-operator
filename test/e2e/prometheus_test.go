@@ -138,7 +138,7 @@ func deployInstrumentedApplicationWithTLS(name, ns string) error {
 		{
 			Port:     "mtls",
 			Interval: "1s",
-			Scheme:   ptr.To(monitoringv1.SchemeHTTPS),
+			Scheme:   new(monitoringv1.SchemeHTTPS),
 			HTTPConfigWithProxyAndTLSFiles: monitoringv1.HTTPConfigWithProxyAndTLSFiles{
 				HTTPConfigWithTLSFiles: monitoringv1.HTTPConfigWithTLSFiles{
 
@@ -709,7 +709,7 @@ func testPromRemoteWriteWithTLS(t *testing.T) {
 					ResourceName: "client-tls-key-cert-ca",
 					ResourceType: testFramework.SECRET,
 				},
-				RemoteWriteMessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				RemoteWriteMessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 			},
 			success: true,
 		},
@@ -2219,7 +2219,7 @@ func testPromStatefulSetOwnerRefAfterRecreation(t *testing.T) {
 	// Deleting the Prometheus resource with the orphan propagation policy
 	// leaves the StatefulSet behind without any controller owner reference.
 	require.NoError(t, framework.MonClientV1.Prometheuses(ns).Delete(ctx, name, metav1.DeleteOptions{
-		PropagationPolicy: ptr.To(metav1.DeletePropagationOrphan),
+		PropagationPolicy: new(metav1.DeletePropagationOrphan),
 	}))
 
 	err = wait.PollUntilContextTimeout(ctx, time.Second, framework.DefaultTimeout, false, func(ctx context.Context) (bool, error) {
@@ -2254,10 +2254,10 @@ func testPromDiscovery(t *testing.T) {
 			role: nil,
 		},
 		{
-			role: ptr.To(monitoringv1.EndpointsRole),
+			role: new(monitoringv1.EndpointsRole),
 		},
 		{
-			role: ptr.To(monitoringv1.EndpointSliceRole),
+			role: new(monitoringv1.EndpointSliceRole),
 		},
 	} {
 		t.Run(fmt.Sprintf("role=%s", ptr.Deref(tc.role, "<nil>")), func(t *testing.T) {
@@ -2732,7 +2732,7 @@ func testThanos(t *testing.T) {
 	prom := framework.MakeBasicPrometheus(ns, "basic-prometheus", "test-group", 1)
 	prom.Spec.Replicas = proto.Int32(2)
 	prom.Spec.Thanos = &monitoringv1.ThanosSpec{
-		Version: ptr.To(operator.DefaultThanosVersion),
+		Version: new(operator.DefaultThanosVersion),
 	}
 	prom, err := framework.CreatePrometheusAndWaitUntilReady(context.Background(), ns, prom)
 	require.NoError(t, err)
@@ -3590,7 +3590,7 @@ func testPromTLSConfigViaSecret(t *testing.T) {
 		{
 			Port:     "mtls",
 			Interval: "30s",
-			Scheme:   ptr.To(monitoringv1.SchemeHTTPS),
+			Scheme:   new(monitoringv1.SchemeHTTPS),
 			HTTPConfigWithProxyAndTLSFiles: monitoringv1.HTTPConfigWithProxyAndTLSFiles{
 				HTTPConfigWithTLSFiles: monitoringv1.HTTPConfigWithTLSFiles{
 					TLSConfig: &monitoringv1.TLSConfig{
@@ -3807,7 +3807,7 @@ func testPromSecurePodMonitor(t *testing.T) {
 			name: "tls-secret",
 			endpoint: monitoringv1.PodMetricsEndpoint{
 				Port:   new("mtls"),
-				Scheme: ptr.To(monitoringv1.SchemeHTTPS),
+				Scheme: new(monitoringv1.SchemeHTTPS),
 				HTTPConfigWithProxy: monitoringv1.HTTPConfigWithProxy{
 					HTTPConfig: monitoringv1.HTTPConfig{
 						TLSConfig: &monitoringv1.SafeTLSConfig{
@@ -3844,7 +3844,7 @@ func testPromSecurePodMonitor(t *testing.T) {
 			name: "tls-configmap",
 			endpoint: monitoringv1.PodMetricsEndpoint{
 				Port:   new("mtls"),
-				Scheme: ptr.To(monitoringv1.SchemeHTTPS),
+				Scheme: new(monitoringv1.SchemeHTTPS),
 				HTTPConfigWithProxy: monitoringv1.HTTPConfigWithProxy{
 					HTTPConfig: monitoringv1.HTTPConfig{
 						TLSConfig: &monitoringv1.SafeTLSConfig{
@@ -4878,7 +4878,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 							corev1.ResourceMemory: resource.MustParse("400Mi"),
 						},
 					},
-					DNSPolicy: ptr.To(monitoringv1.DNSPolicy("ClusterFirst")),
+					DNSPolicy: new(monitoringv1.DNSPolicy("ClusterFirst")),
 					DNSConfig: &monitoringv1.PodDNSConfig{
 						Nameservers: []string{"8.8.8.8"},
 						Options: []monitoringv1.PodDNSConfigOption{
@@ -4904,7 +4904,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 							corev1.ResourceMemory: resource.MustParse("400Mi"),
 						},
 					},
-					DNSPolicy: ptr.To(monitoringv1.DNSPolicy("InvalidPolicy")),
+					DNSPolicy: new(monitoringv1.DNSPolicy("InvalidPolicy")),
 				},
 			},
 			expectedError: true,
@@ -4929,10 +4929,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 						{
 							Name:            "test",
 							Port:            intstr.FromInt(9797),
-							Scheme:          ptr.To(monitoringv1.SchemeHTTPS),
+							Scheme:          new(monitoringv1.SchemeHTTPS),
 							PathPrefix:      new("/alerts"),
 							BearerTokenFile: "/file",
-							APIVersion:      ptr.To(monitoringv1.AlertmanagerAPIVersion1),
+							APIVersion:      new(monitoringv1.AlertmanagerAPIVersion1),
 						},
 					},
 				},
@@ -4958,10 +4958,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 							Name:            "test",
 							Namespace:       new("default"),
 							Port:            intstr.FromInt(9797),
-							Scheme:          ptr.To(monitoringv1.SchemeHTTPS),
+							Scheme:          new(monitoringv1.SchemeHTTPS),
 							PathPrefix:      new("/alerts"),
 							BearerTokenFile: "/file",
-							APIVersion:      ptr.To(monitoringv1.AlertmanagerAPIVersion1),
+							APIVersion:      new(monitoringv1.AlertmanagerAPIVersion1),
 						},
 					},
 				},
@@ -4986,10 +4986,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 						{
 							Namespace:       new("default"),
 							Port:            intstr.FromInt(9797),
-							Scheme:          ptr.To(monitoringv1.SchemeHTTPS),
+							Scheme:          new(monitoringv1.SchemeHTTPS),
 							PathPrefix:      new("/alerts"),
 							BearerTokenFile: "/file",
-							APIVersion:      ptr.To(monitoringv1.AlertmanagerAPIVersion1),
+							APIVersion:      new(monitoringv1.AlertmanagerAPIVersion1),
 						},
 					},
 				},
@@ -5006,7 +5006,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 						},
 					},
 				},
@@ -5023,7 +5023,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion("xx")),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion("xx")),
 						},
 					},
 				},
@@ -6395,7 +6395,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			name: "address sharding without topology",
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode: ptr.To(monitoringv1.AddressShardingStrategyMode),
+					Mode: new(monitoringv1.AddressShardingStrategyMode),
 				}
 			},
 		},
@@ -6412,7 +6412,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			name: "address sharding with topology",
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode:     ptr.To(monitoringv1.AddressShardingStrategyMode),
+					Mode:     new(monitoringv1.AddressShardingStrategyMode),
 					Topology: &monitoringv1.TopologyShardingStrategy{},
 				}
 			},
@@ -6422,7 +6422,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			name: "topology sharding with default shards < values",
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+					Mode: new(monitoringv1.TopologyShardingStrategyMode),
 					Topology: &monitoringv1.TopologyShardingStrategy{
 						Values: []string{"zone-a", "zone-b"},
 					},
@@ -6435,7 +6435,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.Shards = new(int32(2))
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+					Mode: new(monitoringv1.TopologyShardingStrategyMode),
 					Topology: &monitoringv1.TopologyShardingStrategy{
 						Values: []string{"zone-a", "zone-b", "zone-c"},
 					},
@@ -6448,7 +6448,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.Shards = new(int32(2))
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+					Mode: new(monitoringv1.TopologyShardingStrategyMode),
 					Topology: &monitoringv1.TopologyShardingStrategy{
 						Values: []string{"zone-a", "zone-b"},
 					},

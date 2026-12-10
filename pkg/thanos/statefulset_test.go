@@ -26,7 +26,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/validation"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
@@ -728,7 +727,7 @@ func TestThanosGrpcArguments(t *testing.T) {
 			GRPCServerTLSConfig: &monitoringv1.GRPCServerTLSConfig{
 				TLSConfig: monitoringv1.TLSConfig{
 					SafeTLSConfig: monitoringv1.SafeTLSConfig{
-						MinVersion: ptr.To(monitoringv1.TLSVersion13),
+						MinVersion: new(monitoringv1.TLSVersion13),
 					},
 					TLSFilesConfig: monitoringv1.TLSFilesConfig{
 						CAFile:   "/tmp/ca",
@@ -1237,7 +1236,7 @@ func TestStatefulSetDNSPolicyAndDNSConfig(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{},
 		Spec: monitoringv1.ThanosRulerSpec{
 			QueryEndpoints: emptyQueryEndpoints,
-			DNSPolicy:      ptr.To(monitoringv1.DNSClusterFirst),
+			DNSPolicy:      new(monitoringv1.DNSClusterFirst),
 			DNSConfig: &monitoringv1.PodDNSConfig{
 				Nameservers: []string{"8.8.8.8"},
 				Searches:    []string{"custom.search"},
@@ -1517,7 +1516,7 @@ func TestRuleResendDelay(t *testing.T) {
 		shouldHaveArg bool
 	}{{
 		scenario:      "resend delay defined",
-		resendDelay:   ptr.To(monitoringv1.Duration("1h")),
+		resendDelay:   new(monitoringv1.Duration("1h")),
 		shouldHaveArg: true,
 	}, {
 		scenario:      "resend-delay is nil",
@@ -1628,11 +1627,11 @@ func TestStatefulSetPodManagementPolicy(t *testing.T) {
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.ParallelPodManagement),
+			podManagementPolicy: new(monitoringv1.ParallelPodManagement),
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.OrderedReadyPodManagement),
+			podManagementPolicy: new(monitoringv1.OrderedReadyPodManagement),
 			exp:                 appsv1.OrderedReadyPodManagement,
 		},
 	} {
