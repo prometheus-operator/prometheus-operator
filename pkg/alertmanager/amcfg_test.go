@@ -38,7 +38,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -149,8 +148,8 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 					RequireTLS: new(true),
 					TLSConfig: &monitoringv1.SafeTLSConfig{
 						InsecureSkipVerify: new(true),
-						MinVersion:         ptr.To(monitoringv1.TLSVersion12),
-						MaxVersion:         ptr.To(monitoringv1.TLSVersion13),
+						MinVersion:         new(monitoringv1.TLSVersion12),
+						MaxVersion:         new(monitoringv1.TLSVersion13),
 					},
 				},
 				ResolveTimeout: "30s",
@@ -863,8 +862,8 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 					RequireTLS: new(true),
 					TLSConfig: &monitoringv1.SafeTLSConfig{
 						InsecureSkipVerify: new(true),
-						MinVersion:         ptr.To(monitoringv1.TLSVersion12),
-						MaxVersion:         ptr.To(monitoringv1.TLSVersion13),
+						MinVersion:         new(monitoringv1.TLSVersion12),
+						MaxVersion:         new(monitoringv1.TLSVersion13),
 					},
 				},
 			},
@@ -934,8 +933,8 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 					RequireTLS: new(true),
 					TLSConfig: &monitoringv1.SafeTLSConfig{
 						InsecureSkipVerify: new(true),
-						MinVersion:         ptr.To(monitoringv1.TLSVersion12),
-						MaxVersion:         ptr.To(monitoringv1.TLSVersion13),
+						MinVersion:         new(monitoringv1.TLSVersion12),
+						MaxVersion:         new(monitoringv1.TLSVersion13),
 					},
 				},
 				ResolveTimeout: "30s",
@@ -2427,7 +2426,7 @@ func TestGenerateConfig(t *testing.T) {
 			kclient: fake.NewClientset(),
 			baseConfig: alertmanagerConfig{
 				Global: &globalConfig{
-					ResolveTimeout: ptr.To(model.Duration(time.Minute)),
+					ResolveTimeout: new(model.Duration(time.Minute)),
 				},
 				Route:     &route{Receiver: "null"},
 				Receivers: []*receiver{{Name: "null"}},
@@ -3199,7 +3198,7 @@ func TestGenerateConfig(t *testing.T) {
 									},
 									Key: "apiKey",
 								},
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://example.com/")),
+								APIURL: new(monitoringv1alpha1.URL("https://example.com/")),
 							}},
 						}},
 					},
@@ -3384,7 +3383,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotToken: &corev1.SecretKeySelector{
 									LocalObjectReference: corev1.LocalObjectReference{
 										Name: "am-telegram-test-receiver",
@@ -3432,7 +3431,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotToken: &corev1.SecretKeySelector{
 									LocalObjectReference: corev1.LocalObjectReference{
 										Name: "missing-secret",
@@ -3470,7 +3469,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL:       ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL:       new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotTokenFile: new("/bot/token/file"),
 								ChatID:       12345,
 							}},
@@ -3503,7 +3502,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL:       ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL:       new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotTokenFile: new("/bot/token/file"),
 								ChatID:       12345,
 							}},
@@ -3539,7 +3538,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								ChatID: 12345,
 							}},
 						}},
@@ -3574,7 +3573,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								ChatID: 12345,
 							}},
 						}},
@@ -3606,7 +3605,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								ChatID: 12345,
 							}},
 						}},
@@ -3934,7 +3933,7 @@ func TestGenerateConfigSlackReceiver(t *testing.T) {
 										},
 									},
 								},
-								Timeout:             ptr.To(monitoringv1.Duration("30s")),
+								Timeout:             new(monitoringv1.Duration("30s")),
 								MessageText:         new("test message text"),
 								UpdateMessage:       new(true),
 								PostUpdatesToThread: new(true),
@@ -5024,7 +5023,7 @@ func TestGenerateConfigWebhookReceiver(t *testing.T) {
 								WebhookConfigs: []monitoringv1alpha1.WebhookConfig{
 									{
 										URL:     new("https://example.com/"),
-										Timeout: ptr.To(monitoringv1.Duration("5s")),
+										Timeout: new(monitoringv1.Duration("5s")),
 									},
 								},
 							},
@@ -5060,7 +5059,7 @@ func TestGenerateConfigWebhookReceiver(t *testing.T) {
 								WebhookConfigs: []monitoringv1alpha1.WebhookConfig{
 									{
 										URL:     new("https://example.com/"),
-										Timeout: ptr.To(monitoringv1.Duration("5s")),
+										Timeout: new(monitoringv1.Duration("5s")),
 									},
 								},
 							},
@@ -6925,7 +6924,7 @@ func TestSanitizeConfig(t *testing.T) {
 					{
 						PagerdutyConfigs: []*pagerdutyConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -6941,7 +6940,7 @@ func TestSanitizeConfig(t *testing.T) {
 					{
 						PagerdutyConfigs: []*pagerdutyConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -8024,7 +8023,7 @@ func TestSanitizeWebhookConfig(t *testing.T) {
 					{
 						WebhookConfigs: []*webhookConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -8040,7 +8039,7 @@ func TestSanitizeWebhookConfig(t *testing.T) {
 					{
 						WebhookConfigs: []*webhookConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -11623,7 +11622,7 @@ func TestSanitizeSlackConfig(t *testing.T) {
 					{
 						SlackConfigs: []*slackConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},

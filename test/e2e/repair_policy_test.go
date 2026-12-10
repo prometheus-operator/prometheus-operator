@@ -21,7 +21,6 @@ import (
 	"github.com/stretchr/testify/require"
 	rbacv1 "k8s.io/api/rbac/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
@@ -117,7 +116,7 @@ func repairPrometheus(ns string) func(t *testing.T) {
 		t.Parallel()
 
 		prom := framework.MakeBasicPrometheus(ns, "repair", "test", 2)
-		prom.Spec.PodManagementPolicy = ptr.To(monitoringv1.OrderedReadyPodManagement)
+		prom.Spec.PodManagementPolicy = new(monitoringv1.OrderedReadyPodManagement)
 		prom, err := framework.CreatePrometheusAndWaitUntilReady(
 			context.Background(),
 			ns,
@@ -161,7 +160,7 @@ func repairAlertmanager(ns string) func(t *testing.T) {
 		t.Parallel()
 
 		am := framework.MakeBasicAlertmanager(ns, "repair", 2)
-		am.Spec.PodManagementPolicy = ptr.To(monitoringv1.OrderedReadyPodManagement)
+		am.Spec.PodManagementPolicy = new(monitoringv1.OrderedReadyPodManagement)
 		am, err := framework.CreateAlertmanagerAndWaitUntilReady(
 			context.Background(),
 			am,
@@ -188,7 +187,7 @@ func repairAlertmanager(ns string) func(t *testing.T) {
 			am.Name,
 			am.Namespace,
 			monitoringv1.AlertmanagerSpec{
-				Image: ptr.To(operator.DefaultAlertmanagerImage),
+				Image: new(operator.DefaultAlertmanagerImage),
 			},
 		)
 		require.NoError(t, err)
@@ -200,7 +199,7 @@ func repairThanosRuler(ns string) func(t *testing.T) {
 		t.Parallel()
 
 		tr := framework.MakeBasicThanosRuler("repair", 2, "http://example.com")
-		tr.Spec.PodManagementPolicy = ptr.To(monitoringv1.OrderedReadyPodManagement)
+		tr.Spec.PodManagementPolicy = new(monitoringv1.OrderedReadyPodManagement)
 		tr, err := framework.CreateThanosRulerAndWaitUntilReady(
 			context.Background(),
 			ns,

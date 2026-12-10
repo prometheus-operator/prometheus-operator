@@ -24,7 +24,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/assets"
@@ -50,7 +49,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 				},
@@ -73,7 +72,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 				},
@@ -86,14 +85,14 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 					EnableHttp2:          new(true),
 					TLSConfig: &monitoringv1.TLSConfig{
 						SafeTLSConfig: monitoringv1.SafeTLSConfig{
-							MinVersion: ptr.To(monitoringv1.TLSVersion12),
-							MaxVersion: ptr.To(monitoringv1.TLSVersion13),
+							MinVersion: new(monitoringv1.TLSVersion12),
+							MaxVersion: new(monitoringv1.TLSVersion13),
 						},
 					},
 					ProxyConfig: monitoringv1.ProxyConfig{
@@ -103,7 +102,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					QueueConfig: &monitoringv1.QueueConfig{
 						Capacity:       100,
 						MaxRetries:     3,
-						SampleAgeLimit: ptr.To(monitoringv1.Duration("30m")),
+						SampleAgeLimit: new(monitoringv1.Duration("30m")),
 					},
 					AzureAD: &monitoringv1.AzureAD{
 						ManagedIdentity: &monitoringv1.ManagedIdentity{
@@ -122,7 +121,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					URL: "http://example.com",
 					TLSConfig: &monitoringv1.TLSConfig{
 						SafeTLSConfig: monitoringv1.SafeTLSConfig{
-							MaxVersion: ptr.To(monitoringv1.TLSVersion13),
+							MaxVersion: new(monitoringv1.TLSVersion13),
 						},
 					},
 					AzureAD: &monitoringv1.AzureAD{
@@ -155,13 +154,13 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 					EnableHttp2:          new(true),
 					TLSConfig: &monitoringv1.TLSConfig{
 						SafeTLSConfig: monitoringv1.SafeTLSConfig{
-							MaxVersion: ptr.To(monitoringv1.TLSVersion13),
+							MaxVersion: new(monitoringv1.TLSVersion13),
 						},
 					},
 					ProxyConfig: monitoringv1.ProxyConfig{
@@ -171,7 +170,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					QueueConfig: &monitoringv1.QueueConfig{
 						Capacity:       100,
 						MaxRetries:     3,
-						SampleAgeLimit: ptr.To(monitoringv1.Duration("30m")),
+						SampleAgeLimit: new(monitoringv1.Duration("30m")),
 					},
 					AzureAD: &monitoringv1.AzureAD{
 						SDK: &monitoringv1.AzureSDK{
@@ -240,7 +239,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 					Sigv4: &monitoringv1.Sigv4{

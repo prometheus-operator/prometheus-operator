@@ -25,7 +25,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -152,7 +151,7 @@ func TestPodTopologySpreadConstraintWithAdditionalLabels(t *testing.T) {
 			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
 				TopologySpreadConstraints: []monitoringv1.TopologySpreadConstraint{
 					{
-						AdditionalLabelSelectors: ptr.To(monitoringv1.ShardAndResourceNameLabelSelector),
+						AdditionalLabelSelectors: new(monitoringv1.ShardAndResourceNameLabelSelector),
 						CoreV1TopologySpreadConstraint: monitoringv1.CoreV1TopologySpreadConstraint{
 							MaxSkew:           1,
 							TopologyKey:       "kubernetes.io/hostname",
@@ -427,11 +426,11 @@ func TestStatefulPodManagementPolicy(t *testing.T) {
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.ParallelPodManagement),
+			podManagementPolicy: new(monitoringv1.ParallelPodManagement),
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.OrderedReadyPodManagement),
+			podManagementPolicy: new(monitoringv1.OrderedReadyPodManagement),
 			exp:                 appsv1.OrderedReadyPodManagement,
 		},
 	} {
