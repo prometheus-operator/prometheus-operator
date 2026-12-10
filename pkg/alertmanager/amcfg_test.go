@@ -5013,7 +5013,7 @@ func TestGenerateConfigTelegramReceiver(t *testing.T) {
 				},
 			},
 			expectedError: true,
-			errMsg:        new(`AlertmanagerConfig mynamespace/myamc: TelegramConfig[0]: timeout: not a valid duration string: "invalid"`),
+			errMsg:        new(`AlertmanagerConfig mynamespace/myamc: TelegramConfig[0]: timeout: time: invalid duration "invalid"`),
 		},
 	}
 

@@ -11,5 +11,5 @@ receivers:
   telegram_configs:
   - bot_token: bipbop
     chat_id: 12345
-    timeout: 1m
+    timeout: 1m0s
 templates: []
