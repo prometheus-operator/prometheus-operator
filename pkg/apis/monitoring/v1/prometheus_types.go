@@ -1980,7 +1980,7 @@ type QueueConfig struct {
 	MaxSamplesPerSend int `json:"maxSamplesPerSend,omitempty"`
 	// batchSendDeadline defines the maximum time a sample will wait in buffer.
 	// +optional
-	BatchSendDeadline *Duration `json:"batchSendDeadline,omitempty"`
+	BatchSendDeadline *NonEmptyDuration `json:"batchSendDeadline,omitempty"`
 	// maxRetries defines the maximum number of times to retry a batch on recoverable errors.
 	// +optional
 	MaxRetries int `json:"maxRetries,omitempty"`

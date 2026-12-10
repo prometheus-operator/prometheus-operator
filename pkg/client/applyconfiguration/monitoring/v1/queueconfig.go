@@ -40,7 +40,7 @@ type QueueConfigApplyConfiguration struct {
 	// maxSamplesPerSend defines the maximum number of samples per send.
 	MaxSamplesPerSend *int `json:"maxSamplesPerSend,omitempty"`
 	// batchSendDeadline defines the maximum time a sample will wait in buffer.
-	BatchSendDeadline *monitoringv1.Duration `json:"batchSendDeadline,omitempty"`
+	BatchSendDeadline *monitoringv1.NonEmptyDuration `json:"batchSendDeadline,omitempty"`
 	// maxRetries defines the maximum number of times to retry a batch on recoverable errors.
 	MaxRetries *int `json:"maxRetries,omitempty"`
 	// minBackoff defines the initial retry delay. Gets doubled for every retry.
@@ -102,7 +102,7 @@ func (b *QueueConfigApplyConfiguration) WithMaxSamplesPerSend(value int) *QueueC
 // WithBatchSendDeadline sets the BatchSendDeadline field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the BatchSendDeadline field is set to the value of the last call.
-func (b *QueueConfigApplyConfiguration) WithBatchSendDeadline(value monitoringv1.Duration) *QueueConfigApplyConfiguration {
+func (b *QueueConfigApplyConfiguration) WithBatchSendDeadline(value monitoringv1.NonEmptyDuration) *QueueConfigApplyConfiguration {
 	b.BatchSendDeadline = &value
 	return b
 }
