@@ -3094,7 +3094,7 @@ func (in *QueueConfig) DeepCopyInto(out *QueueConfig) {
 	*out = *in
 	if in.BatchSendDeadline != nil {
 		in, out := &in.BatchSendDeadline, &out.BatchSendDeadline
-		*out = new(Duration)
+		*out = new(NonEmptyDuration)
 		**out = **in
 	}
 	if in.MinBackoff != nil {

@@ -538,7 +538,7 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 			spec: monitoringv1.RemoteWriteSpec{
 				URL: monitoringv1.URL("http://example.com"),
 				QueueConfig: &monitoringv1.QueueConfig{
-					BatchSendDeadline: new(monitoringv1.Duration("5s")),
+					BatchSendDeadline: new(monitoringv1.NonEmptyDuration("5s")),
 				},
 			},
 		},
@@ -547,7 +547,7 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 			spec: monitoringv1.RemoteWriteSpec{
 				URL: monitoringv1.URL("http://example.com"),
 				QueueConfig: &monitoringv1.QueueConfig{
-					BatchSendDeadline: new(monitoringv1.Duration("0s")),
+					BatchSendDeadline: new(monitoringv1.NonEmptyDuration("0s")),
 				},
 			},
 			expectErr: true,
@@ -557,7 +557,7 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 			spec: monitoringv1.RemoteWriteSpec{
 				URL: monitoringv1.URL("http://example.com"),
 				QueueConfig: &monitoringv1.QueueConfig{
-					BatchSendDeadline: new(monitoringv1.Duration("")),
+					BatchSendDeadline: new(monitoringv1.NonEmptyDuration("")),
 				},
 			},
 			expectErr: true,
