@@ -5159,6 +5159,14 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 	cfg = cg.appendNameValidationScheme(cfg, sc.Spec.NameValidationScheme)
 	cfg = cg.appendNameEscapingScheme(cfg, sc.Spec.NameEscapingScheme)
 
+	if sc.Spec.ScrapeFailureLogFile != nil {
+    	cfg = cg.WithMinimumVersion("2.55.0").AppendMapItem(
+        	cfg,
+        	"scrape_failure_log_file",
+        	*sc.Spec.ScrapeFailureLogFile,
+    	)
+	}
+
 	return cfg, nil
 }
 
@@ -5483,7 +5491,6 @@ func (cg *ConfigGenerator) buildGlobalConfig() yaml.MapSlice {
 	cfg = cg.addScrapeProtocols(cfg, cg.prom.GetCommonPrometheusFields().ScrapeProtocols)
 	cfg = cg.appendExternalLabels(cfg)
 	cfg = cg.appendScrapeLimits(cfg)
-	cfg = cg.appendScrapeFailureLogFile(cfg, cg.prom.GetCommonPrometheusFields().ScrapeFailureLogFile)
 	cfg = cg.appendNameValidationScheme(cfg, cpf.NameValidationScheme)
 	cfg = cg.appendNameEscapingScheme(cfg, cpf.NameEscapingScheme)
 	cfg = cg.appendConvertClassicHistogramsToNHCB(cfg)

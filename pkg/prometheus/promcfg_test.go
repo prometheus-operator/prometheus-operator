@@ -5551,6 +5551,16 @@ func TestBodySizeLimits(t *testing.T) {
 	}
 }
 
+func TestScrapeConfigConfigured(t *testing.T){
+
+}
+func TestScrapeConfigNotConfigured(t *testing.T){
+
+}
+func TestScrapeConfigUnsupportedVersion(t *testing.T){
+
+}
+
 func TestScrapeConfigBodySizeLimit(t *testing.T) {
 	p := defaultPrometheus()
 	p.Spec.CommonPrometheusFields.Version = "v2.28.0"
@@ -6990,6 +7000,37 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 				},
 			},
 			golden: "ScrapeConfigSpecConfig_Static.golden",
+		},
+		{
+			name: "scrape_failure_log_file_set",
+    		scSpec: monitoringv1alpha1.ScrapeConfigSpec{
+        		ScrapeFailureLogFile: new("/var/log/scrape.log"),
+        		StaticConfigs: []monitoringv1alpha1.StaticConfig{
+        		    {
+        		        Targets: []monitoringv1alpha1.Target{"localhost:9100"},
+        		        Labels: map[string]string{
+        		            "label1": "value1",
+                		},
+            		},
+        		},
+    		},
+    		golden: "ScrapeConfigSpecConfig_ScrapeFailureLogFile.golden",
+		},
+		{
+    		name: "scrape_failure_log_file_unsupported_version",
+    		version: "v2.50.0",
+    		scSpec: monitoringv1alpha1.ScrapeConfigSpec{
+        		ScrapeFailureLogFile: new("/var/log/scrape.log"),
+        		StaticConfigs: []monitoringv1alpha1.StaticConfig{
+            		{
+                		Targets: []monitoringv1alpha1.Target{"localhost:9100"},
+                		Labels: map[string]string{
+                    		"label1": "value1",
+                		},
+            		},
+        		},
+    		},
+    		golden: "ScrapeConfigSpecConfig_ScrapeFailureLogFile_UnsupportedVersion.golden",
 		},
 		{
 			name: "file_sd_config",

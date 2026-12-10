@@ -26520,6 +26520,19 @@ string
 <p>scrapeClass defines the scrape class to apply.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>scrapeFailureLogFile</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>scrapeFailureLogFile defines the file to which scrape failures are logged.
+It requires Prometheus &gt;= v2.55.0</p>
+</td>
+</tr>
 </table>
 </td>
 </tr>
@@ -37145,6 +37158,19 @@ string
 <td>
 <em>(Optional)</em>
 <p>scrapeClass defines the scrape class to apply.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>scrapeFailureLogFile</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>scrapeFailureLogFile defines the file to which scrape failures are logged.
+It requires Prometheus &gt;= v2.55.0</p>
 </td>
 </tr>
 </tbody>

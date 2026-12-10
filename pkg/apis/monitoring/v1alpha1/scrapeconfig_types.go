@@ -397,6 +397,11 @@ type ScrapeConfigSpec struct {
 	// +kubebuilder:validation:MinLength=1
 	// +optional
 	ScrapeClassName *string `json:"scrapeClass,omitempty"`
+	// scrapeFailureLogFile defines the file to which scrape failures are logged.
+	// It requires Prometheus >= v2.55.0
+	// +kubebuilder:validation:MinLength=1
+	// +optional
+	ScrapeFailureLogFile *string `json:"scrapeFailureLogFile,omitempty"`
 }
 
 // StaticConfig defines a Prometheus static configuration.

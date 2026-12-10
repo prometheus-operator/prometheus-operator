@@ -65221,6 +65221,12 @@ spec:
 
                   Notice: `scrapeClassicHistograms` corresponds to the `always_scrape_classic_histograms` field in the Prometheus configuration.
                 type: boolean
+              scrapeFailureLogFile:
+                description: |-
+                  scrapeFailureLogFile defines the file to which scrape failures are logged.
+                  It requires Prometheus >= v2.55.0
+                minLength: 1
+                type: string
               scrapeInterval:
                 description: scrapeInterval defines the interval between consecutive
                   scrapes.
