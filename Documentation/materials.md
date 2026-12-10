@@ -22,7 +22,7 @@ This page contains presentations and blog articles that talk about the Prometheu
 
 * [Harnessing the Potential of Prometheus Agent Mode](https://youtu.be/wkkXh8X0N8s?si=PVqsvzxM5O0sfvMd) - M Viswanath Sai and S Ashwin - PromCon 2024 - [Slides](https://docs.google.com/presentation/d/1sf6EBUkyPFMHZT0faSS82n6g8Fn7BwOCGoYQJhSqnYQ/edit?usp=sharing)
 
-* [Architecting Growth: Scaling Tactics for Prometheus Metrics Collection](https://youtu.be/bVICOulH5IY?si=M1GKX0lDmuBzyCzH) - Arthur Silva Sens & Nicolas Takashi - KubeCon + CloudNativeCon Europe 2024 - [Slides](https://docs.google.com/presentation/d/13PzKz1na83rESIbqDBTeKUzTR9B1mH0s7QF7cESbSrI/edit?usp=sharing)
+* [Architecting Growth: Scaling Tactics for Prometheus Metrics Collection](https://youtu.be/bVICOulH5IY?si=M1GKX0lDmuBzyCzH) - Arthur Silva Sens & Nicolas Takashi - KubeCon + CloudNativeCon Europe 2024
 
 * [ScrapeConfig CRD: The Rising Star in the Prometheus-Operator Ecosystem](https://youtu.be/RabXsaOl1TE?si=Sc82jMpIgddcR212) - Jayapriya Pai - KCD Kerala 2024 - [Slides](https://github.com/slashpai/speaker-notes/tree/main/kcd-kerala-2024)
 
