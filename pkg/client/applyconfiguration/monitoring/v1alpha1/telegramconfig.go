@@ -66,7 +66,7 @@ type TelegramConfigApplyConfiguration struct {
 	// before failing the request. The default value is 0s (no timeout).
 	// NOTE: This will have no effect if set higher than the group_interval.
 	// It requires Alertmanager >= 0.35.0.
-	Timeout *monitoringv1.Duration `json:"timeout,omitempty"`
+	Timeout *monitoringv1.NonEmptyDuration `json:"timeout,omitempty"`
 }
 
 // TelegramConfigApplyConfiguration constructs a declarative configuration of the TelegramConfig type for use with
@@ -158,7 +158,7 @@ func (b *TelegramConfigApplyConfiguration) WithHTTPConfig(value *HTTPConfigApply
 // WithTimeout sets the Timeout field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the Timeout field is set to the value of the last call.
-func (b *TelegramConfigApplyConfiguration) WithTimeout(value monitoringv1.Duration) *TelegramConfigApplyConfiguration {
+func (b *TelegramConfigApplyConfiguration) WithTimeout(value monitoringv1.NonEmptyDuration) *TelegramConfigApplyConfiguration {
 	b.Timeout = &value
 	return b
 }
