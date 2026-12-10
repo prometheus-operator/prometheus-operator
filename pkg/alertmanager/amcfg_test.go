@@ -10911,7 +10911,7 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 							{
 								ChatID:   12345,
 								BotToken: "test",
-								Timeout:  new(time.Duration(time.Minute)),
+								Timeout:  new(time.Minute),
 							},
 						},
 					},
@@ -10930,7 +10930,7 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 							{
 								ChatID:   12345,
 								BotToken: "test",
-								Timeout:  new(time.Duration(time.Minute)),
+								Timeout:  new(time.Minute),
 							},
 						},
 					},
