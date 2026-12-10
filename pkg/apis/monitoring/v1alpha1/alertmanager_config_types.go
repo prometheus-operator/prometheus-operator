@@ -1220,7 +1220,7 @@ type TelegramConfig struct {
 	// NOTE: This will have no effect if set higher than the group_interval.
 	// It requires Alertmanager >= 0.35.0.
 	// +optional
-	Timeout *monitoringv1.Duration `json:"timeout,omitempty"`
+	Timeout *monitoringv1.NonEmptyDuration `json:"timeout,omitempty"`
 }
 
 // MSTeamsConfig configures notifications via Microsoft Teams.

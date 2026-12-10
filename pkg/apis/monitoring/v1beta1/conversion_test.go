@@ -99,13 +99,13 @@ func TestAlertmanagerConfigConversion(t *testing.T) {
 			v1beta1Spec: AlertmanagerConfigSpec{
 				Receivers: []Receiver{{
 					Name:            "telegram",
-					TelegramConfigs: []TelegramConfig{{Timeout: new(monitoringv1.Duration("10s"))}},
+					TelegramConfigs: []TelegramConfig{{Timeout: new(monitoringv1.NonEmptyDuration("10s"))}},
 				}},
 			},
 			v1alpha1Spec: v1alpha1.AlertmanagerConfigSpec{
 				Receivers: []v1alpha1.Receiver{{
 					Name:            "telegram",
-					TelegramConfigs: []v1alpha1.TelegramConfig{{Timeout: new(monitoringv1.Duration("10s"))}},
+					TelegramConfigs: []v1alpha1.TelegramConfig{{Timeout: new(monitoringv1.NonEmptyDuration("10s"))}},
 				}},
 			},
 		},
