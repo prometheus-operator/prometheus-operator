@@ -383,6 +383,8 @@ func testPrometheusRuleWithParserOptions(t *testing.T) {
 
 	// Create a PrometheusRule with one group per parser option and an always-firing alert.
 	// The rules exercise syntax that would be rejected without the corresponding feature flag.
+	// It also covers expressions which require feature flags now enabled by
+	// default in the latest Prometheus version.
 	rule := framework.MakeBasicRule(ns, "parser-options-rule", []monitoringv1.RuleGroup{
 		{
 			Name: "always-firing",
@@ -429,6 +431,15 @@ func testPrometheusRuleWithParserOptions(t *testing.T) {
 				},
 			},
 		},
+		{
+			Name: "unquoted-utf8-names",
+			Rules: []monitoringv1.Rule{
+				{
+					Record: "test:unquoted-utf8-names",
+					Expr:   intstr.FromString(`sum by(service.name) (http_requests_total{service.name="api"})`),
+				},
+			},
+		},
 	})
 	_, err = framework.CreateRule(context.Background(), ns, rule)
 	require.NoError(t, err)
@@ -438,9 +449,8 @@ func testPrometheusRuleWithParserOptions(t *testing.T) {
 	p.Spec.EvaluationInterval = "1s"
 	p.Spec.EnableFeatures = []monitoringv1.EnableFeature{
 		"promql-experimental-functions",
-		"promql-duration-expr",
-		"promql-extended-range-selectors",
 		"promql-binop-fill-modifiers",
+		"promql-unquoted-utf8-names",
 	}
 	p, err = framework.CreatePrometheusAndWaitUntilReady(context.Background(), ns, p)
 	require.NoError(t, err)
