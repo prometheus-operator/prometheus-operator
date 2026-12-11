@@ -5351,6 +5351,63 @@ func testPrometheusCRDValidation(t *testing.T) {
 			expectedErrorMessage: "remoteWrite mode 'StatelessST' requires enabling 'st-storage' in enableFeatures",
 		},
 		{
+			name: "valid-remote-write-queue-config-shard-by-labels",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL: "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{
+								ShardByLabels: []monitoringv1.LabelName{"job", "instance"},
+							},
+						},
+					},
+				},
+			},
+			expectedError: false,
+		},
+		{
+			name: "invalid-remote-write-queue-config-shard-by-labels-empty-label",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL: "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{
+								ShardByLabels: []monitoringv1.LabelName{""},
+							},
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-remote-write-queue-config-shard-by-labels-duplicate-label",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL: "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{
+								ShardByLabels: []monitoringv1.LabelName{"job", "instance", "job"},
+							},
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
 			name: "invalid-empty-remote-write-url",
 			prometheusSpec: monitoringv1.PrometheusSpec{
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
