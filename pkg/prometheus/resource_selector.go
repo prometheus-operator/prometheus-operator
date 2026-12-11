@@ -703,6 +703,10 @@ func (rs *ResourceSelector) checkScrapeConfig(ctx context.Context, sc *monitorin
 
 func (rs *ResourceSelector) validateKubernetesSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	for i, config := range sc.Spec.KubernetesSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
@@ -773,6 +777,10 @@ func (rs *ResourceSelector) validateKubernetesSDConfigs(ctx context.Context, sc 
 
 func (rs *ResourceSelector) validateConsulSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	for i, config := range sc.Spec.ConsulSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		version2_45 := semver.MustParse("2.45.0")
 		if config.PathPrefix != nil && rs.version.LT(version2_45) {
 			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("pathPrefix", version2_45))
@@ -828,6 +836,10 @@ func (rs *ResourceSelector) validateHTTPSDConfigs(ctx context.Context, sc *monit
 	}
 
 	for i, config := range sc.Spec.HTTPSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		if _, err := url.Parse(string(config.URL)); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
@@ -896,6 +908,10 @@ func (rs *ResourceSelector) validateEC2SDConfigs(ctx context.Context, sc *monito
 
 func (rs *ResourceSelector) validateAzureSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	for i, config := range sc.Spec.AzureSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		authMethod := ptr.Deref(config.AuthenticationMethod, "")
 		if authMethod == "SDK" && rs.version.LT(semver.MustParse("2.52.0")) {
 			return fmt.Errorf("[%d]: SDK authentication is only supported from Prometheus version 2.52.0", i)
@@ -985,6 +1001,10 @@ func (rs *ResourceSelector) validateDigitalOceanSDConfigs(ctx context.Context, s
 	}
 
 	for i, config := range sc.Spec.DigitalOceanSDConfigs {
+		if err := validateSDAuthentication(nil, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
@@ -1007,6 +1027,10 @@ func (rs *ResourceSelector) validateDigitalOceanSDConfigs(ctx context.Context, s
 
 func (rs *ResourceSelector) validateDockerSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	for i, config := range sc.Spec.DockerSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		version2_54_1 := semver.MustParse("2.54.1")
 		if config.MatchFirstNetwork != nil && rs.version.LT(version2_54_1) {
 			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("matchFirstNetwork", version2_54_1))
@@ -1046,6 +1070,10 @@ func (rs *ResourceSelector) validateLinodeSDConfigs(ctx context.Context, sc *mon
 	}
 
 	for i, config := range sc.Spec.LinodeSDConfigs {
+		if err := validateSDAuthentication(nil, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
@@ -1067,6 +1095,10 @@ func (rs *ResourceSelector) validateLinodeSDConfigs(ctx context.Context, sc *mon
 }
 func (rs *ResourceSelector) validateKumaSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	for i, config := range sc.Spec.KumaSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		version2_50 := semver.MustParse("2.50.0")
 		if config.ClientID != nil && rs.version.LT(version2_50) {
 			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("clientID", version2_50))
@@ -1102,6 +1134,10 @@ func (rs *ResourceSelector) validateKumaSDConfigs(ctx context.Context, sc *monit
 
 func (rs *ResourceSelector) validateEurekaSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	for i, config := range sc.Spec.EurekaSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		if err := rs.store.AddSafeAuthorizationCredentials(ctx, sc.GetNamespace(), config.Authorization); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
@@ -1128,6 +1164,10 @@ func (rs *ResourceSelector) validateEurekaSDConfigs(ctx context.Context, sc *mon
 
 func (rs *ResourceSelector) validateHetznerSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	for i, config := range sc.Spec.HetznerSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		version3_5 := semver.MustParse("3.5.0")
 		if config.LabelSelector != nil && rs.version.LT(version3_5) {
 			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("labelSelector", version3_5))
@@ -1159,6 +1199,10 @@ func (rs *ResourceSelector) validateHetznerSDConfigs(ctx context.Context, sc *mo
 
 func (rs *ResourceSelector) validateNomadSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
 	for i, config := range sc.Spec.NomadSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		if err := validateServer(string(config.Server)); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
@@ -1193,6 +1237,10 @@ func (rs *ResourceSelector) validateDockerSwarmSDConfigs(ctx context.Context, sc
 	}
 
 	for i, config := range sc.Spec.DockerSwarmSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		if _, err := url.Parse(config.Host); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
@@ -1227,6 +1275,10 @@ func (rs *ResourceSelector) validatePuppetDBSDConfigs(ctx context.Context, sc *m
 	}
 
 	for i, config := range sc.Spec.PuppetDBSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		parsedURL, err := url.Parse(string(config.URL))
 		if err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
@@ -1268,6 +1320,10 @@ func (rs *ResourceSelector) validateLightSailSDConfigs(ctx context.Context, sc *
 	}
 
 	for i, config := range sc.Spec.LightSailSDConfigs {
+		if err := validateSDAuthentication(config.BasicAuth, config.Authorization, config.OAuth2); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
 		if config.AccessKey != nil {
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.AccessKey); err != nil {
 				return fmt.Errorf("[%d]: %w", i, err)
@@ -1373,6 +1429,28 @@ func (rs *ResourceSelector) validateIonosSDConfigs(ctx context.Context, sc *moni
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
 	}
+	return nil
+}
+
+// validateSDAuthentication checks that a service discovery config sets at
+// most one authentication method, as Prometheus rejects the configuration
+// otherwise.
+func validateSDAuthentication(basicAuth *monitoringv1.BasicAuth, authorization *monitoringv1.SafeAuthorization, oauth2 *monitoringv1.OAuth2) error {
+	var configured []string
+	if basicAuth != nil {
+		configured = append(configured, "basicAuth")
+	}
+	if authorization != nil {
+		configured = append(configured, "authorization")
+	}
+	if oauth2 != nil {
+		configured = append(configured, "oauth2")
+	}
+
+	if len(configured) > 1 {
+		return fmt.Errorf("at most one of basicAuth, authorization and oauth2 can be configured, got %s", strings.Join(configured, " and "))
+	}
+
 	return nil
 }
 
