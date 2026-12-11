@@ -5597,6 +5597,27 @@ func TestGenerateConfigRocketChatReceiver(t *testing.T) {
 			golden: "CR_with_RocketChatConfig_Send_Resolved_Disabled.golden",
 		},
 		{
+			name:       "CR with RocketChatConfig with actions",
+			amVersion:  &version28,
+			kclient:    fake.NewClientset(rocketChatSecret),
+			baseConfig: baseCfg(),
+			amConfigs: amConfigWith(monitoringv1alpha1.RocketChatConfig{
+				Token:   tokenSelector,
+				TokenID: tokenIDSelector,
+				Actions: []monitoringv1alpha1.RocketChatActionConfig{
+					{
+						Text: new("Open runbook"),
+						URL:  new("https://example.com/runbook"),
+					},
+					{
+						Text: new("Acknowledge"),
+						Msg:  new("ack {{ .CommonLabels.alertname }}"),
+					},
+				},
+			}),
+			golden: "CR_with_RocketChatConfig_Actions.golden",
+		},
+		{
 			name:       "CR with RocketChatConfig with messageText",
 			amVersion:  &version35,
 			kclient:    fake.NewClientset(rocketChatSecret),
