@@ -3231,6 +3231,18 @@ func (jc *jiraConfig) sanitize(amVersion semver.Version, logger *slog.Logger) er
 			}
 		}
 	}
+
+	enableUpdateAllowed := amVersion.GTE(semver.MustParse("0.30.0"))
+	if jc.Summary.EnableUpdate != nil && !enableUpdateAllowed {
+		warnUnsupportedField(logger, "summary.enable_update", amVersion, semver.MustParse("0.30.0"))
+		jc.Summary.EnableUpdate = nil
+	}
+
+	if jc.Description.EnableUpdate != nil && !enableUpdateAllowed {
+		warnUnsupportedField(logger, "description.enable_update", amVersion, semver.MustParse("0.30.0"))
+		jc.Description.EnableUpdate = nil
+	}
+
 	if jc.APIURL != "" {
 		if _, err := validation.ValidateURL(jc.APIURL); err != nil {
 			return fmt.Errorf("invalid 'api_url': %w", err)
