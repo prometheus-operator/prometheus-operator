@@ -13617,7 +13617,7 @@ It requires Prometheus &gt;= v3.0.0.</p>
 <h3 id="monitoring.coreos.com/v1.NonEmptyDuration">NonEmptyDuration
 (<code>string</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1alpha1.Route">Route</a>, <a href="#monitoring.coreos.com/v1beta1.Route">Route</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1alpha1.Route">Route</a>, <a href="#monitoring.coreos.com/v1alpha1.TelegramConfig">TelegramConfig</a>, <a href="#monitoring.coreos.com/v1beta1.Route">Route</a>, <a href="#monitoring.coreos.com/v1beta1.TelegramConfig">TelegramConfig</a>)
 </p>
 <div>
 <p>NonEmptyDuration is a valid time duration that can be parsed by Prometheus model.ParseDuration() function.
@@ -38011,6 +38011,23 @@ HTTPConfig
 <p>httpConfig defines the HTTP client configuration for Telegram API requests.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>timeout</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>timeout defines the maximum time to wait for a telegram request to complete,
+before failing the request. The default value is 0s (no timeout).
+NOTE: This will have no effect if set higher than the group_interval.
+It requires Alertmanager &gt;= 0.35.0.</p>
+</td>
+</tr>
 </tbody>
 </table>
 <h3 id="monitoring.coreos.com/v1alpha1.ThreadByDateType">ThreadByDateType
@@ -42739,6 +42756,23 @@ HTTPConfig
 <td>
 <em>(Optional)</em>
 <p>httpConfig defines the HTTP client configuration for Telegram API requests.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>timeout</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>timeout defines the maximum time to wait for a telegram request to complete,
+before failing the request. The default value is 0s (no timeout).
+NOTE: This will have no effect if set higher than the group_interval.
+It requires Alertmanager &gt;= 0.35.0.</p>
 </td>
 </tr>
 </tbody>
