@@ -4847,7 +4847,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			version: "v3.16.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:            "http://example.com",
-				MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 				Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
 			},
 			golden: "RemoteWriteConfig_Mode_v3.16.0.golden",
@@ -4856,7 +4856,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			version: "v3.17.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:            "http://example.com",
-				MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 				Mode:           new(monitoringv1.RemoteWriteModeNone),
 			},
 			golden: "RemoteWriteConfig_ModeNone_v3.17.0.golden",
@@ -4865,7 +4865,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			version: "v3.17.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:            "http://example.com",
-				MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 				Mode:           new(monitoringv1.RemoteWriteModeStateless),
 			},
 			golden: "RemoteWriteConfig_ModeStateless_v3.17.0.golden",
@@ -4874,7 +4874,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			version: "v3.17.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:            "http://example.com",
-				MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 				Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
 			},
 			golden: "RemoteWriteConfig_ModeStatelessST_v3.17.0.golden",

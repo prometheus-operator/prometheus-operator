@@ -5121,12 +5121,12 @@ func testPrometheusCRDValidation(t *testing.T) {
 						},
 						{
 							URL:            "http://example.com/stateless",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:           new(monitoringv1.RemoteWriteModeStateless),
 						},
 						{
 							URL:                  "http://example.com/stateless-st",
-							MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:                 new(monitoringv1.RemoteWriteModeStatelessST),
 							SendNativeHistograms: new(true),
 						},
@@ -5148,7 +5148,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com/stateless",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:           new(monitoringv1.RemoteWriteModeStateless),
 						},
 					},
@@ -5166,7 +5166,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:           new(monitoringv1.RemoteWriteMode("Invalid")),
 						},
 					},
@@ -5209,7 +5209,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion1_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion1_0),
 							Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
 						},
 					},
@@ -5231,7 +5231,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:                  "http://example.com",
-							MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:                 new(monitoringv1.RemoteWriteModeStateless),
 							SendNativeHistograms: new(false),
 						},
@@ -5255,7 +5255,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:                  "http://example.com",
-							MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:                 new(monitoringv1.RemoteWriteModeStatelessST),
 							SendNativeHistograms: new(false),
 						},
@@ -5275,7 +5275,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:           new(monitoringv1.RemoteWriteModeStateless),
 						},
 					},
@@ -5297,7 +5297,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:           new(monitoringv1.RemoteWriteModeStateless),
 						},
 					},
@@ -5319,7 +5319,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
 						},
 					},
@@ -5341,7 +5341,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 							Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
 						},
 					},
