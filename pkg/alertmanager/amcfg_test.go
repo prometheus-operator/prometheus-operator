@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/blang/semver/v4"
+	"github.com/prometheus/alertmanager/config"
 	"github.com/prometheus/alertmanager/config/common"
 	"github.com/prometheus/alertmanager/timeinterval"
 	commoncfg "github.com/prometheus/common/config"
@@ -10532,6 +10533,76 @@ func TestLoadConfig(t *testing.T) {
 			},
 			golden: "Discord_url_field.golden",
 		},
+		{
+			name: "event_recorder field",
+			expected: &alertmanagerConfig{
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{
+					{
+						Name: "null",
+					},
+				},
+				EventRecorder: &eventRecorderConfig{
+					FileOutputs: []*fileOutputConfig{
+						{
+							Name: "audit-file",
+							Path: "/var/log/alertmanager/events.jsonl",
+						},
+					},
+					WebhookOutputs: []*webhookOutputConfig{
+						{
+							Name: "audit-webhook",
+							URL:  "http://example.com/events",
+							HTTPConfig: &httpClientConfig{
+								BasicAuth: &basicAuth{
+									Username: "user",
+									Password: "secret-pass",
+								},
+								TLSConfig: &tlsConfig{
+									CA: "inline-ca",
+								},
+							},
+							Timeout:            ptr.To(model.Duration(10 * time.Second)),
+							Workers:            4,
+							MaxRetries:         3,
+							RetryBackoff:       ptr.To(model.Duration(500 * time.Millisecond)),
+							Batch:              true,
+							BatchMaxEvents:     50,
+							BatchMaxBytes:      524288,
+							BatchFlushInterval: ptr.To(model.Duration(250 * time.Millisecond)),
+						},
+					},
+					KafkaOutputs: []*kafkaOutputConfig{
+						{
+							Name:        "audit-kafka",
+							Brokers:     []string{"kafka:9092"},
+							Topic:       "alertmanager-events",
+							ClientID:    "alertmanager",
+							Format:      "json",
+							Acks:        "all",
+							Compression: "gzip",
+							BufferSize:  2048,
+							TLSConfig: &tlsConfig{
+								CA:                 "inline-ca",
+								ServerName:         "kafka.example.com",
+								InsecureSkipVerify: false,
+								MinVersion:         "TLS12",
+								MaxVersion:         "TLS13",
+							},
+						},
+					},
+					StdoutOutputs: []*stdoutOutputConfig{
+						{
+							Name: "stdout",
+						},
+					},
+				},
+				Templates: []string{},
+			},
+			golden: "event_recorder_field.golden",
+		},
 	}
 
 	for _, tc := range testCase {
@@ -10541,6 +10612,49 @@ func TestLoadConfig(t *testing.T) {
 			require.Equal(t, tc.expected, ac)
 		})
 	}
+}
+
+func TestEventRecorderConfig(t *testing.T) {
+	ac, err := alertmanagerConfigFromBytes(golden.Get(t, "event_recorder_field.golden"))
+	require.NoError(t, err)
+	require.NotNil(t, ac.EventRecorder)
+
+	out, err := yaml.Marshal(ac)
+	require.NoError(t, err)
+	require.Contains(t, string(out), "event_recorder:")
+	require.Contains(t, string(out), "stdout_outputs:")
+	require.Contains(t, string(out), "password: secret-pass")
+	require.Contains(t, string(out), "ca: inline-ca")
+
+	// The regenerated config must still be valid for the vendored Alertmanager.
+	_, err = config.Load(string(out))
+	require.NoError(t, err)
+}
+
+// Every event recorder output requires a name.
+func TestEventRecorderStdoutOutputName(t *testing.T) {
+	_, err := alertmanagerConfigFromBytes([]byte(`
+route:
+  receiver: "null"
+receivers:
+- name: "null"
+event_recorder:
+  stdout_outputs:
+  - name: stdout
+`))
+	require.NoError(t, err)
+
+	// An unnamed output is rejected by the upstream Alertmanager validation.
+	_, err = alertmanagerConfigFromBytes([]byte(`
+route:
+  receiver: "null"
+receivers:
+- name: "null"
+event_recorder:
+  stdout_outputs:
+  - {}
+`))
+	require.ErrorContains(t, err, "requires a name")
 }
 
 func TestLoadConfigDiscordWebhookURLFile(t *testing.T) {
