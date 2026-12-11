@@ -25,6 +25,7 @@ linters:
             enable:
               - "commentstart"
               - "conflictingmarkers"
+              - "defaults"
               - "duplicatemarkers"
               - "forbiddenmarkers"
               - "nobools"
@@ -43,6 +44,8 @@ linters:
             disable:
               - "*"
           lintersConfig:
+            defaults:
+              preferredDefaultMarker: "kubebuilder:default"
             conflictingmarkers:
               conflicts:
               - name: "default_vs_required"
