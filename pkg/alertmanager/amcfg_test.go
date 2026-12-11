@@ -6033,6 +6033,9 @@ func TestSanitizeConfig(t *testing.T) {
 	matcherV2SyntaxAllowed := semver.Version{Major: 0, Minor: 22}
 	matcherV2SyntaxNotAllowed := semver.Version{Major: 0, Minor: 21}
 
+	versionInhibitRuleNameAllowed := semver.Version{Major: 0, Minor: 30}
+	versionInhibitRuleNameNotAllowed := semver.Version{Major: 0, Minor: 29}
+
 	versionOpsGenieAPIKeyFileAllowed := semver.Version{Major: 0, Minor: 24}
 	versionOpsGenieAPIKeyFileNotAllowed := semver.Version{Major: 0, Minor: 23}
 
@@ -6321,6 +6324,34 @@ func TestSanitizeConfig(t *testing.T) {
 				},
 			},
 			golden: "test_inhibit_rules_happy_path.golden",
+		},
+		{
+			name:           "Test inhibit rule name is kept when supported",
+			againstVersion: versionInhibitRuleNameAllowed,
+			in: &alertmanagerConfig{
+				InhibitRules: []*inhibitRule{
+					{
+						Name:           new("my-inhibit-rule"),
+						TargetMatchers: []string{"keep=~me"},
+						SourceMatchers: []string{"keep=me"},
+					},
+				},
+			},
+			golden: "test_inhibit_rule_name_allowed.golden",
+		},
+		{
+			name:           "Test inhibit rule name is dropped when unsupported",
+			againstVersion: versionInhibitRuleNameNotAllowed,
+			in: &alertmanagerConfig{
+				InhibitRules: []*inhibitRule{
+					{
+						Name:           new("my-inhibit-rule"),
+						TargetMatchers: []string{"keep=~me"},
+						SourceMatchers: []string{"keep=me"},
+					},
+				},
+			},
+			golden: "test_inhibit_rule_name_not_allowed.golden",
 		},
 		{
 			name:           "opsgenie_api_key_file config",
