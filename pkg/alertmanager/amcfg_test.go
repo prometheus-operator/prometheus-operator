@@ -8876,6 +8876,10 @@ func TestSanitizeJiraConfig(t *testing.T) {
 
 	versionAPITypeAllowed := semver.Version{Major: 0, Minor: 29}
 	versionAPITypeNotAllowed := semver.Version{Major: 0, Minor: 28}
+
+	versionEnableUpdateAllowed := semver.Version{Major: 0, Minor: 30}
+	versionEnableUpdateNotAllowed := semver.Version{Major: 0, Minor: 29}
+
 	for _, tc := range []struct {
 		name           string
 		againstVersion semver.Version
@@ -9026,6 +9030,120 @@ func TestSanitizeJiraConfig(t *testing.T) {
 				},
 			},
 			expectErr: true,
+		},
+		{
+			name:           "jira_configs with enable_update on summary",
+			againstVersion: versionEnableUpdateAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						JiraConfigs: []*jiraConfig{
+							{
+								APIURL:    "http://issues.example.com",
+								Project:   "Monitoring",
+								IssueType: "Bug",
+								Summary: jiraFieldConfig{
+									Template:     "{{ template \"jira.default.summary\" . }}",
+									EnableUpdate: new(false),
+								},
+							},
+						},
+					},
+				},
+			},
+			golden: "jira_config_with_enable_update_summary.golden",
+		},
+		{
+			name:           "jira_configs with enable_update on description",
+			againstVersion: versionEnableUpdateAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						JiraConfigs: []*jiraConfig{
+							{
+								APIURL:    "http://issues.example.com",
+								Project:   "Monitoring",
+								IssueType: "Bug",
+								Description: jiraFieldConfig{
+									Template:     "{{ template \"jira.default.description\" . }}",
+									EnableUpdate: new(false),
+								},
+							},
+						},
+					},
+				},
+			},
+			golden: "jira_config_with_enable_update_description.golden",
+		},
+		{
+			name:           "jira_configs with enable_update on summary version not supported",
+			againstVersion: versionEnableUpdateNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						JiraConfigs: []*jiraConfig{
+							{
+								APIURL:    "http://issues.example.com",
+								Project:   "Monitoring",
+								IssueType: "Bug",
+								Summary: jiraFieldConfig{
+									Template:     "{{ template \"jira.default.summary\" . }}",
+									EnableUpdate: new(false),
+								},
+							},
+						},
+					},
+				},
+			},
+			golden: "jira_config_with_enable_update_summary_version_not_supported.golden",
+		},
+		{
+			name:           "jira_configs with enable_update on description version not supported",
+			againstVersion: versionEnableUpdateNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						JiraConfigs: []*jiraConfig{
+							{
+								APIURL:    "http://issues.example.com",
+								Project:   "Monitoring",
+								IssueType: "Bug",
+								Description: jiraFieldConfig{
+									Template:     "{{ template \"jira.default.description\" . }}",
+									EnableUpdate: new(false),
+								},
+							},
+						},
+					},
+				},
+			},
+			golden: "jira_config_with_enable_update_description_version_not_supported.golden",
+		},
+		{
+			name:           "jira_configs with enable_update on both summary and description version not supported",
+			againstVersion: versionEnableUpdateNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						JiraConfigs: []*jiraConfig{
+							{
+								APIURL:    "http://issues.example.com",
+								Project:   "Monitoring",
+								IssueType: "Bug",
+								Summary: jiraFieldConfig{
+									Template:     "{{ template \"jira.default.summary\" . }}",
+									EnableUpdate: new(false),
+								},
+								Description: jiraFieldConfig{
+									Template:     "{{ template \"jira.default.description\" . }}",
+									EnableUpdate: new(false),
+								},
+							},
+						},
+					},
+				},
+			},
+			golden: "jira_config_with_enable_update_both_version_not_supported.golden",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -11891,4 +12009,48 @@ func TestConvertRouteWithLabels(t *testing.T) {
 func newNopLogger(t *testing.T) *slog.Logger {
 	t.Helper()
 	return slog.New(slog.DiscardHandler)
+}
+
+func TestJiraFieldConfigYAML(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		in   string
+		want jiraFieldConfig
+		out  string
+	}{
+		{
+			name: "legacy string format",
+			in:   "'{{ template \"jira.default.summary\" . }}'",
+			want: jiraFieldConfig{Template: `{{ template "jira.default.summary" . }}`},
+			out:  "'{{ template \"jira.default.summary\" . }}'\n",
+		},
+		{
+			name: "object format without enable_update",
+			in:   "template: foo",
+			want: jiraFieldConfig{Template: "foo"},
+			out:  "foo\n",
+		},
+		{
+			name: "object format with enable_update",
+			in:   "template: foo\nenable_update: false",
+			want: jiraFieldConfig{Template: "foo", EnableUpdate: new(false)},
+			out:  "template: foo\nenable_update: false\n",
+		},
+		{
+			name: "enable_update without template",
+			in:   "enable_update: false",
+			want: jiraFieldConfig{EnableUpdate: new(false)},
+			out:  "enable_update: false\n",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got jiraFieldConfig
+			require.NoError(t, yaml.UnmarshalStrict([]byte(tc.in), &got))
+			require.Equal(t, tc.want, got)
+
+			out, err := yaml.Marshal(got)
+			require.NoError(t, err)
+			require.Equal(t, tc.out, string(out))
+		})
+	}
 }
