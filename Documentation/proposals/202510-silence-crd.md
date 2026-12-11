@@ -629,7 +629,7 @@ The feature gate lands first so that every subsequent step can merge incremental
 
 * [ ] Add the `SilenceCRD` feature gate, disabled by default
 
-  <gh issue="">
+  <gh issue="https://github.com/prometheus-operator/prometheus-operator/issues/9080">
 
 * [ ] Add the `Silence` type to the operator's API group (`pkg/apis/monitoring/v1alpha1/`), including the CEL validation rules, and generate CRD manifests, deepcopy and clients (with unit tests)
 
