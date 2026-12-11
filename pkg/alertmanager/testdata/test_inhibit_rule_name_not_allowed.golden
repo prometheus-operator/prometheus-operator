@@ -1,0 +1,6 @@
+inhibit_rules:
+- target_matchers:
+  - keep=~me
+  source_matchers:
+  - keep=me
+templates: []
