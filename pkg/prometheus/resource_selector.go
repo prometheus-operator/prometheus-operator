@@ -809,6 +809,12 @@ func (rs *ResourceSelector) validateConsulSDConfigs(ctx context.Context, sc *mon
 		}
 
 		if config.TokenRef != nil {
+			// Prometheus refuses a Consul token combined with another
+			// token-based authentication method.
+			if config.Authorization != nil || config.OAuth2 != nil {
+				return fmt.Errorf("[%d]: at most one of tokenRef, authorization and oauth2 can be configured", i)
+			}
+
 			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.TokenRef); err != nil {
 				return fmt.Errorf("[%d]: %w", i, err)
 			}
