@@ -6356,6 +6356,15 @@
                           },
                           "type": "object"
                         },
+                        "mode": {
+                          "description": "mode defines the optional Remote Write 2.0 mode to use when writing to the endpoint.\n\n`None` corresponds to `none` (default baseline Remote Write 2.0 behavior).\n`Stateless` corresponds to `stateless` and requires enabling `metadata-wal-records`\nor `type-and-unit-labels` via `spec.enableFeatures`.\n`StatelessST` corresponds to `stateless-st` and additionally requires enabling\n`st-storage` via `spec.enableFeatures`.\n\nSetting `Stateless` or `StatelessST` requires `messageVersion` to be `V2.0`\nand cannot be combined with `sendNativeHistograms: false`.\n\nSee https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes for details.\n\nIt requires Prometheus >= v3.17.0. Currently not supported by Thanos.",
+                          "enum": [
+                            "None",
+                            "Stateless",
+                            "StatelessST"
+                          ],
+                          "type": "string"
+                        },
                         "name": {
                           "description": "name of the remote write queue, it must be unique if specified. The\nname is used in metrics and logging in order to differentiate queues.\n\nIt requires Prometheus >= v2.15.0 or Thanos >= 0.24.0.",
                           "type": "string"
@@ -7121,7 +7130,17 @@
                       "required": [
                         "url"
                       ],
-                      "type": "object"
+                      "type": "object",
+                      "x-kubernetes-validations": [
+                        {
+                          "message": "mode 'Stateless' or 'StatelessST' requires messageVersion to be 'V2.0'",
+                          "rule": "!has(self.mode) || self.mode == 'None' || (has(self.messageVersion) && self.messageVersion == 'V2.0')"
+                        },
+                        {
+                          "message": "sendNativeHistograms cannot be false when mode is 'Stateless' or 'StatelessST'",
+                          "rule": "!has(self.mode) || self.mode == 'None' || !has(self.sendNativeHistograms) || self.sendNativeHistograms"
+                        }
+                      ]
                     },
                     "type": "array"
                   },
@@ -11611,6 +11630,14 @@
                   {
                     "message": "shards must be greater than or equal to the number of topology values when sharding strategy mode is Topology",
                     "rule": "!has(self.shardingStrategy) || !has(self.shardingStrategy.mode) || self.shardingStrategy.mode != 'Topology' || !has(self.shardingStrategy.topology) || !has(self.shardingStrategy.topology.values) || self.shardingStrategy.topology.values.size() == 0 || (has(self.shards) ? self.shards : 1) >= self.shardingStrategy.topology.values.size()"
+                  },
+                  {
+                    "message": "remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures",
+                    "rule": "!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode) && (rw.mode == 'Stateless' || rw.mode == 'StatelessST')) || (has(self.enableFeatures) && ('metadata-wal-records' in self.enableFeatures || 'type-and-unit-labels' in self.enableFeatures))"
+                  },
+                  {
+                    "message": "remoteWrite mode 'StatelessST' requires enabling 'st-storage' in enableFeatures",
+                    "rule": "!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode) && rw.mode == 'StatelessST') || (has(self.enableFeatures) && 'st-storage' in self.enableFeatures)"
                   }
                 ]
               },
