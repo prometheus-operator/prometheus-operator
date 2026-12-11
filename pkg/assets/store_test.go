@@ -1359,6 +1359,124 @@ func TestAddAzureOAuth(t *testing.T) {
 	}
 }
 
+func TestAddGoogleIAM(t *testing.T) {
+	c := fake.NewClientset(
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "gcp-sa",
+				Namespace: "ns1",
+			},
+			Data: map[string][]byte{
+				"key.json": []byte(`{"type":"service_account"}`),
+				"empty":    []byte(""),
+			},
+		},
+	)
+
+	for _, tc := range []struct {
+		name      string
+		ns        string
+		googleIAM *monitoringv1.GoogleIAM
+		expectErr bool
+	}{
+		{
+			name: "nil googleIAM",
+			ns:   "ns1",
+		},
+		{
+			name:      "ADC without credentials",
+			ns:        "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{},
+		},
+		{
+			name: "valid credentials secret",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+		},
+		{
+			name: "wrong namespace",
+			ns:   "ns2",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "missing secret",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "missing"},
+					Key:                  "key.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "missing key",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "other.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "empty value",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "empty",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "empty secret name",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					Key: "key.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "empty secret key",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+				},
+			},
+			expectErr: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+
+			err := store.AddGoogleIAM(context.Background(), tc.ns, tc.googleIAM)
+			if tc.expectErr {
+				require.Error(t, err)
+				return
+			}
+
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestUpdateObject(t *testing.T) {
 	c := fake.NewClientset(
 		&corev1.Secret{

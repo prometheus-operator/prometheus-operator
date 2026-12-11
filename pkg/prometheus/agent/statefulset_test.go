@@ -598,3 +598,73 @@ func TestConfigReloaderTopologyZoneEnvVar(t *testing.T) {
 		})
 	}
 }
+
+func TestGoogleIAMCredentialsVolumes(t *testing.T) {
+	remoteWrite := []monitoringv1.RemoteWriteSpec{
+		{
+			URL: "http://example.com",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+		},
+	}
+
+	for _, tc := range []struct {
+		name        string
+		version     string
+		expectMount bool
+	}{
+		{
+			name:        "v2.55.0 mounts credentials secret and watches directory",
+			version:     "v2.55.0",
+			expectMount: true,
+		},
+		{
+			name:        "v2.54.0 omits credentials secret mount",
+			version:     "v2.54.0",
+			expectMount: false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sset, err := makeStatefulSetFromPrometheus(monitoringv1alpha1.PrometheusAgent{
+				Spec: monitoringv1alpha1.PrometheusAgentSpec{
+					CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+						Version:     tc.version,
+						RemoteWrite: remoteWrite,
+					},
+				},
+			})
+			require.NoError(t, err)
+
+			expectedMountPath := "/etc/prometheus/google-iam/gcp-sa"
+			var foundVol *corev1.Volume
+			for i := range sset.Spec.Template.Spec.Volumes {
+				v := &sset.Spec.Template.Spec.Volumes[i]
+				if v.Secret != nil && v.Secret.SecretName == "gcp-sa" {
+					foundVol = v
+					break
+				}
+			}
+
+			if !tc.expectMount {
+				require.Nil(t, foundVol)
+				return
+			}
+
+			require.NotNil(t, foundVol)
+			require.Equal(t, []corev1.KeyToPath{{Key: "key.json", Path: "key.json"}}, foundVol.Secret.Items)
+
+			expectedMount := corev1.VolumeMount{
+				Name:      foundVol.Name,
+				ReadOnly:  true,
+				MountPath: expectedMountPath,
+			}
+			require.Contains(t, sset.Spec.Template.Spec.Containers[0].VolumeMounts, expectedMount)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[1].VolumeMounts, expectedMount)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[1].Args, "--watched-dir="+expectedMountPath)
+		})
+	}
+}

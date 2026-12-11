@@ -4812,6 +4812,37 @@ func TestRemoteWriteConfig(t *testing.T) {
 			},
 			golden: "RemoteWriteConfig_EmptyRegex.golden",
 		},
+		{
+			version: "v2.54.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:       "http://example.com",
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+			},
+			golden: "RemoteWriteConfig_GoogleIAM_v2.54.0.golden",
+		},
+		{
+			version: "v2.55.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:       "http://example.com",
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+			},
+			golden: "RemoteWriteConfig_GoogleIAM_v2.55.0.golden",
+		},
+		{
+			version: "v2.55.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL: "http://example.com",
+				GoogleIAM: &monitoringv1.GoogleIAM{
+					Credentials: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "gcp-sa",
+						},
+						Key: "key.json",
+					},
+				},
+			},
+			golden: "RemoteWriteConfig_GoogleIAM_Credentials_v2.55.0.golden",
+		},
 	} {
 		t.Run(fmt.Sprintf("i=%d,version=%s", i, tc.version), func(t *testing.T) {
 			p := defaultPrometheus()
@@ -15278,6 +15309,79 @@ func TestAddRemoteWriteToStore(t *testing.T) {
 			}
 
 			err := mustNewConfigGenerator(t, nil).AddRemoteWriteToStore(context.Background(), store, "default", rws)
+			if tc.expectErr {
+				require.Error(t, err)
+				return
+			}
+
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestAddRemoteWriteToStoreGoogleIAM(t *testing.T) {
+	cs := fake.NewClientset(
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "gcp-sa",
+				Namespace: "default",
+			},
+			Data: map[string][]byte{
+				"key.json": []byte(`{"type":"service_account"}`),
+				"empty":    []byte(""),
+			},
+		},
+	)
+
+	for _, tc := range []struct {
+		name      string
+		googleIAM *monitoringv1.GoogleIAM
+		expectErr bool
+	}{
+		{
+			name:      "ADC without credentials",
+			googleIAM: &monitoringv1.GoogleIAM{},
+		},
+		{
+			name: "valid credentials secret",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+		},
+		{
+			name: "missing secret",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "missing"},
+					Key:                  "key.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "empty secret value",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "empty",
+				},
+			},
+			expectErr: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := assets.NewStoreBuilder(cs.CoreV1(), cs.CoreV1())
+			rws := []monitoringv1.RemoteWriteSpec{
+				{
+					URL:       "http://example.com",
+					GoogleIAM: tc.googleIAM,
+				},
+			}
+
+			err := mustNewConfigGenerator(t, defaultPrometheus()).AddRemoteWriteToStore(context.Background(), store, "default", rws)
 			if tc.expectErr {
 				require.Error(t, err)
 				return

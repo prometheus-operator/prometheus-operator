@@ -3918,3 +3918,112 @@ func TestConfigReloaderTopologyZoneEnvVar(t *testing.T) {
 		})
 	}
 }
+
+func TestGoogleIAMCredentialsVolumes(t *testing.T) {
+	remoteWriteWithCreds := []monitoringv1.RemoteWriteSpec{
+		{
+			URL: "http://example.com/a",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "proj-b.json",
+				},
+			},
+		},
+		{
+			URL: "http://example.com/b",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "proj-a.json",
+				},
+			},
+		},
+		{
+			URL: "http://example.com/dup",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "proj-a.json",
+				},
+			},
+		},
+		{
+			URL:       "http://example.com/adc",
+			GoogleIAM: &monitoringv1.GoogleIAM{},
+		},
+	}
+
+	for _, tc := range []struct {
+		name        string
+		version     string
+		remoteWrite []monitoringv1.RemoteWriteSpec
+		expectMount bool
+	}{
+		{
+			name:        "v2.55.0 mounts deduplicated credentials secret and watches directory",
+			version:     "v2.55.0",
+			remoteWrite: remoteWriteWithCreds,
+			expectMount: true,
+		},
+		{
+			name:        "v2.54.0 omits credentials secret mount",
+			version:     "v2.54.0",
+			remoteWrite: remoteWriteWithCreds,
+			expectMount: false,
+		},
+		{
+			name:    "v2.55.0 ADC only omits credentials secret mount",
+			version: "v2.55.0",
+			remoteWrite: []monitoringv1.RemoteWriteSpec{
+				{
+					URL:       "http://example.com/adc",
+					GoogleIAM: &monitoringv1.GoogleIAM{},
+				},
+			},
+			expectMount: false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
+				Spec: monitoringv1.PrometheusSpec{
+					CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+						Version:     tc.version,
+						RemoteWrite: tc.remoteWrite,
+					},
+				},
+			})
+			require.NoError(t, err)
+
+			expectedMountPath := "/etc/prometheus/google-iam/gcp-sa"
+			var foundVol *corev1.Volume
+			for i := range sset.Spec.Template.Spec.Volumes {
+				v := &sset.Spec.Template.Spec.Volumes[i]
+				if v.Secret != nil && v.Secret.SecretName == "gcp-sa" {
+					foundVol = v
+					break
+				}
+			}
+
+			if !tc.expectMount {
+				require.Nil(t, foundVol)
+				return
+			}
+
+			require.NotNil(t, foundVol)
+			require.Equal(t, []corev1.KeyToPath{
+				{Key: "proj-a.json", Path: "proj-a.json"},
+				{Key: "proj-b.json", Path: "proj-b.json"},
+			}, foundVol.Secret.Items)
+
+			expectedMount := corev1.VolumeMount{
+				Name:      foundVol.Name,
+				ReadOnly:  true,
+				MountPath: expectedMountPath,
+			}
+			require.Contains(t, sset.Spec.Template.Spec.Containers[0].VolumeMounts, expectedMount)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[1].VolumeMounts, expectedMount)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[1].Args, "--watched-dir="+expectedMountPath)
+		})
+	}
+}

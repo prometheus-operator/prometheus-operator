@@ -100,6 +100,7 @@ type ConfigGenerator struct {
 	prometheusRetentionPolicies bool
 	podTopologyLabelsSupported  bool
 	inlineTLSConfig             bool
+	googleIAMDir                string
 }
 
 type ConfigGeneratorOption func(*ConfigGenerator)
@@ -156,6 +157,14 @@ func WithPrometheusVersion(version semver.Version) ConfigGeneratorOption {
 	}
 }
 
+// WithGoogleIAMDir sets the directory where Google IAM credential secrets are
+// mounted in the container. Defaults to GoogleIAMDir when unset.
+func WithGoogleIAMDir(dir string) ConfigGeneratorOption {
+	return func(cg *ConfigGenerator) {
+		cg.googleIAMDir = dir
+	}
+}
+
 // NewConfigGenerator creates a ConfigGenerator for the provided Prometheus resource.
 func NewConfigGenerator(
 	logger *slog.Logger,
@@ -167,8 +176,9 @@ func NewConfigGenerator(
 	}
 
 	cg := &ConfigGenerator{
-		logger: logger,
-		prom:   p,
+		logger:       logger,
+		prom:         p,
+		googleIAMDir: GoogleIAMDir,
 	}
 
 	if cg.prom == nil {
@@ -295,6 +305,7 @@ func (cg *ConfigGenerator) WithKeyVals(keyvals ...any) *ConfigGenerator {
 		prometheusRetentionPolicies: cg.prometheusRetentionPolicies,
 		podTopologyLabelsSupported:  cg.podTopologyLabelsSupported,
 		inlineTLSConfig:             cg.inlineTLSConfig,
+		googleIAMDir:                cg.googleIAMDir,
 	}
 }
 
@@ -317,6 +328,7 @@ func (cg *ConfigGenerator) WithMinimumVersion(version string) *ConfigGenerator {
 			prometheusRetentionPolicies: cg.prometheusRetentionPolicies,
 			podTopologyLabelsSupported:  cg.podTopologyLabelsSupported,
 			inlineTLSConfig:             cg.inlineTLSConfig,
+			googleIAMDir:                cg.googleIAMDir,
 		}
 	}
 
@@ -342,6 +354,7 @@ func (cg *ConfigGenerator) WithMaximumVersion(version string) *ConfigGenerator {
 			prometheusRetentionPolicies: cg.prometheusRetentionPolicies,
 			podTopologyLabelsSupported:  cg.podTopologyLabelsSupported,
 			inlineTLSConfig:             cg.inlineTLSConfig,
+			googleIAMDir:                cg.googleIAMDir,
 		}
 	}
 
@@ -3093,6 +3106,15 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 		}
 
 		cfg = cg.WithMinimumVersion("2.45.0").AppendMapItem(cfg, "azuread", azureAd)
+	}
+
+	if spec.GoogleIAM != nil {
+		googleIAM := yaml.MapSlice{}
+		if cred := spec.GoogleIAM.Credentials; cred != nil {
+			googleIAM = append(googleIAM, yaml.MapItem{Key: "credentials_file", Value: path.Join(cg.googleIAMDir, cred.Name, cred.Key)})
+		}
+
+		cfg = cg.WithMinimumVersion(GoogleIAMMinVersion).AppendMapItem(cfg, "google_iam", googleIAM)
 	}
 
 	if spec.FollowRedirects != nil {
