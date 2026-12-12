@@ -13320,7 +13320,7 @@ string
 <h3 id="monitoring.coreos.com/v1.LabelName">LabelName
 (<code>string</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.RelabelConfig">RelabelConfig</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.QueueConfig">QueueConfig</a>, <a href="#monitoring.coreos.com/v1.RelabelConfig">RelabelConfig</a>)
 </p>
 <div>
 <p>LabelName is a valid Prometheus label name.
@@ -18384,6 +18384,27 @@ Duration
 <em>(Optional)</em>
 <p>sampleAgeLimit drops samples older than the limit.
 It requires Prometheus &gt;= v2.50.0 or Thanos &gt;= v0.32.0.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>shardByLabels</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.LabelName">
+[]LabelName
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>shardByLabels defines an optional list of label names used to assign
+series to shards instead of hashing by internal series reference ID.
+Series sharing the same values for these labels are grouped together,
+improving batch locality and Remote Write 2.0 symbol-table deduplication.</p>
+<p>This is an <em>experimental feature</em>, it may change in any upcoming release
+in a breaking way.</p>
+<p>It requires Prometheus &gt;= v3.17.0. Currently not supported by Thanos.</p>
+<p>Empty or duplicate label names are rejected by CRD validation.</p>
 </td>
 </tr>
 </tbody>

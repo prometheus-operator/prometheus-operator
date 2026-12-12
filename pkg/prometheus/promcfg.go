@@ -3189,6 +3189,10 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 			queueConfig = cg.WithMinimumVersion("2.50.0").AppendMapItem(queueConfig, "sample_age_limit", string(*spec.QueueConfig.SampleAgeLimit))
 		}
 
+		if len(spec.QueueConfig.ShardByLabels) > 0 {
+			queueConfig = cg.WithMinimumVersion("3.17.0").AppendMapItem(queueConfig, "shard_by_labels", spec.QueueConfig.ShardByLabels)
+		}
+
 		cfg = append(cfg, yaml.MapItem{Key: "queue_config", Value: queueConfig})
 	}
 

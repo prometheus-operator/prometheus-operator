@@ -1,0 +1,7 @@
+remote_write:
+- url: http://example.com
+  queue_config:
+    min_shards: 1
+    max_shards: 50
+    min_backoff: 30ms
+    max_backoff: 5s
