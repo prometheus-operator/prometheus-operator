@@ -733,8 +733,19 @@ func (rs *ResourceSelector) validateKubernetesSDConfigs(ctx context.Context, sc 
 			}
 		}
 
+		// Prometheus accepts node selectors with the pod role since v3.11.0.
+		// They limit the nodes that Prometheus watches for attachMetadata.node.
+		version3_11 := semver.MustParse("3.11.0")
+		if strings.ToLower(string(config.Role)) == monitoringv1.RolePod && rs.version.LT(version3_11) {
+			for _, s := range config.Selectors {
+				if strings.ToLower(string(s.Role)) == monitoringv1.RoleNode {
+					return fmt.Errorf("[%d]: node selectors with the Pod role require Prometheus version >= %s", i, version3_11.String())
+				}
+			}
+		}
+
 		allowedSelectors := map[string][]string{
-			monitoringv1.RolePod:           {string(monitoringv1.RolePod)},
+			monitoringv1.RolePod:           {string(monitoringv1.RolePod), string(monitoringv1.RoleNode)},
 			monitoringv1.RoleService:       {string(monitoringv1.RoleService)},
 			monitoringv1.RoleEndpointSlice: {string(monitoringv1.RolePod), string(monitoringv1.RoleService), string(monitoringv1.RoleEndpointSlice)},
 			monitoringv1.RoleEndpoint:      {string(monitoringv1.RolePod), string(monitoringv1.RoleService), string(monitoringv1.RoleEndpoint)},
