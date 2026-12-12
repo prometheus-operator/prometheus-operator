@@ -2031,7 +2031,8 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
 					{
-						Role: monitoringv1alpha1.KubernetesRoleNode,
+						Role:      monitoringv1alpha1.KubernetesRoleNode,
+						APIServer: new("https://kube-api-server-address:6443"),
 						Authorization: &monitoringv1.SafeAuthorization{
 							Credentials: &corev1.SecretKeySelector{
 								LocalObjectReference: corev1.LocalObjectReference{
@@ -2050,7 +2051,8 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
 					{
-						Role: monitoringv1alpha1.KubernetesRoleNode,
+						Role:      monitoringv1alpha1.KubernetesRoleNode,
+						APIServer: new("https://kube-api-server-address:6443"),
 						Authorization: &monitoringv1.SafeAuthorization{
 							Credentials: &corev1.SecretKeySelector{
 								LocalObjectReference: corev1.LocalObjectReference{
@@ -2069,7 +2071,8 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
 					{
-						Role: monitoringv1alpha1.KubernetesRoleNode,
+						Role:      monitoringv1alpha1.KubernetesRoleNode,
+						APIServer: new("https://kube-api-server-address:6443"),
 						TLSConfig: &monitoringv1.SafeTLSConfig{
 							CA: monitoringv1.SecretOrConfigMap{
 								Secret: &corev1.SecretKeySelector{
@@ -2104,7 +2107,8 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
 					{
-						Role: monitoringv1alpha1.KubernetesRoleNode,
+						Role:      monitoringv1alpha1.KubernetesRoleNode,
+						APIServer: new("https://kube-api-server-address:6443"),
 						TLSConfig: &monitoringv1.SafeTLSConfig{
 							CA: monitoringv1.SecretOrConfigMap{
 								Secret: &corev1.SecretKeySelector{
@@ -2125,7 +2129,8 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
 					{
-						Role: monitoringv1alpha1.KubernetesRoleNode,
+						Role:      monitoringv1alpha1.KubernetesRoleNode,
+						APIServer: new("https://kube-api-server-address:6443"),
 						ProxyConfig: monitoringv1.ProxyConfig{
 							ProxyURL:             new("http://no-proxy.com"),
 							NoProxy:              new("0.0.0.0"),
@@ -2151,7 +2156,8 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
 					{
-						Role: monitoringv1alpha1.KubernetesRoleNode,
+						Role:      monitoringv1alpha1.KubernetesRoleNode,
+						APIServer: new("https://kube-api-server-address:6443"),
 						ProxyConfig: monitoringv1.ProxyConfig{
 							ProxyURL:             new("http://no-proxy.com"),
 							ProxyFromEnvironment: new(true),
@@ -2360,6 +2366,86 @@ func TestSelectScrapeConfigs(t *testing.T) {
 				}
 			},
 			valid: false,
+		},
+		{
+			scenario: "Kubernetes SD config with TLS config but no apiServer",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
+					{
+						Role: monitoringv1alpha1.KubernetesRolePod,
+						TLSConfig: &monitoringv1.SafeTLSConfig{
+							InsecureSkipVerify: new(true),
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "Kubernetes SD config with followRedirects disabled but no apiServer",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
+					{
+						Role:            monitoringv1alpha1.KubernetesRolePod,
+						FollowRedirects: new(false),
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "Kubernetes SD config with authorization but no apiServer",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
+					{
+						Role: monitoringv1alpha1.KubernetesRoleNode,
+						Authorization: &monitoringv1.SafeAuthorization{
+							Credentials: &corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{
+									Name: "secret",
+								},
+								Key: "key1",
+							},
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "Kubernetes SD config with proxyFromEnvironment but no apiServer",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
+					{
+						Role: monitoringv1alpha1.KubernetesRolePod,
+						ProxyConfig: monitoringv1.ProxyConfig{
+							ProxyFromEnvironment: new(true),
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "Kubernetes SD config with default HTTP client settings and no apiServer",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
+					{
+						Role: monitoringv1alpha1.KubernetesRolePod,
+						ProxyConfig: monitoringv1.ProxyConfig{
+							NoProxy:              new(""),
+							ProxyFromEnvironment: new(false),
+						},
+						FollowRedirects: new(true),
+						EnableHTTP2:     new(true),
+						TLSConfig: &monitoringv1.SafeTLSConfig{
+							ServerName:         new(""),
+							InsecureSkipVerify: new(false),
+						},
+					},
+				}
+			},
+			valid: true,
 		},
 		{
 			scenario: "Consul SD config with valid secret ref",
