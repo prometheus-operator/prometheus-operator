@@ -305,6 +305,20 @@ sinks:
   - slack
 ```
 
+## Simafri
+
+[simafri.com](https://www.simafri.com/en/)
+
+Environments: Bare Metal (k3s on Proxmox)
+
+Uses [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus): No (kube-prometheus-stack Helm chart)
+
+Details (optional):
+- Prometheus Operator on the k3s cluster that runs our external uptime monitoring (Gatus), installed
+  with the kube-prometheus-stack Helm chart and kept in Git, synced by Argo CD.
+- PodMonitors and ServiceMonitors scrape Gatus, its CloudNativePG database, Velero, Argo Workflows,
+  Envoy Gateway and Tetragon.
+
 ## Skyscanner
 
 [skyscanner.net](https://skyscanner.net/)
