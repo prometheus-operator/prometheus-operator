@@ -471,6 +471,196 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 			},
 			expectErr: true,
 		},
+		{
+			name: "with_empty_queueConfig_minBackoff",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					MinBackoff: new(monitoringv1.Duration("")),
+					MaxBackoff: new(monitoringv1.Duration("5s")),
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_empty_queueConfig_maxBackoff",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					MinBackoff: new(monitoringv1.Duration("30ms")),
+					MaxBackoff: new(monitoringv1.Duration("")),
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_queueConfig_maxBackoff_less_than_minBackoff",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					MinBackoff: new(monitoringv1.Duration("1s")),
+					MaxBackoff: new(monitoringv1.Duration("500ms")),
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_queueConfig_minBackoff_only",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					MinBackoff: new(monitoringv1.Duration("1s")),
+				},
+			},
+		},
+		{
+			name: "with_queueConfig_minBackoff_only_greater_than_default_maxBackoff",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					MinBackoff: new(monitoringv1.Duration("10s")),
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_queueConfig_maxBackoff_only_less_than_default_minBackoff",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				QueueConfig: &monitoringv1.QueueConfig{
+					MaxBackoff: new(monitoringv1.Duration("10ms")),
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_metadataConfig_send_enabled_and_default_values",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				MetadataConfig: &monitoringv1.MetadataConfig{
+					Send: true,
+				},
+			},
+		},
+		{
+			name: "with_valid_metadataConfig",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				MetadataConfig: &monitoringv1.MetadataConfig{
+					Send:         true,
+					SendInterval: "1m",
+				},
+			},
+		},
+		{
+			name: "with_metadataConfig_zero_sendInterval",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				MetadataConfig: &monitoringv1.MetadataConfig{
+					Send:         true,
+					SendInterval: "0s",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_metadataConfig_zero_sendInterval_and_send_disabled",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL: monitoringv1.URL("http://example.com"),
+				MetadataConfig: &monitoringv1.MetadataConfig{
+					SendInterval: "0s",
+				},
+			},
+		},
+		{
+			name: "with_metadataConfig_zero_sendInterval_and_remote_write_v2",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL:            monitoringv1.URL("http://example.com"),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+				MetadataConfig: &monitoringv1.MetadataConfig{
+					Send:         true,
+					SendInterval: "0s",
+				},
+			},
+		},
+		{
+			name:    "with_GoogleIAM_unsupported_version",
+			version: "v2.54.0",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+			},
+			expectErr: true,
+		},
+		{
+			name:    "with_GoogleIAM_minimum_version",
+			version: "v2.55.0",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+			},
+		},
+		{
+			name: "with_GoogleIAM",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+			},
+		},
+		{
+			name: "with_GoogleIAM_and_credentials",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{
+					Credentials: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "gcp-sa",
+						},
+						Key: "key.json",
+					},
+				},
+			},
+		},
+		{
+			name: "with_GoogleIAM_and_BasicAuth",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+				BasicAuth: &monitoringv1.BasicAuth{},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_GoogleIAM_and_OAuth2",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+				OAuth2:    &monitoringv1.OAuth2{},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_GoogleIAM_and_Authorization",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM:     &monitoringv1.GoogleIAM{},
+				Authorization: &monitoringv1.Authorization{},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_GoogleIAM_and_SigV4",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+				Sigv4:     &monitoringv1.Sigv4{},
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_GoogleIAM_and_AzureAD",
+			spec: monitoringv1.RemoteWriteSpec{
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+				AzureAD: &monitoringv1.AzureAD{
+					ManagedIdentity: &monitoringv1.ManagedIdentity{
+						ClientID: new("client-id"),
+					},
+				},
+			},
+			expectErr: true,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

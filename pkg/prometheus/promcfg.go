@@ -59,6 +59,13 @@ const (
 	defaultReplicaExternalLabelName      = "prometheus_replica"
 	defaultTopologyZoneExternalLabelName = "zone"
 
+	// NOTE: the CEL validation rule of QueueConfig hardcodes the shard values,
+	// so changing them requires updating the rule too.
+	defaultQueueMinShards  = 1
+	defaultQueueMaxShards  = 50
+	defaultQueueMinBackoff = "30ms"
+	defaultQueueMaxBackoff = "5s"
+
 	hashLabelNameForSharding          = "__tmp_hash"
 	hashLabelNameForDisablingSharding = "__tmp_disable_sharding"
 
@@ -93,6 +100,7 @@ type ConfigGenerator struct {
 	prometheusRetentionPolicies bool
 	podTopologyLabelsSupported  bool
 	inlineTLSConfig             bool
+	googleIAMDir                string
 }
 
 type ConfigGeneratorOption func(*ConfigGenerator)
@@ -149,6 +157,14 @@ func WithPrometheusVersion(version semver.Version) ConfigGeneratorOption {
 	}
 }
 
+// WithGoogleIAMDir sets the directory where Google IAM credential secrets are
+// mounted in the container. Defaults to GoogleIAMDir when unset.
+func WithGoogleIAMDir(dir string) ConfigGeneratorOption {
+	return func(cg *ConfigGenerator) {
+		cg.googleIAMDir = dir
+	}
+}
+
 // NewConfigGenerator creates a ConfigGenerator for the provided Prometheus resource.
 func NewConfigGenerator(
 	logger *slog.Logger,
@@ -160,8 +176,9 @@ func NewConfigGenerator(
 	}
 
 	cg := &ConfigGenerator{
-		logger: logger,
-		prom:   p,
+		logger:       logger,
+		prom:         p,
+		googleIAMDir: GoogleIAMDir,
 	}
 
 	if cg.prom == nil {
@@ -288,6 +305,7 @@ func (cg *ConfigGenerator) WithKeyVals(keyvals ...any) *ConfigGenerator {
 		prometheusRetentionPolicies: cg.prometheusRetentionPolicies,
 		podTopologyLabelsSupported:  cg.podTopologyLabelsSupported,
 		inlineTLSConfig:             cg.inlineTLSConfig,
+		googleIAMDir:                cg.googleIAMDir,
 	}
 }
 
@@ -310,6 +328,7 @@ func (cg *ConfigGenerator) WithMinimumVersion(version string) *ConfigGenerator {
 			prometheusRetentionPolicies: cg.prometheusRetentionPolicies,
 			podTopologyLabelsSupported:  cg.podTopologyLabelsSupported,
 			inlineTLSConfig:             cg.inlineTLSConfig,
+			googleIAMDir:                cg.googleIAMDir,
 		}
 	}
 
@@ -335,6 +354,7 @@ func (cg *ConfigGenerator) WithMaximumVersion(version string) *ConfigGenerator {
 			prometheusRetentionPolicies: cg.prometheusRetentionPolicies,
 			podTopologyLabelsSupported:  cg.podTopologyLabelsSupported,
 			inlineTLSConfig:             cg.inlineTLSConfig,
+			googleIAMDir:                cg.googleIAMDir,
 		}
 	}
 
@@ -714,6 +734,10 @@ func (cg *ConfigGenerator) addSigv4ToYaml(cfg yaml.MapSlice,
 
 	if sigv4.UseFIPSSTSEndpoint != nil {
 		sigv4Cfg = cg.WithMinimumVersion("2.54.0").AppendMapItem(sigv4Cfg, "use_fips_sts_endpoint", *sigv4.UseFIPSSTSEndpoint)
+	}
+
+	if sigv4.ServiceName != "" {
+		sigv4Cfg = cg.WithMinimumVersion("3.5.0").AppendMapItem(sigv4Cfg, "service_name", sigv4.ServiceName)
 	}
 
 	return cg.WithKeyVals("component", strings.Split(assetStoreKey, "/")[0]).AppendMapItem(cfg, "sigv4", sigv4Cfg)
@@ -1448,7 +1472,14 @@ func (cg *ConfigGenerator) buildProbeHandler(probePath string) corev1.ProbeHandl
 			Host:   "localhost:9090",
 			Path:   probePath,
 		}
-		handler.Exec = operator.ExecAction(probeURL.String())
+		// promtool check healthy|ready exists since Prometheus 2.44.0 and is
+		// available in distroless images that lack curl/wget. Older versions and
+		// the config-reloader keep the shell-based ExecAction.
+		if cg.WithMinimumVersion("2.44.0").IsCompatible() {
+			handler.Exec = operator.PromtoolExecAction(probeURL.String())
+		} else {
+			handler.Exec = operator.ExecAction(probeURL.String())
+		}
 
 		return handler
 	}
@@ -2896,6 +2927,19 @@ func toProtobufMessageVersion(mv monitoringv1.RemoteWriteMessageVersion) string 
 	return "prometheus.WriteRequest"
 }
 
+func toRemoteWriteMode(m monitoringv1.RemoteWriteMode) string {
+	switch m {
+	case monitoringv1.RemoteWriteModeStateless:
+		return "stateless"
+	case monitoringv1.RemoteWriteModeStatelessST:
+		return "stateless-st"
+	case monitoringv1.RemoteWriteModeNone:
+		return "none"
+	}
+
+	return "none"
+}
+
 // AddRemoteWriteToStore validates the remote-write configurations and loads
 // all secret/configmap references into the store.
 func (cg *ConfigGenerator) AddRemoteWriteToStore(ctx context.Context, store *assets.StoreBuilder, namespace string, rws []monitoringv1.RemoteWriteSpec) error {
@@ -2955,6 +2999,10 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 
 	if spec.MessageVersion != nil {
 		cfg = cg.WithMinimumVersion("2.54.0").AppendMapItem(cfg, "protobuf_message", toProtobufMessageVersion(*spec.MessageVersion))
+	}
+
+	if spec.Mode != nil {
+		cfg = cg.WithMinimumVersion("3.17.0").AppendMapItem(cfg, "mode", toRemoteWriteMode(*spec.Mode))
 	}
 
 	if spec.SendExemplars != nil {
@@ -3081,6 +3129,15 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 		cfg = cg.WithMinimumVersion("2.45.0").AppendMapItem(cfg, "azuread", azureAd)
 	}
 
+	if spec.GoogleIAM != nil {
+		googleIAM := yaml.MapSlice{}
+		if cred := spec.GoogleIAM.Credentials; cred != nil {
+			googleIAM = append(googleIAM, yaml.MapItem{Key: "credentials_file", Value: path.Join(cg.googleIAMDir, cred.Name, cred.Key)})
+		}
+
+		cfg = cg.WithMinimumVersion(GoogleIAMMinVersion).AppendMapItem(cfg, "google_iam", googleIAM)
+	}
+
 	if spec.FollowRedirects != nil {
 		cfg = cg.WithMinimumVersion("2.26.0").AppendMapItem(cfg, "follow_redirects", spec.FollowRedirects)
 	}
@@ -3096,13 +3153,17 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 			queueConfig = append(queueConfig, yaml.MapItem{Key: "capacity", Value: spec.QueueConfig.Capacity})
 		}
 
+		minShards := defaultQueueMinShards
 		if spec.QueueConfig.MinShards != int(0) {
-			queueConfig = cg.WithMinimumVersion("2.6.0").AppendMapItem(queueConfig, "min_shards", spec.QueueConfig.MinShards)
+			minShards = spec.QueueConfig.MinShards
 		}
+		queueConfig = cg.WithMinimumVersion("2.6.0").AppendMapItem(queueConfig, "min_shards", minShards)
 
+		maxShards := defaultQueueMaxShards
 		if spec.QueueConfig.MaxShards != int(0) {
-			queueConfig = append(queueConfig, yaml.MapItem{Key: "max_shards", Value: spec.QueueConfig.MaxShards})
+			maxShards = spec.QueueConfig.MaxShards
 		}
+		queueConfig = append(queueConfig, yaml.MapItem{Key: "max_shards", Value: maxShards})
 
 		if spec.QueueConfig.MaxSamplesPerSend != int(0) {
 			queueConfig = append(queueConfig, yaml.MapItem{Key: "max_samples_per_send", Value: spec.QueueConfig.MaxSamplesPerSend})
@@ -3116,13 +3177,9 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 			queueConfig = cg.WithMaximumVersion("2.11.0").AppendMapItem(queueConfig, "max_retries", spec.QueueConfig.MaxRetries)
 		}
 
-		if spec.QueueConfig.MinBackoff != nil {
-			queueConfig = append(queueConfig, yaml.MapItem{Key: "min_backoff", Value: string(*spec.QueueConfig.MinBackoff)})
-		}
+		queueConfig = append(queueConfig, yaml.MapItem{Key: "min_backoff", Value: string(ptr.Deref(spec.QueueConfig.MinBackoff, defaultQueueMinBackoff))})
 
-		if spec.QueueConfig.MaxBackoff != nil {
-			queueConfig = append(queueConfig, yaml.MapItem{Key: "max_backoff", Value: string(*spec.QueueConfig.MaxBackoff)})
-		}
+		queueConfig = append(queueConfig, yaml.MapItem{Key: "max_backoff", Value: string(ptr.Deref(spec.QueueConfig.MaxBackoff, defaultQueueMaxBackoff))})
 
 		if spec.QueueConfig.RetryOnRateLimit {
 			queueConfig = cg.WithMinimumVersion("2.26.0").AppendMapItem(queueConfig, "retry_on_http_429", spec.QueueConfig.RetryOnRateLimit)

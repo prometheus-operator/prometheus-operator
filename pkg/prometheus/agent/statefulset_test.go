@@ -25,7 +25,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -152,7 +151,7 @@ func TestPodTopologySpreadConstraintWithAdditionalLabels(t *testing.T) {
 			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
 				TopologySpreadConstraints: []monitoringv1.TopologySpreadConstraint{
 					{
-						AdditionalLabelSelectors: ptr.To(monitoringv1.ShardAndResourceNameLabelSelector),
+						AdditionalLabelSelectors: new(monitoringv1.ShardAndResourceNameLabelSelector),
 						CoreV1TopologySpreadConstraint: monitoringv1.CoreV1TopologySpreadConstraint{
 							MaxSkew:           1,
 							TopologyKey:       "kubernetes.io/hostname",
@@ -427,11 +426,11 @@ func TestStatefulPodManagementPolicy(t *testing.T) {
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.ParallelPodManagement),
+			podManagementPolicy: new(monitoringv1.ParallelPodManagement),
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.OrderedReadyPodManagement),
+			podManagementPolicy: new(monitoringv1.OrderedReadyPodManagement),
 			exp:                 appsv1.OrderedReadyPodManagement,
 		},
 	} {
@@ -458,7 +457,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 		{
 			updateStrategy: nil,
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{
@@ -466,7 +466,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 				Type: monitoringv1.RollingUpdateStatefulSetStrategyType,
 			},
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{
@@ -594,6 +595,76 @@ func TestConfigReloaderTopologyZoneEnvVar(t *testing.T) {
 
 			checkZoneEnvVar(sset.Spec.Template.Spec.Containers, "config-reloader")
 			checkZoneEnvVar(sset.Spec.Template.Spec.InitContainers, "init-config-reloader")
+		})
+	}
+}
+
+func TestGoogleIAMCredentialsVolumes(t *testing.T) {
+	remoteWrite := []monitoringv1.RemoteWriteSpec{
+		{
+			URL: "http://example.com",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+		},
+	}
+
+	for _, tc := range []struct {
+		name        string
+		version     string
+		expectMount bool
+	}{
+		{
+			name:        "v2.55.0 mounts credentials secret and watches directory",
+			version:     "v2.55.0",
+			expectMount: true,
+		},
+		{
+			name:        "v2.54.0 omits credentials secret mount",
+			version:     "v2.54.0",
+			expectMount: false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sset, err := makeStatefulSetFromPrometheus(monitoringv1alpha1.PrometheusAgent{
+				Spec: monitoringv1alpha1.PrometheusAgentSpec{
+					CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+						Version:     tc.version,
+						RemoteWrite: remoteWrite,
+					},
+				},
+			})
+			require.NoError(t, err)
+
+			expectedMountPath := "/etc/prometheus/google-iam/gcp-sa"
+			var foundVol *corev1.Volume
+			for i := range sset.Spec.Template.Spec.Volumes {
+				v := &sset.Spec.Template.Spec.Volumes[i]
+				if v.Secret != nil && v.Secret.SecretName == "gcp-sa" {
+					foundVol = v
+					break
+				}
+			}
+
+			if !tc.expectMount {
+				require.Nil(t, foundVol)
+				return
+			}
+
+			require.NotNil(t, foundVol)
+			require.Equal(t, []corev1.KeyToPath{{Key: "key.json", Path: "key.json"}}, foundVol.Secret.Items)
+
+			expectedMount := corev1.VolumeMount{
+				Name:      foundVol.Name,
+				ReadOnly:  true,
+				MountPath: expectedMountPath,
+			}
+			require.Contains(t, sset.Spec.Template.Spec.Containers[0].VolumeMounts, expectedMount)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[1].VolumeMounts, expectedMount)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[1].Args, "--watched-dir="+expectedMountPath)
 		})
 	}
 }

@@ -18,6 +18,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/prometheus/prometheus/promql/parser"
+	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
@@ -256,7 +258,7 @@ func TestEnforceNamespaceLabelOnPrometheusRules(t *testing.T) {
 				}
 				nsLabeler := New(tc.PromSpecEnforcedNamespaceLabel, excludedFromEnforcement, true)
 
-				if err := nsLabeler.EnforceNamespaceLabel(&tc.PromRule); err != nil {
+				if err := nsLabeler.EnforceNamespaceLabel(&tc.PromRule, parser.NewParser(parser.Options{})); err != nil {
 					t.Error(err)
 				}
 				if diff := cmp.Diff(tc.Expected, tc.PromRule); diff != "" {
@@ -419,5 +421,50 @@ func expandServiceMonitor(r *promServiceMonitorFlat) monitoringv1.ServiceMonitor
 				},
 			},
 		},
+	}
+}
+
+func TestEnforceNamespaceLabelWithParserOptions(t *testing.T) {
+	newRule := func(expr string) *monitoringv1.PrometheusRule {
+		return &monitoringv1.PrometheusRule{
+			ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"},
+			Spec: monitoringv1.PrometheusRuleSpec{
+				Groups: []monitoringv1.RuleGroup{{
+					Name:  "group",
+					Rules: []monitoringv1.Rule{{Record: "rec", Expr: intstr.FromString(expr)}},
+				}},
+			},
+		}
+	}
+
+	for _, tc := range []struct {
+		name     string
+		expr     string
+		opts     parser.Options
+		expected string
+	}{
+		{
+			name:     "experimental functions",
+			expr:     "limitk(5, up)",
+			opts:     parser.Options{EnableExperimentalFunctions: true},
+			expected: `limitk(5, up{namespace="bar"})`,
+		},
+		{
+			name:     "binop fill modifiers",
+			expr:     "up + fill(0) up",
+			opts:     parser.Options{EnableBinopFillModifiers: true},
+			expected: `up{namespace="bar"} + fill (0) up{namespace="bar"}`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := New("namespace", nil, true)
+
+			// Parsing fails without the parser options.
+			require.Error(t, l.EnforceNamespaceLabel(newRule(tc.expr), parser.NewParser(parser.Options{})))
+
+			rule := newRule(tc.expr)
+			require.NoError(t, l.EnforceNamespaceLabel(rule, parser.NewParser(tc.opts)))
+			require.Equal(t, tc.expected, rule.Spec.Groups[0].Rules[0].Expr.String())
+		})
 	}
 }

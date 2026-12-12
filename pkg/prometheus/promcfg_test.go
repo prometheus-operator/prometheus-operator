@@ -388,7 +388,7 @@ func TestTopologyZoneExternalLabel(t *testing.T) {
 		{
 			scenario: "default label name",
 			shardingStrategy: &monitoringv1.ShardingStrategy{
-				Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+				Mode: new(monitoringv1.TopologyShardingStrategyMode),
 				Topology: &monitoringv1.TopologyShardingStrategy{
 					Values: []string{"zone-a", "zone-b"},
 				},
@@ -399,7 +399,7 @@ func TestTopologyZoneExternalLabel(t *testing.T) {
 		{
 			scenario: "custom label name",
 			shardingStrategy: &monitoringv1.ShardingStrategy{
-				Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+				Mode: new(monitoringv1.TopologyShardingStrategyMode),
 				Topology: &monitoringv1.TopologyShardingStrategy{
 					ExternalLabelName: new("topology_zone"),
 					Values:            []string{"zone-a", "zone-b"},
@@ -411,7 +411,7 @@ func TestTopologyZoneExternalLabel(t *testing.T) {
 		{
 			scenario: "label disabled",
 			shardingStrategy: &monitoringv1.ShardingStrategy{
-				Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+				Mode: new(monitoringv1.TopologyShardingStrategyMode),
 				Topology: &monitoringv1.TopologyShardingStrategy{
 					ExternalLabelName: new(""),
 					Values:            []string{"zone-a", "zone-b"},
@@ -423,7 +423,7 @@ func TestTopologyZoneExternalLabel(t *testing.T) {
 		{
 			scenario: "feature gate disabled",
 			shardingStrategy: &monitoringv1.ShardingStrategy{
-				Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+				Mode: new(monitoringv1.TopologyShardingStrategyMode),
 				Topology: &monitoringv1.TopologyShardingStrategy{
 					Values: []string{"zone-a", "zone-b"},
 				},
@@ -434,7 +434,7 @@ func TestTopologyZoneExternalLabel(t *testing.T) {
 		{
 			scenario: "address mode",
 			shardingStrategy: &monitoringv1.ShardingStrategy{
-				Mode: ptr.To(monitoringv1.AddressShardingStrategyMode),
+				Mode: new(monitoringv1.AddressShardingStrategyMode),
 			},
 			topologySharding: true,
 			golden:           "topology_zone_external_label_address_mode.golden",
@@ -675,7 +675,7 @@ func TestProbeStaticTargetsConfigGenerationWithLabelEnforce(t *testing.T) {
 					},
 					Spec: monitoringv1.ProbeSpec{
 						ProberSpec: monitoringv1.ProberSpec{
-							Scheme: ptr.To(monitoringv1.SchemeHTTP),
+							Scheme: new(monitoringv1.SchemeHTTP),
 							URL:    "blackbox.exporter.io",
 							Path:   "/probe",
 						},
@@ -731,7 +731,7 @@ func TestProbeStaticTargetsConfigGenerationWithJobName(t *testing.T) {
 					Spec: monitoringv1.ProbeSpec{
 						JobName: "blackbox",
 						ProberSpec: monitoringv1.ProberSpec{
-							Scheme: ptr.To(monitoringv1.SchemeHTTP),
+							Scheme: new(monitoringv1.SchemeHTTP),
 							URL:    "blackbox.exporter.io",
 							Path:   "/probe",
 						},
@@ -777,7 +777,7 @@ func TestProbeStaticTargetsConfigGenerationWithoutModule(t *testing.T) {
 					Spec: monitoringv1.ProbeSpec{
 						JobName: "blackbox",
 						ProberSpec: monitoringv1.ProberSpec{
-							Scheme: ptr.To(monitoringv1.SchemeHTTP),
+							Scheme: new(monitoringv1.SchemeHTTP),
 							URL:    "blackbox.exporter.io",
 							Path:   "/probe",
 						},
@@ -821,7 +821,7 @@ func TestProbeIngressSDConfigGeneration(t *testing.T) {
 					},
 					Spec: monitoringv1.ProbeSpec{
 						ProberSpec: monitoringv1.ProberSpec{
-							Scheme: ptr.To(monitoringv1.SchemeHTTP),
+							Scheme: new(monitoringv1.SchemeHTTP),
 							URL:    "blackbox.exporter.io",
 							Path:   "/probe",
 						},
@@ -879,7 +879,7 @@ func TestProbeIngressSDConfigGenerationWithShards(t *testing.T) {
 					},
 					Spec: monitoringv1.ProbeSpec{
 						ProberSpec: monitoringv1.ProberSpec{
-							Scheme: ptr.To(monitoringv1.SchemeHTTP),
+							Scheme: new(monitoringv1.SchemeHTTP),
 							URL:    "blackbox.exporter.io",
 							Path:   "/probe",
 						},
@@ -936,7 +936,7 @@ func TestProbeIngressSDConfigGenerationWithLabelEnforce(t *testing.T) {
 					},
 					Spec: monitoringv1.ProbeSpec{
 						ProberSpec: monitoringv1.ProberSpec{
-							Scheme: ptr.To(monitoringv1.SchemeHTTP),
+							Scheme: new(monitoringv1.SchemeHTTP),
 							URL:    "blackbox.exporter.io",
 							Path:   "/probe",
 						},
@@ -1343,7 +1343,7 @@ func TestAlertmanagerAPIVersion(t *testing.T) {
 						Name:       "alertmanager-main",
 						Namespace:  new("default"),
 						Port:       intstr.FromString("web"),
-						APIVersion: ptr.To(monitoringv1.AlertmanagerAPIVersion1),
+						APIVersion: new(monitoringv1.AlertmanagerAPIVersion1),
 					},
 				},
 			},
@@ -1358,7 +1358,7 @@ func TestAlertmanagerAPIVersion(t *testing.T) {
 						Name:       "alertmanager-main",
 						Namespace:  new("default"),
 						Port:       intstr.FromString("web"),
-						APIVersion: ptr.To(monitoringv1.AlertmanagerAPIVersion2),
+						APIVersion: new(monitoringv1.AlertmanagerAPIVersion2),
 					},
 				},
 			},
@@ -1373,7 +1373,7 @@ func TestAlertmanagerAPIVersion(t *testing.T) {
 						Name:       "alertmanager-main",
 						Namespace:  new("default"),
 						Port:       intstr.FromString("web"),
-						APIVersion: ptr.To(monitoringv1.AlertmanagerAPIVersion2),
+						APIVersion: new(monitoringv1.AlertmanagerAPIVersion2),
 					},
 				},
 			},
@@ -1388,7 +1388,7 @@ func TestAlertmanagerAPIVersion(t *testing.T) {
 						Name:       "alertmanager-main",
 						Namespace:  new("default"),
 						Port:       intstr.FromString("web"),
-						APIVersion: ptr.To(monitoringv1.AlertmanagerAPIVersion1),
+						APIVersion: new(monitoringv1.AlertmanagerAPIVersion1),
 					},
 				},
 			},
@@ -1403,7 +1403,7 @@ func TestAlertmanagerAPIVersion(t *testing.T) {
 						Name:       "alertmanager-main",
 						Namespace:  new("default"),
 						Port:       intstr.FromString("web"),
-						APIVersion: ptr.To(monitoringv1.AlertmanagerAPIVersion1),
+						APIVersion: new(monitoringv1.AlertmanagerAPIVersion1),
 					},
 				},
 			},
@@ -1418,7 +1418,7 @@ func TestAlertmanagerAPIVersion(t *testing.T) {
 						Name:       "alertmanager-main",
 						Namespace:  new("default"),
 						Port:       intstr.FromString("web"),
-						APIVersion: ptr.To(monitoringv1.AlertmanagerAPIVersion2),
+						APIVersion: new(monitoringv1.AlertmanagerAPIVersion2),
 					},
 				},
 			},
@@ -1457,8 +1457,8 @@ func TestAlertmanagerTimeoutConfig(t *testing.T) {
 				Name:       "alertmanager-main",
 				Namespace:  new("default"),
 				Port:       intstr.FromString("web"),
-				APIVersion: ptr.To(monitoringv1.AlertmanagerAPIVersion2),
-				Timeout:    ptr.To(monitoringv1.Duration("60s")),
+				APIVersion: new(monitoringv1.AlertmanagerAPIVersion2),
+				Timeout:    new(monitoringv1.Duration("60s")),
 			},
 		},
 	}
@@ -1512,7 +1512,7 @@ func TestAlertmanagerEnableHttp2(t *testing.T) {
 						Name:        "alertmanager-main",
 						Namespace:   new("default"),
 						Port:        intstr.FromString("web"),
-						APIVersion:  ptr.To(monitoringv1.AlertmanagerAPIVersion2),
+						APIVersion:  new(monitoringv1.AlertmanagerAPIVersion2),
 						EnableHttp2: new(tc.enableHTTP2),
 					},
 				},
@@ -1543,7 +1543,7 @@ func TestAlertmanagerRelabelConfigs(t *testing.T) {
 					Name:       "alertmanager-main",
 					Namespace:  new("default"),
 					Port:       intstr.FromString("web"),
-					APIVersion: ptr.To(monitoringv1.AlertmanagerAPIVersion2),
+					APIVersion: new(monitoringv1.AlertmanagerAPIVersion2),
 					RelabelConfigs: []monitoringv1.RelabelConfig{
 						{
 							TargetLabel: "namespace",
@@ -1607,7 +1607,7 @@ func TestAlertmanagerAlertRelabelConfigs(t *testing.T) {
 						Name:       "alertmanager-main",
 						Namespace:  new("default"),
 						Port:       intstr.FromString("web"),
-						APIVersion: ptr.To(monitoringv1.AlertmanagerAPIVersion2),
+						APIVersion: new(monitoringv1.AlertmanagerAPIVersion2),
 						AlertRelabelConfigs: []monitoringv1.RelabelConfig{
 							{
 								TargetLabel: "namespace",
@@ -1825,24 +1825,24 @@ func TestServiceMonitorWithServiceDiscoveryRole(t *testing.T) {
 		},
 		{
 			name:     "Prometheus with endpoints",
-			promRole: ptr.To(monitoringv1.EndpointsRole),
+			promRole: new(monitoringv1.EndpointsRole),
 			golden:   "TestServiceMonitorWithDefaultServiceDiscoveryRole.golden",
 		},
 		{
 			name:     "Prometheus with endpointslice",
-			promRole: ptr.To(monitoringv1.EndpointSliceRole),
+			promRole: new(monitoringv1.EndpointSliceRole),
 			golden:   "TestServiceMonitorWithEndpointSliceEnable_Expected.golden",
 		},
 		{
 			name:     "Prometheus with endpointslice and ServiceMonitor with endpoints",
-			promRole: ptr.To(monitoringv1.EndpointSliceRole),
-			smonRole: ptr.To(monitoringv1.EndpointsRole),
+			promRole: new(monitoringv1.EndpointSliceRole),
+			smonRole: new(monitoringv1.EndpointsRole),
 			golden:   "TestServiceMonitorWithEndpointsAndPrometheusEndpointSlice.golden",
 		},
 		{
 			name:     "Prometheus with endpoints and ServiceMonitor with endpointslice",
-			promRole: ptr.To(monitoringv1.EndpointsRole),
-			smonRole: ptr.To(monitoringv1.EndpointSliceRole),
+			promRole: new(monitoringv1.EndpointsRole),
+			smonRole: new(monitoringv1.EndpointSliceRole),
 			golden:   "TestServiceMonitorWithEndpointSliceAndPrometheusEndpoints.golden",
 		},
 	} {
@@ -1856,7 +1856,7 @@ func TestServiceMonitorWithServiceDiscoveryRole(t *testing.T) {
 					Namespace: "default",
 				},
 				Spec: monitoringv1.ServiceMonitorSpec{
-					ServiceDiscoveryRole: ptr.To(monitoringv1.EndpointsRole),
+					ServiceDiscoveryRole: new(monitoringv1.EndpointsRole),
 					Selector: metav1.LabelSelector{
 						MatchLabels: map[string]string{
 							"foo": "bar",
@@ -2464,13 +2464,13 @@ func TestSettingScrapeFallbackProtocolInServiceMonitor(t *testing.T) {
 		{
 			name:                   "setting FallbackScrapeProtocol in ServiceMonitor with prometheus old version",
 			version:                "v2.55.0",
-			fallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText1_0_0),
+			fallbackScrapeProtocol: new(monitoringv1.OpenMetricsText1_0_0),
 			golden:                 "SettingScrapeFallbackProtocolInServiceMonitor_OldVersion.golden",
 		},
 		{
 			name:                   "setting FallbackScrapeProtocol in ServiceMonitor with prometheus new version",
 			version:                "v3.0.0",
-			fallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText0_0_1),
+			fallbackScrapeProtocol: new(monitoringv1.OpenMetricsText0_0_1),
 			golden:                 "SettingScrapeFallbackProtocolInServiceMonitor_NewVersion.golden",
 		},
 	} {
@@ -2590,13 +2590,13 @@ func TestSettingScrapeFallbackProtocolInPodMonitor(t *testing.T) {
 		{
 			name:                   "setting FallbackScrapeProtocol in PodMonitor with prometheus old version",
 			version:                "v2.55.0",
-			fallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText0_0_1),
+			fallbackScrapeProtocol: new(monitoringv1.OpenMetricsText0_0_1),
 			golden:                 "SettingScrapeFallbackProtocolInPodMonitor_OldVersion.golden",
 		},
 		{
 			name:                   "setting FallbackScrapeProtocol in PodMonitor with prometheus new version",
 			version:                "v3.0.0",
-			fallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText1_0_0),
+			fallbackScrapeProtocol: new(monitoringv1.OpenMetricsText1_0_0),
 			golden:                 "SettingScrapeFallbackProtocolInPodMonitor_NewVersion.golden",
 		},
 	} {
@@ -4133,10 +4133,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 				},
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send:         false,
@@ -4154,10 +4154,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 				},
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send:         false,
@@ -4175,9 +4175,9 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 				},
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send:         false,
@@ -4195,10 +4195,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 				},
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send:         false,
@@ -4349,10 +4349,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 				},
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send:         false,
@@ -4388,10 +4388,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 				},
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send:         false,
@@ -4427,10 +4427,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 				},
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send:         false,
@@ -4440,20 +4440,78 @@ func TestRemoteWriteConfig(t *testing.T) {
 			golden: "RemoteWriteConfig_3.10.0.golden",
 		},
 		{
+			version: "v3.11.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:         "http://example.com",
+				QueueConfig: &monitoringv1.QueueConfig{},
+			},
+			golden: "RemoteWriteConfig_QueueConfigDefaults.golden",
+		},
+		{
 			version: "v2.26.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:           "http://example.com",
-				RemoteTimeout: ptr.To(monitoringv1.Duration("1s")),
+				RemoteTimeout: new(monitoringv1.Duration("1s")),
 				Sigv4:         nil,
 			},
 			golden: "RemoteWriteConfig_v2.26.0_3.golden",
+		},
+		{
+			version: "v3.5.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL: "http://example.com",
+				Sigv4: &monitoringv1.Sigv4{
+					Profile:     "profilename",
+					RoleArn:     "arn:aws:iam::123456789012:instance-profile/prometheus",
+					ServiceName: "aps",
+					AccessKey: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "sigv4-secret",
+						},
+						Key: "access-key",
+					},
+					SecretKey: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "sigv4-secret",
+						},
+						Key: "secret-key",
+					},
+					Region: "us-central-0",
+				},
+			},
+			golden: "RemoteWriteConfig_v3.5.0_ServiceName.golden",
+		},
+		{
+			version: "v3.4.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL: "http://example.com",
+				Sigv4: &monitoringv1.Sigv4{
+					Profile:     "profilename",
+					RoleArn:     "arn:aws:iam::123456789012:instance-profile/prometheus",
+					ServiceName: "aps",
+					AccessKey: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "sigv4-secret",
+						},
+						Key: "access-key",
+					},
+					SecretKey: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "sigv4-secret",
+						},
+						Key: "secret-key",
+					},
+					Region: "us-central-0",
+				},
+			},
+			golden: "RemoteWriteConfig_v3.4.0_ServiceName.golden",
 		},
 		{
 			version: "v2.26.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:           "http://example.com",
 				Sigv4:         &monitoringv1.Sigv4{},
-				RemoteTimeout: ptr.To(monitoringv1.Duration("1s")),
+				RemoteTimeout: new(monitoringv1.Duration("1s")),
 			},
 			golden: "RemoteWriteConfig_v2.26.0_4.golden",
 		},
@@ -4466,10 +4524,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 					RetryOnRateLimit:  true,
 				},
 			},
@@ -4485,10 +4543,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 					RetryOnRateLimit:  true,
 				},
 			},
@@ -4505,10 +4563,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 					RetryOnRateLimit:  true,
 				},
 			},
@@ -4525,12 +4583,12 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 					RetryOnRateLimit:  true,
-					SampleAgeLimit:    ptr.To(monitoringv1.Duration("1s")),
+					SampleAgeLimit:    new(monitoringv1.Duration("1s")),
 				},
 			},
 			golden: "RemoteWriteConfig_v2.49.0.golden",
@@ -4546,12 +4604,12 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 					RetryOnRateLimit:  true,
-					SampleAgeLimit:    ptr.To(monitoringv1.Duration("1s")),
+					SampleAgeLimit:    new(monitoringv1.Duration("1s")),
 				},
 			},
 			golden: "RemoteWriteConfig_v2.50.0.golden",
@@ -4612,7 +4670,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			version: "v2.53.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:            "http://example.com",
-				MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 			},
 			golden: "RemoteWriteConfig_v2.53.0_MessageVersion2.golden",
 		},
@@ -4620,7 +4678,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			version: "v2.54.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:            "http://example.com",
-				MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 			},
 			golden: "RemoteWriteConfig_v2.54.0_MessageVersion2.golden",
 		},
@@ -4628,7 +4686,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			version: "v3.1.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:            "http://example.com",
-				MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 				RoundRobinDNS:  new(true),
 			},
 			golden: "RemoteWriteConfig_v3.1.0.golden",
@@ -4680,10 +4738,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 				},
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send:         false,
@@ -4719,10 +4777,10 @@ func TestRemoteWriteConfig(t *testing.T) {
 					MinShards:         1,
 					MaxShards:         10,
 					MaxSamplesPerSend: 100,
-					BatchSendDeadline: ptr.To(monitoringv1.Duration("20s")),
+					BatchSendDeadline: new(monitoringv1.Duration("20s")),
 					MaxRetries:        3,
-					MinBackoff:        ptr.To(monitoringv1.Duration("1s")),
-					MaxBackoff:        ptr.To(monitoringv1.Duration("10s")),
+					MinBackoff:        new(monitoringv1.Duration("1s")),
+					MaxBackoff:        new(monitoringv1.Duration("10s")),
 				},
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send:         false,
@@ -4771,7 +4829,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			// Using message version v1 honors the metadata config.
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:            "http://example.com",
-				MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion1_0),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion1_0),
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send: true,
 				},
@@ -4782,7 +4840,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			// Using message version v2 automatically disables metadata sending.
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:            "http://example.com",
-				MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 				MetadataConfig: &monitoringv1.MetadataConfig{
 					Send: true,
 				},
@@ -4803,6 +4861,73 @@ func TestRemoteWriteConfig(t *testing.T) {
 				},
 			},
 			golden: "RemoteWriteConfig_EmptyRegex.golden",
+		},
+		{
+			version: "v2.54.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:       "http://example.com",
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+			},
+			golden: "RemoteWriteConfig_GoogleIAM_v2.54.0.golden",
+		},
+		{
+			version: "v2.55.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:       "http://example.com",
+				GoogleIAM: &monitoringv1.GoogleIAM{},
+			},
+			golden: "RemoteWriteConfig_GoogleIAM_v2.55.0.golden",
+		},
+		{
+			version: "v2.55.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL: "http://example.com",
+				GoogleIAM: &monitoringv1.GoogleIAM{
+					Credentials: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{
+							Name: "gcp-sa",
+						},
+						Key: "key.json",
+					},
+				},
+			},
+			golden: "RemoteWriteConfig_GoogleIAM_Credentials_v2.55.0.golden",
+		},
+		{
+			version: "v3.16.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:            "http://example.com",
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+				Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
+			},
+			golden: "RemoteWriteConfig_Mode_v3.16.0.golden",
+		},
+		{
+			version: "v3.17.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:            "http://example.com",
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+				Mode:           new(monitoringv1.RemoteWriteModeNone),
+			},
+			golden: "RemoteWriteConfig_ModeNone_v3.17.0.golden",
+		},
+		{
+			version: "v3.17.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:            "http://example.com",
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+				Mode:           new(monitoringv1.RemoteWriteModeStateless),
+			},
+			golden: "RemoteWriteConfig_ModeStateless_v3.17.0.golden",
+		},
+		{
+			version: "v3.17.0",
+			remoteWrite: monitoringv1.RemoteWriteSpec{
+				URL:            "http://example.com",
+				MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+				Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
+			},
+			golden: "RemoteWriteConfig_ModeStatelessST_v3.17.0.golden",
 		},
 	} {
 		t.Run(fmt.Sprintf("i=%d,version=%s", i, tc.version), func(t *testing.T) {
@@ -5188,7 +5313,7 @@ func TestLabelValueLengthLimits(t *testing.T) {
 				},
 				Spec: monitoringv1.ProbeSpec{
 					ProberSpec: monitoringv1.ProberSpec{
-						Scheme: ptr.To(monitoringv1.SchemeHTTP),
+						Scheme: new(monitoringv1.SchemeHTTP),
 						URL:    "blackbox.exporter.io",
 						Path:   "/probe",
 						ProxyConfig: monitoringv1.ProxyConfig{
@@ -6193,7 +6318,7 @@ func TestTSDBConfig(t *testing.T) {
 			name:    "TSDB config < v2.39.0",
 			version: "v2.38.0",
 			tsdb: &monitoringv1.TSDBSpec{
-				OutOfOrderTimeWindow: ptr.To(monitoringv1.Duration("10m")),
+				OutOfOrderTimeWindow: new(monitoringv1.Duration("10m")),
 			},
 			golden: "TSDB_config_less_than_v2.39.0.golden",
 		},
@@ -6201,7 +6326,7 @@ func TestTSDBConfig(t *testing.T) {
 
 			name: "TSDB config >= v2.39.0",
 			tsdb: &monitoringv1.TSDBSpec{
-				OutOfOrderTimeWindow: ptr.To(monitoringv1.Duration("10m")),
+				OutOfOrderTimeWindow: new(monitoringv1.Duration("10m")),
 			},
 			golden: "TSDB_config_greater_than_or_equal_to_v2.39.0.golden",
 		},
@@ -6240,7 +6365,7 @@ func TestTSDBConfig(t *testing.T) {
 			version: "v3.12.0",
 			tsdb: &monitoringv1.TSDBSpec{
 				ChunkEncoding: &monitoringv1.ChunkEncodingSpec{
-					Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor),
+					Floats: new(monitoringv1.ChunkEncodingFloatsXor),
 				},
 			},
 			golden: "TSDB_ChunkEncoding_floats_xor_less_than_v3.13.0.golden",
@@ -6250,7 +6375,7 @@ func TestTSDBConfig(t *testing.T) {
 			version: "v3.13.0",
 			tsdb: &monitoringv1.TSDBSpec{
 				ChunkEncoding: &monitoringv1.ChunkEncodingSpec{
-					Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor),
+					Floats: new(monitoringv1.ChunkEncodingFloatsXor),
 				},
 			},
 			golden: "TSDB_ChunkEncoding_floats_xor_greater_than_or_equal_to_v3.13.0.golden",
@@ -6260,7 +6385,7 @@ func TestTSDBConfig(t *testing.T) {
 			version: "v3.13.0",
 			tsdb: &monitoringv1.TSDBSpec{
 				ChunkEncoding: &monitoringv1.ChunkEncodingSpec{
-					Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor2),
+					Floats: new(monitoringv1.ChunkEncodingFloatsXor2),
 				},
 			},
 			golden: "TSDB_ChunkEncoding_floats_xor2_greater_than_or_equal_to_v3.13.0.golden",
@@ -6270,7 +6395,7 @@ func TestTSDBConfig(t *testing.T) {
 			version: "v3.13.0",
 			tsdb: &monitoringv1.TSDBSpec{
 				ChunkEncoding: &monitoringv1.ChunkEncodingSpec{
-					Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor),
+					Floats: new(monitoringv1.ChunkEncodingFloatsXor),
 				},
 			},
 			enableFeatures: []monitoringv1.EnableFeature{"st-storage"},
@@ -6281,7 +6406,7 @@ func TestTSDBConfig(t *testing.T) {
 			version: "v3.13.0",
 			tsdb: &monitoringv1.TSDBSpec{
 				ChunkEncoding: &monitoringv1.ChunkEncodingSpec{
-					Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor2),
+					Floats: new(monitoringv1.ChunkEncodingFloatsXor2),
 				},
 			},
 			enableFeatures: []monitoringv1.EnableFeature{"st-storage"},
@@ -6453,7 +6578,7 @@ func TestTSDBConfigPrometheusAgent(t *testing.T) {
 			name:    "PrometheusAgent TSDB config < v2.54.0",
 			version: "v2.53.0",
 			tsdb: &monitoringv1.TSDBSpec{
-				OutOfOrderTimeWindow: ptr.To(monitoringv1.Duration("10m")),
+				OutOfOrderTimeWindow: new(monitoringv1.Duration("10m")),
 			},
 			golden: "PrometheusAgent_TSDB_config_less_than_v2.53.0.golden",
 		},
@@ -6462,7 +6587,7 @@ func TestTSDBConfigPrometheusAgent(t *testing.T) {
 			name:    "PrometheusAgent TSDB config >= v2.54.0",
 			version: "v2.54.0",
 			tsdb: &monitoringv1.TSDBSpec{
-				OutOfOrderTimeWindow: ptr.To(monitoringv1.Duration("10m")),
+				OutOfOrderTimeWindow: new(monitoringv1.Duration("10m")),
 			},
 			golden: "PrometheusAgent_TSDB_config_greater_than_or_equal_to_v2.54.0.golden",
 		},
@@ -6501,7 +6626,7 @@ func TestTSDBConfigPrometheusAgent(t *testing.T) {
 			version: "v3.13.0",
 			tsdb: &monitoringv1.TSDBSpec{
 				ChunkEncoding: &monitoringv1.ChunkEncodingSpec{
-					Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor),
+					Floats: new(monitoringv1.ChunkEncodingFloatsXor),
 				},
 			},
 			golden: "PrometheusAgent_TSDB_ChunkEncoding_floats_xor_greater_than_or_equal_to_v3.13.0.golden",
@@ -6511,7 +6636,7 @@ func TestTSDBConfigPrometheusAgent(t *testing.T) {
 			version: "v3.13.0",
 			tsdb: &monitoringv1.TSDBSpec{
 				ChunkEncoding: &monitoringv1.ChunkEncodingSpec{
-					Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor),
+					Floats: new(monitoringv1.ChunkEncodingFloatsXor),
 				},
 			},
 			enableFeatures: []monitoringv1.EnableFeature{"st-storage"},
@@ -6730,7 +6855,7 @@ func TestProbeSpecConfig(t *testing.T) {
 			golden: "ProbeSpecConfig_prober_spec.golden",
 			pbSpec: monitoringv1.ProbeSpec{
 				ProberSpec: monitoringv1.ProberSpec{
-					Scheme: ptr.To(monitoringv1.SchemeHTTP),
+					Scheme: new(monitoringv1.SchemeHTTP),
 					URL:    "example.com",
 					Path:   "/probe",
 					ProxyConfig: monitoringv1.ProxyConfig{
@@ -7234,7 +7359,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 		{
 			name: "scheme",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				Scheme: ptr.To(monitoringv1.SchemeHTTPS),
+				Scheme: new(monitoringv1.SchemeHTTPS),
 			},
 			golden: "ScrapeConfigSpecConfig_Scheme.golden",
 		},
@@ -7260,14 +7385,14 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 		{
 			name: "scrape_interval",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				ScrapeInterval: ptr.To(monitoringv1.Duration("15s")),
+				ScrapeInterval: new(monitoringv1.Duration("15s")),
 			},
 			golden: "ScrapeConfigSpecConfig_ScrapeInterval.golden",
 		},
 		{
 			name: "scrape_timeout",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				ScrapeTimeout: ptr.To(monitoringv1.Duration("10s")),
+				ScrapeTimeout: new(monitoringv1.Duration("10s")),
 			},
 			golden: "ScrapeConfigSpecConfig_ScrapeTimeout.golden",
 		},
@@ -7287,7 +7412,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "fallback_scrape_protocol",
 			version: "v3.0.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				FallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText1_0_0),
+				FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText1_0_0),
 			},
 			golden: "ScrapeConfigSpecConfig_ScrapeFallbackProtocol.golden",
 		},
@@ -7295,7 +7420,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "fallback_scrape_protocol_with_unsupported_version",
 			version: "v2.55.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				FallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText1_0_0),
+				FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText1_0_0),
 			},
 			golden: "ScrapeConfigSpecConfig_ScrapeFallbackProtocol_OldVersion.golden",
 		},
@@ -7420,7 +7545,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 				DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeA),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeA),
 						Port:  new(int32(9100)),
 					},
 				},
@@ -7434,7 +7559,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 				DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeNS),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeNS),
 						Port:  new(int32(9100)),
 					},
 				},
@@ -7448,7 +7573,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 				DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeNS),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeNS),
 						Port:  new(int32(9100)),
 					},
 				},
@@ -7462,7 +7587,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 				DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeMX),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeMX),
 						Port:  new(int32(9100)),
 					},
 				},
@@ -7476,7 +7601,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 				DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeNS),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeNS),
 						Port:  new(int32(9100)),
 					},
 				},
@@ -7591,7 +7716,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "config_NameValidationScheme_utf8",
 			version: "v3.0.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				NameValidationScheme: ptr.To(monitoringv1.UTF8NameValidationScheme),
+				NameValidationScheme: new(monitoringv1.UTF8NameValidationScheme),
 			},
 			golden: "NameValidationScheme_utf8.golden",
 		},
@@ -7599,7 +7724,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "config_NameValidationScheme_legacy",
 			version: "v3.0.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				NameValidationScheme: ptr.To(monitoringv1.LegacyNameValidationScheme),
+				NameValidationScheme: new(monitoringv1.LegacyNameValidationScheme),
 			},
 			golden: "NameValidationScheme_legacy.golden",
 		},
@@ -7607,7 +7732,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "config_NameValidationScheme_unsupported",
 			version: "v2.55.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				NameValidationScheme: ptr.To(monitoringv1.UTF8NameValidationScheme),
+				NameValidationScheme: new(monitoringv1.UTF8NameValidationScheme),
 			},
 			golden: "NameValidationScheme_unsupported.golden",
 		},
@@ -7615,7 +7740,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "config_NameEscapingScheme_AllowUTF8",
 			version: "v3.4.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				NameEscapingScheme: ptr.To(monitoringv1.AllowUTF8NameEscapingScheme),
+				NameEscapingScheme: new(monitoringv1.AllowUTF8NameEscapingScheme),
 			},
 			golden: "NameEscapingScheme_AllowUTF8.golden",
 		},
@@ -7623,7 +7748,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "config_NameEscapingScheme_Underscores",
 			version: "v3.4.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				NameEscapingScheme: ptr.To(monitoringv1.UnderscoresNameEscapingScheme),
+				NameEscapingScheme: new(monitoringv1.UnderscoresNameEscapingScheme),
 			},
 			golden: "NameEscapingScheme_Underscores.golden",
 		},
@@ -7631,7 +7756,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "config_NameEscapingScheme_Dots",
 			version: "v3.4.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				NameEscapingScheme: ptr.To(monitoringv1.DotsNameEscapingScheme),
+				NameEscapingScheme: new(monitoringv1.DotsNameEscapingScheme),
 			},
 			golden: "NameEscapingScheme_Dots.golden",
 		},
@@ -7639,7 +7764,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "config_NameEscapingScheme_Values",
 			version: "v3.4.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				NameEscapingScheme: ptr.To(monitoringv1.ValuesNameEscapingScheme),
+				NameEscapingScheme: new(monitoringv1.ValuesNameEscapingScheme),
 			},
 			golden: "NameEscapingScheme_Values.golden",
 		},
@@ -7647,7 +7772,7 @@ func TestScrapeConfigSpecConfig(t *testing.T) {
 			name:    "config_NameEscapingScheme_Unsupported",
 			version: "v3.3.0",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				NameEscapingScheme: ptr.To(monitoringv1.ValuesNameEscapingScheme),
+				NameEscapingScheme: new(monitoringv1.ValuesNameEscapingScheme),
 			},
 			golden: "NameEscapingScheme_Unsupported.golden",
 		},
@@ -8292,7 +8417,7 @@ func TestScrapeConfigSpecConfigWithConsulSD(t *testing.T) {
 						Datacenter:   new("we1"),
 						Namespace:    new("observability"),
 						Partition:    new("1"),
-						Scheme:       ptr.To(monitoringv1.SchemeHTTPS),
+						Scheme:       new(monitoringv1.SchemeHTTPS),
 						Services:     []string{"prometheus", "alertmanager"},
 						Tags:         []string{"tag1"},
 						TagSeparator: new(";"),
@@ -8301,7 +8426,7 @@ func TestScrapeConfigSpecConfigWithConsulSD(t *testing.T) {
 							"name":    "node_name",
 						},
 						AllowStale:      new(false),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						ProxyConfig: monitoringv1.ProxyConfig{
 							ProxyURL:             new("http://no-proxy.com"),
 							NoProxy:              new("0.0.0.0"),
@@ -8476,19 +8601,6 @@ func TestScrapeConfigSpecConfigWithConsulSD(t *testing.T) {
 			golden:  "ConsulScrapeConfigPathPrefix.golden",
 		},
 		{
-			name: "Consul SD config with PathPrefix but unsupported version",
-			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				ConsulSDConfigs: []monitoringv1alpha1.ConsulSDConfig{
-					{
-						Server:     "server",
-						PathPrefix: new("example-path-prefix"),
-					},
-				},
-			},
-			version: "2.35.0",
-			golden:  "ConsulScrapeConfigPathPrefix_unsupported_version.golden",
-		},
-		{
 			name: "Consul SD config with Namespace",
 			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
 				ConsulSDConfigs: []monitoringv1alpha1.ConsulSDConfig{
@@ -8500,19 +8612,6 @@ func TestScrapeConfigSpecConfigWithConsulSD(t *testing.T) {
 			},
 			version: "2.31.0",
 			golden:  "ConsulScrapeConfigNamespace.golden",
-		},
-		{
-			name: "Consul SD config with Namespace but unsupported version",
-			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
-				ConsulSDConfigs: []monitoringv1alpha1.ConsulSDConfig{
-					{
-						Server:    "server",
-						Namespace: new("example-namespace"),
-					},
-				},
-			},
-			version: "2.21.0",
-			golden:  "ConsulScrapeConfigNamespace_unsupported_version.golden",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -8629,7 +8728,7 @@ func TestScrapeConfigSpecConfigWithEC2SD(t *testing.T) {
 							},
 							Key: "secretKey",
 						},
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -8643,7 +8742,7 @@ func TestScrapeConfigSpecConfigWithEC2SD(t *testing.T) {
 					{
 						Region:          new("us-east-1"),
 						RoleARN:         new("arn:aws:iam::123456789:role/prometheus-role"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -8657,7 +8756,7 @@ func TestScrapeConfigSpecConfigWithEC2SD(t *testing.T) {
 					{
 						Region:          new("us-east-1"),
 						RoleARN:         new("arn:aws:iam::123456789:role/prometheus-role"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 						Filters: []monitoringv1alpha1.Filter{
 							{
@@ -8682,7 +8781,7 @@ func TestScrapeConfigSpecConfigWithEC2SD(t *testing.T) {
 					{
 						Region:          new("us-east-1"),
 						RoleARN:         new("arn:aws:iam::123456789:role/prometheus-role"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 						Filters: []monitoringv1alpha1.Filter{
 							{
@@ -8884,7 +8983,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 				AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 					{
 						Environment:          new("AzurePublicCloud"),
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeOAuth),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeOAuth),
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
 						TenantID:             new("BBBB222B-B2B2-2B22-B222-2BB2222BB2B2"),
 						ClientID:             new("333333CC-3C33-3333-CCC3-33C3CCCCC33C"),
@@ -8895,7 +8994,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 							Key: "clientSecret",
 						},
 						ResourceGroup:   new("my-resource-group"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -8908,10 +9007,10 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 				AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 					{
 						Environment:          new("AzurePublicCloud"),
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
 						ResourceGroup:        new("my-resource-group"),
-						RefreshInterval:      ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval:      new(monitoringv1.Duration("30s")),
 						Port:                 new(int32(9100)),
 					},
 				},
@@ -8924,7 +9023,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 				AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 					{
 						Environment:          new("AzurePublicCloud"),
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
 					},
 				},
@@ -8937,7 +9036,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 				AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 					{
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 					},
 				},
 			},
@@ -8965,7 +9064,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 				AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 					{
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 						Authorization: &monitoringv1.SafeAuthorization{
 							Credentials: &corev1.SecretKeySelector{
 								LocalObjectReference: corev1.LocalObjectReference{
@@ -9003,7 +9102,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 					{
 						Environment:          new("AzurePublicCloud"),
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 						Authorization: &monitoringv1.SafeAuthorization{
 							Credentials: &corev1.SecretKeySelector{
 								LocalObjectReference: corev1.LocalObjectReference{
@@ -9027,7 +9126,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 				AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 					{
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 						TLSConfig: &monitoringv1.SafeTLSConfig{
 							CA: monitoringv1.SecretOrConfigMap{
 								Secret: &corev1.SecretKeySelector{
@@ -9077,7 +9176,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 				AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 					{
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 						OAuth2: &monitoringv1.OAuth2{
 							ClientID: monitoringv1.SecretOrConfigMap{
 								ConfigMap: &corev1.ConfigMapKeySelector{
@@ -9118,7 +9217,7 @@ func TestScrapeConfigSpecConfigWithAzureSD(t *testing.T) {
 				AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 					{
 						Environment:          new("AzurePublicCloud"),
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeWorkloadIdentity),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeWorkloadIdentity),
 						SubscriptionID:       "11AAAA11-A11A-111A-A111-1111A1111A11",
 					},
 				},
@@ -9217,7 +9316,7 @@ func TestScrapeConfigSpecConfigWithGCESD(t *testing.T) {
 					{
 						Project:         "devops-dev",
 						Zone:            "us-west-1",
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -9231,7 +9330,7 @@ func TestScrapeConfigSpecConfigWithGCESD(t *testing.T) {
 					{
 						Project:         "devops-dev",
 						Zone:            "us-west-1",
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 						Filter:          new("filter-expression"),
 						TagSeparator:    new("tag-value"),
@@ -9318,7 +9417,7 @@ func TestScrapeConfigSpecConfigWithOpenStackSD(t *testing.T) {
 					{
 						Role:             monitoringv1alpha1.OpenStackRoleInstance,
 						Region:           "region-1",
-						IdentityEndpoint: ptr.To(monitoringv1alpha1.URL("http://identity.example.com:5000/v2.0")),
+						IdentityEndpoint: new(monitoringv1alpha1.URL("http://identity.example.com:5000/v2.0")),
 						Username:         new("nova-user-1"),
 						Password: &corev1.SecretKeySelector{
 							LocalObjectReference: corev1.LocalObjectReference{
@@ -9327,7 +9426,7 @@ func TestScrapeConfigSpecConfigWithOpenStackSD(t *testing.T) {
 							Key: "password",
 						},
 						DomainName:      new("devops-project-1"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -9432,7 +9531,7 @@ func TestScrapeConfigSpecConfigWithDigitalOceanSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Port:            new(int32(9100)),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 					},
 				},
 			},
@@ -9615,7 +9714,7 @@ func TestScrapeConfigSpecConfigWithDockerSDConfig(t *testing.T) {
 						FollowRedirects:    new(true),
 						EnableHTTP2:        new(true),
 						Port:               new(int32(9100)),
-						RefreshInterval:    ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval:    new(monitoringv1.Duration("30s")),
 						HostNetworkingHost: new("localhost"),
 						Filters: []monitoringv1alpha1.Filter{
 							{Name: "dummy_label_1",
@@ -9989,7 +10088,7 @@ func TestScrapeConfigSpecConfigWithLinodeSDConfig(t *testing.T) {
 						FollowRedirects: new(true),
 						Port:            new(int32(9100)),
 						TagSeparator:    new(","),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: new(monitoringv1.Duration("5m")),
 						EnableHTTP2:     new(true),
 						TLSConfig: &monitoringv1.SafeTLSConfig{
 							CA: monitoringv1.SecretOrConfigMap{
@@ -10048,7 +10147,7 @@ func TestScrapeConfigSpecConfigWithLinodeSDConfig(t *testing.T) {
 							},
 						},
 						TagSeparator:    new(","),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: new(monitoringv1.Duration("5m")),
 						EnableHTTP2:     new(true),
 						TLSConfig: &monitoringv1.SafeTLSConfig{
 							CA: monitoringv1.SecretOrConfigMap{
@@ -10172,7 +10271,7 @@ func TestScrapeConfigSpecConfigWithHetznerSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Port:            new(int32(9100)),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: new(monitoringv1.Duration("5m")),
 					},
 				},
 			},
@@ -10203,7 +10302,7 @@ func TestScrapeConfigSpecConfigWithHetznerSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Port:            new(int32(9100)),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: new(monitoringv1.Duration("5m")),
 						LabelSelector:   new("label_value"),
 					},
 				},
@@ -10235,7 +10334,7 @@ func TestScrapeConfigSpecConfigWithHetznerSD(t *testing.T) {
 						FollowRedirects: new(true),
 						EnableHTTP2:     new(true),
 						Port:            new(int32(9100)),
-						RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+						RefreshInterval: new(monitoringv1.Duration("5m")),
 						LabelSelector:   new("label_value"),
 					},
 				},
@@ -10428,25 +10527,25 @@ func TestAppendNameValidationScheme(t *testing.T) {
 		{
 			name:                 "UTF8 nameValidationScheme withPrometheus Version 3",
 			version:              "v3.0.0",
-			nameValidationScheme: ptr.To(monitoringv1.UTF8NameValidationScheme),
+			nameValidationScheme: new(monitoringv1.UTF8NameValidationScheme),
 			expectedCfg:          "NameValidationSchemeUTF8WithPrometheusV3.golden",
 		},
 		{
 			name:                 "Legacy nameValidationScheme with Prometheus Version 3",
 			version:              "v3.0.0",
-			nameValidationScheme: ptr.To(monitoringv1.LegacyNameValidationScheme),
+			nameValidationScheme: new(monitoringv1.LegacyNameValidationScheme),
 			expectedCfg:          "NameValidationSchemeLegacyWithPrometheusV3.golden",
 		},
 		{
 			name:                 "Legacy nameValidationScheme with Prometheus Version 3",
 			version:              "v2.55.0",
-			nameValidationScheme: ptr.To(monitoringv1.LegacyNameValidationScheme),
+			nameValidationScheme: new(monitoringv1.LegacyNameValidationScheme),
 			expectedCfg:          "NameValidationSchemeLegacyWithPrometheusLowerThanV3.golden",
 		},
 		{
 			name:                 "Legacy nameValidationScheme with Prometheus Version 3",
 			version:              "v2.55.0",
-			nameValidationScheme: ptr.To(monitoringv1.LegacyNameValidationScheme),
+			nameValidationScheme: new(monitoringv1.LegacyNameValidationScheme),
 			expectedCfg:          "NameValidationSchemeLegacyWithPrometheusLowerThanV3.golden",
 		},
 	}
@@ -10487,19 +10586,19 @@ func TestAppendNameEscapingScheme(t *testing.T) {
 		{
 			name:               "AllowUTF8 nameEscapingScheme withPrometheus Version 3",
 			version:            "v3.4.0",
-			nameEscapingScheme: ptr.To(monitoringv1.AllowUTF8NameEscapingScheme),
+			nameEscapingScheme: new(monitoringv1.AllowUTF8NameEscapingScheme),
 			expectedCfg:        "NameEscapingSchemeUTF8WithPrometheusV3.golden",
 		},
 		{
 			name:               "Underscores nameEscapingScheme with Prometheus Version 3",
 			version:            "v3.4.0",
-			nameEscapingScheme: ptr.To(monitoringv1.UnderscoresNameEscapingScheme),
+			nameEscapingScheme: new(monitoringv1.UnderscoresNameEscapingScheme),
 			expectedCfg:        "NameEscapingSchemeUnderscoresWithPrometheusV3.golden",
 		},
 		{
 			name:               "Underscores nameEscapingScheme with Prometheus Version 3",
 			version:            "v2.55.0",
-			nameEscapingScheme: ptr.To(monitoringv1.UnderscoresNameEscapingScheme),
+			nameEscapingScheme: new(monitoringv1.UnderscoresNameEscapingScheme),
 			expectedCfg:        "NameEscapingSchemeUnderscoresWithPrometheusLowerThanV3.golden",
 		},
 	}
@@ -10620,7 +10719,7 @@ func TestOTLPConfig(t *testing.T) {
 			name:    "Config otlp translation strategy",
 			version: "v3.0.0",
 			otlpConfig: &monitoringv1.OTLPConfig{
-				TranslationStrategy: ptr.To(monitoringv1.UnderscoreEscapingWithSuffixes),
+				TranslationStrategy: new(monitoringv1.UnderscoreEscapingWithSuffixes),
 			},
 			golden: "OTLPConfig_Config_translation_strategy.golden",
 		},
@@ -10636,7 +10735,7 @@ func TestOTLPConfig(t *testing.T) {
 			name:    "Config Empty translation strategy",
 			version: "v2.55.0",
 			otlpConfig: &monitoringv1.OTLPConfig{
-				TranslationStrategy: ptr.To(monitoringv1.UnderscoreEscapingWithSuffixes),
+				TranslationStrategy: new(monitoringv1.UnderscoreEscapingWithSuffixes),
 			},
 			golden: "OTLPConfig_Config_translation_strategy_with_unsupported_version.golden",
 		},
@@ -10644,18 +10743,18 @@ func TestOTLPConfig(t *testing.T) {
 			name:    "Config Legacy nameValidationScheme with OTLP translation strategy NoUTF8",
 			version: "v3.0.0",
 			otlpConfig: &monitoringv1.OTLPConfig{
-				TranslationStrategy: ptr.To(monitoringv1.NoUTF8EscapingWithSuffixes),
+				TranslationStrategy: new(monitoringv1.NoUTF8EscapingWithSuffixes),
 			},
-			nameValScheme: ptr.To(monitoringv1.LegacyNameValidationScheme),
+			nameValScheme: new(monitoringv1.LegacyNameValidationScheme),
 			expectedErr:   true,
 		},
 		{
 			name:    "Config Legacy nameValidationScheme with OTLP translation strategy UnderscoreEscapingWithSuffixes",
 			version: "v3.0.0",
 			otlpConfig: &monitoringv1.OTLPConfig{
-				TranslationStrategy: ptr.To(monitoringv1.UnderscoreEscapingWithSuffixes),
+				TranslationStrategy: new(monitoringv1.UnderscoreEscapingWithSuffixes),
 			},
-			nameValScheme: ptr.To(monitoringv1.LegacyNameValidationScheme),
+			nameValScheme: new(monitoringv1.LegacyNameValidationScheme),
 			golden:        "OTLPConfig_Config_translation_strategy_with_suffixes_and_name_validation_scheme.golden",
 		},
 		{
@@ -10686,7 +10785,7 @@ func TestOTLPConfig(t *testing.T) {
 			name:    "Config NoTranslation translation strategye unsupported version",
 			version: "v3.0.0",
 			otlpConfig: &monitoringv1.OTLPConfig{
-				TranslationStrategy: ptr.To(monitoringv1.NoTranslation),
+				TranslationStrategy: new(monitoringv1.NoTranslation),
 			},
 			expectedErr: true,
 		},
@@ -10864,7 +10963,7 @@ func TestTracingConfig(t *testing.T) {
 					"custom": "header",
 				},
 				Compression: new("gzip"),
-				Timeout:     ptr.To(monitoringv1.Duration("10s")),
+				Timeout:     new(monitoringv1.Duration("10s")),
 				Insecure:    new(false),
 			},
 			name:        "Expect valid config",
@@ -11055,8 +11154,8 @@ func TestScrapeConfigSpecConfigWithKumaSD(t *testing.T) {
 								},
 								Key: "key",
 							},
-							MaxVersion: ptr.To(monitoringv1.TLSVersion12),
-							MinVersion: ptr.To(monitoringv1.TLSVersion10),
+							MaxVersion: new(monitoringv1.TLSVersion12),
+							MinVersion: new(monitoringv1.TLSVersion10),
 						},
 						Server: "http://localhost:5681",
 					},
@@ -11162,7 +11261,7 @@ func defaultProbe() *monitoringv1.Probe {
 		},
 		Spec: monitoringv1.ProbeSpec{
 			ProberSpec: monitoringv1.ProberSpec{
-				Scheme: ptr.To(monitoringv1.SchemeHTTP),
+				Scheme: new(monitoringv1.SchemeHTTP),
 				URL:    "blackbox.exporter.io",
 				Path:   "/probe",
 			},
@@ -11227,7 +11326,7 @@ func defaultScrapeConfig() *monitoringv1alpha1.ScrapeConfig {
 			HTTPSDConfigs: []monitoringv1alpha1.HTTPSDConfig{
 				{
 					URL:             "http://localhost:9100/sd.json",
-					RefreshInterval: ptr.To(monitoringv1.Duration("5m")),
+					RefreshInterval: new(monitoringv1.Duration("5m")),
 					ProxyConfig: monitoringv1.ProxyConfig{
 						ProxyURL:             new("http://no-proxy.com"),
 						NoProxy:              new("0.0.0.0"),
@@ -12582,7 +12681,7 @@ func TestScrapeConfigSpecConfigWithLightSailSD(t *testing.T) {
 							},
 							Key: "secretKey",
 						},
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -12597,7 +12696,7 @@ func TestScrapeConfigSpecConfigWithLightSailSD(t *testing.T) {
 						Region:          new("us-east-1"),
 						Endpoint:        new("https://lightsail.us-east-1.amazonaws.com/"),
 						RoleARN:         new("arn:aws:iam::123456789:role/prometheus-role"),
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -12937,7 +13036,7 @@ func TestScrapeConfigSpecConfigWithScalewaySD(t *testing.T) {
 						Role:       monitoringv1alpha1.ScalewayRoleInstance,
 						Zone:       new("fr-par-1"),
 						Port:       new(int32(23456)),
-						ApiURL:     ptr.To(monitoringv1alpha1.URL("https://api.scaleway.com")),
+						ApiURL:     new(monitoringv1alpha1.URL("https://api.scaleway.com")),
 						NameFilter: new("name"),
 						TagsFilter: []string{"aa", "bb"},
 						ProxyConfig: monitoringv1.ProxyConfig{
@@ -13559,7 +13658,7 @@ func TestScrapeClassAuthorization(t *testing.T) {
 		authType        = "Bearer"
 	)
 
-	scn := ptr.To(scrapeClassName)
+	scn := new(scrapeClassName)
 
 	safeAuthz := &monitoringv1.SafeAuthorization{
 		Type: authType,
@@ -13941,7 +14040,7 @@ func TestScrapeClassFallbackScrapeProtocol(t *testing.T) {
 				{
 					Name:                   "default",
 					Default:                new(true),
-					FallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText1_0_0),
+					FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText1_0_0),
 				},
 			},
 			serviceMonitors: map[string]*monitoringv1.ServiceMonitor{"monitor": defaultServiceMonitor()},
@@ -13952,7 +14051,7 @@ func TestScrapeClassFallbackScrapeProtocol(t *testing.T) {
 			scrapeClasses: []monitoringv1.ScrapeClass{
 				{
 					Name:                   "test-fallback-scrapeprotocol-scrape-class",
-					FallbackScrapeProtocol: ptr.To(monitoringv1.PrometheusText0_0_4),
+					FallbackScrapeProtocol: new(monitoringv1.PrometheusText0_0_4),
 				},
 			},
 			serviceMonitors: map[string]*monitoringv1.ServiceMonitor{"monitor": serviceMonitorWithNonDefaultScrapeClass},
@@ -13964,7 +14063,7 @@ func TestScrapeClassFallbackScrapeProtocol(t *testing.T) {
 				{
 					Name:                   "default",
 					Default:                new(true),
-					FallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText1_0_0),
+					FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText1_0_0),
 				},
 			},
 			podMonitors: map[string]*monitoringv1.PodMonitor{"monitor": defaultPodMonitor()},
@@ -13975,7 +14074,7 @@ func TestScrapeClassFallbackScrapeProtocol(t *testing.T) {
 			scrapeClasses: []monitoringv1.ScrapeClass{
 				{
 					Name:                   "test-fallback-scrapeprotocol-scrape-class",
-					FallbackScrapeProtocol: ptr.To(monitoringv1.PrometheusText0_0_4),
+					FallbackScrapeProtocol: new(monitoringv1.PrometheusText0_0_4),
 				},
 			},
 			podMonitors: map[string]*monitoringv1.PodMonitor{"monitor": podMonitorWithNonDefaultScrapeClass},
@@ -13987,7 +14086,7 @@ func TestScrapeClassFallbackScrapeProtocol(t *testing.T) {
 				{
 					Name:                   "default",
 					Default:                new(true),
-					FallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText1_0_0),
+					FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText1_0_0),
 				},
 			},
 			probes:     map[string]*monitoringv1.Probe{"monitor": defaultProbe()},
@@ -13998,7 +14097,7 @@ func TestScrapeClassFallbackScrapeProtocol(t *testing.T) {
 			scrapeClasses: []monitoringv1.ScrapeClass{
 				{
 					Name:                   "test-fallback-scrapeprotocol-scrape-class",
-					FallbackScrapeProtocol: ptr.To(monitoringv1.PrometheusText0_0_4),
+					FallbackScrapeProtocol: new(monitoringv1.PrometheusText0_0_4),
 				},
 			},
 			probes:     map[string]*monitoringv1.Probe{"monitor": probeWithNonDefaultScrapeClass},
@@ -14010,7 +14109,7 @@ func TestScrapeClassFallbackScrapeProtocol(t *testing.T) {
 				{
 					Name:                   "default",
 					Default:                new(true),
-					FallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText1_0_0),
+					FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText1_0_0),
 				},
 			},
 			scrapeConfigs: map[string]*monitoringv1alpha1.ScrapeConfig{"monitor": defaultScrapeConfig()},
@@ -14021,7 +14120,7 @@ func TestScrapeClassFallbackScrapeProtocol(t *testing.T) {
 			scrapeClasses: []monitoringv1.ScrapeClass{
 				{
 					Name:                   "test-fallback-scrapeprotocol-scrape-class",
-					FallbackScrapeProtocol: ptr.To(monitoringv1.PrometheusText0_0_4),
+					FallbackScrapeProtocol: new(monitoringv1.PrometheusText0_0_4),
 				},
 			},
 			scrapeConfigs: map[string]*monitoringv1alpha1.ScrapeConfig{"monitor": scrapeConfigWithNonDefaultScrapeClass},
@@ -14191,7 +14290,7 @@ func TestGenerateAlertmanagerConfig(t *testing.T) {
 					},
 				},
 			},
-			sdRole: ptr.To(monitoringv1.EndpointSliceRole),
+			sdRole: new(monitoringv1.EndpointSliceRole),
 			golden: "AlertmanagerConfigEndpointSlice.golden",
 		},
 	} {
@@ -14278,8 +14377,8 @@ func TestAlertmanagerTLSConfig(t *testing.T) {
 									},
 									Key: "private-key",
 								},
-								MaxVersion: ptr.To(monitoringv1.TLSVersion12),
-								MinVersion: ptr.To(monitoringv1.TLSVersion10),
+								MaxVersion: new(monitoringv1.TLSVersion12),
+								MinVersion: new(monitoringv1.TLSVersion10),
 							},
 						},
 					},
@@ -14319,7 +14418,7 @@ func TestAlertmanagerTLSConfig(t *testing.T) {
 									},
 									Key: "private-key",
 								},
-								MinVersion: ptr.To(monitoringv1.TLSVersion10),
+								MinVersion: new(monitoringv1.TLSVersion10),
 							},
 						},
 					},
@@ -14360,7 +14459,7 @@ func TestAlertmanagerTLSConfig(t *testing.T) {
 									},
 									Key: "private-key",
 								},
-								MaxVersion: ptr.To(monitoringv1.TLSVersion12),
+								MaxVersion: new(monitoringv1.TLSVersion12),
 							},
 						},
 					},
@@ -14401,8 +14500,8 @@ func TestAlertmanagerTLSConfig(t *testing.T) {
 									},
 									Key: "private-key",
 								},
-								MaxVersion: ptr.To(monitoringv1.TLSVersion12),
-								MinVersion: ptr.To(monitoringv1.TLSVersion10),
+								MaxVersion: new(monitoringv1.TLSVersion12),
+								MinVersion: new(monitoringv1.TLSVersion10),
 							},
 						},
 					},
@@ -14462,7 +14561,7 @@ func TestServiceMonitorSelectors(t *testing.T) {
 					},
 				},
 				Spec: monitoringv1.ServiceMonitorSpec{
-					SelectorMechanism: ptr.To(monitoringv1.SelectorMechanismRole),
+					SelectorMechanism: new(monitoringv1.SelectorMechanismRole),
 					Selector: metav1.LabelSelector{
 						MatchLabels: map[string]string{
 							"group": "group1",
@@ -14490,7 +14589,7 @@ func TestServiceMonitorSelectors(t *testing.T) {
 					},
 				},
 				Spec: monitoringv1.ServiceMonitorSpec{
-					SelectorMechanism: ptr.To(monitoringv1.SelectorMechanismRole),
+					SelectorMechanism: new(monitoringv1.SelectorMechanismRole),
 					Selector: metav1.LabelSelector{
 						MatchExpressions: []metav1.LabelSelectorRequirement{
 							{
@@ -14522,7 +14621,7 @@ func TestServiceMonitorSelectors(t *testing.T) {
 					},
 				},
 				Spec: monitoringv1.ServiceMonitorSpec{
-					SelectorMechanism: ptr.To(monitoringv1.SelectorMechanismRole),
+					SelectorMechanism: new(monitoringv1.SelectorMechanismRole),
 					Selector: metav1.LabelSelector{
 						MatchLabels: map[string]string{
 							"group": "group1",
@@ -14550,7 +14649,7 @@ func TestServiceMonitorSelectors(t *testing.T) {
 					},
 				},
 				Spec: monitoringv1.ServiceMonitorSpec{
-					SelectorMechanism: ptr.To(monitoringv1.SelectorMechanismRole),
+					SelectorMechanism: new(monitoringv1.SelectorMechanismRole),
 					Selector: metav1.LabelSelector{
 						MatchLabels: map[string]string{
 							"group": "group1",
@@ -14612,7 +14711,7 @@ func TestPodMonitorSelectors(t *testing.T) {
 					},
 				},
 				Spec: monitoringv1.PodMonitorSpec{
-					SelectorMechanism: ptr.To(monitoringv1.SelectorMechanismRole),
+					SelectorMechanism: new(monitoringv1.SelectorMechanismRole),
 					Selector: metav1.LabelSelector{
 						MatchLabels: map[string]string{
 							"group": "group1",
@@ -14639,7 +14738,7 @@ func TestPodMonitorSelectors(t *testing.T) {
 					},
 				},
 				Spec: monitoringv1.PodMonitorSpec{
-					SelectorMechanism: ptr.To(monitoringv1.SelectorMechanismRole),
+					SelectorMechanism: new(monitoringv1.SelectorMechanismRole),
 					Selector: metav1.LabelSelector{
 						MatchExpressions: []metav1.LabelSelectorRequirement{
 							{
@@ -14670,7 +14769,7 @@ func TestPodMonitorSelectors(t *testing.T) {
 					},
 				},
 				Spec: monitoringv1.PodMonitorSpec{
-					SelectorMechanism: ptr.To(monitoringv1.SelectorMechanismRole),
+					SelectorMechanism: new(monitoringv1.SelectorMechanismRole),
 					Selector: metav1.LabelSelector{
 						MatchLabels: map[string]string{
 							"group": "group1",
@@ -14697,7 +14796,7 @@ func TestPodMonitorSelectors(t *testing.T) {
 					},
 				},
 				Spec: monitoringv1.PodMonitorSpec{
-					SelectorMechanism: ptr.To(monitoringv1.SelectorMechanismRole),
+					SelectorMechanism: new(monitoringv1.SelectorMechanismRole),
 					Selector: metav1.LabelSelector{
 						MatchLabels: map[string]string{
 							"group": "group1",
@@ -15296,6 +15395,79 @@ func TestAddRemoteWriteToStore(t *testing.T) {
 			}
 
 			err := mustNewConfigGenerator(t, nil).AddRemoteWriteToStore(context.Background(), store, "default", rws)
+			if tc.expectErr {
+				require.Error(t, err)
+				return
+			}
+
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestAddRemoteWriteToStoreGoogleIAM(t *testing.T) {
+	cs := fake.NewClientset(
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "gcp-sa",
+				Namespace: "default",
+			},
+			Data: map[string][]byte{
+				"key.json": []byte(`{"type":"service_account"}`),
+				"empty":    []byte(""),
+			},
+		},
+	)
+
+	for _, tc := range []struct {
+		name      string
+		googleIAM *monitoringv1.GoogleIAM
+		expectErr bool
+	}{
+		{
+			name:      "ADC without credentials",
+			googleIAM: &monitoringv1.GoogleIAM{},
+		},
+		{
+			name: "valid credentials secret",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+		},
+		{
+			name: "missing secret",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "missing"},
+					Key:                  "key.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "empty secret value",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "empty",
+				},
+			},
+			expectErr: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := assets.NewStoreBuilder(cs.CoreV1(), cs.CoreV1())
+			rws := []monitoringv1.RemoteWriteSpec{
+				{
+					URL:       "http://example.com",
+					GoogleIAM: tc.googleIAM,
+				},
+			}
+
+			err := mustNewConfigGenerator(t, defaultPrometheus()).AddRemoteWriteToStore(context.Background(), store, "default", rws)
 			if tc.expectErr {
 				require.Error(t, err)
 				return

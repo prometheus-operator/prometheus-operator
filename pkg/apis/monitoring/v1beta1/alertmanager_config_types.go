@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	v1 "k8s.io/api/core/v1"
@@ -1569,6 +1570,21 @@ func (in Matcher) Validate() error {
 
 	if strings.TrimSpace(in.Name) == "" {
 		return errors.New("matcher 'name' is required")
+	}
+
+	if in.MatchType == MatchRegexp || in.MatchType == MatchNotRegexp {
+		return validateMatcherRegex(in.Value)
+	}
+
+	return nil
+}
+
+// validateMatcherRegex compiles the value the same way as Alertmanager does
+// because an invalid expression makes Alertmanager reject the whole
+// configuration.
+func validateMatcherRegex(value string) error {
+	if _, err := regexp.Compile("^(?:" + value + ")$"); err != nil {
+		return fmt.Errorf("invalid regular expression in matcher 'value': %w", err)
 	}
 
 	return nil

@@ -120,6 +120,8 @@ type EnableFeature string
 // CommonPrometheusFields are the options available to both the Prometheus server and agent.
 // +k8s:deepcopy-gen=true
 // +kubebuilder:validation:XValidation:rule="!has(self.shardingStrategy) || !has(self.shardingStrategy.mode) || self.shardingStrategy.mode != 'Topology' || !has(self.shardingStrategy.topology) || !has(self.shardingStrategy.topology.values) || self.shardingStrategy.topology.values.size() == 0 || (has(self.shards) ? self.shards : 1) >= self.shardingStrategy.topology.values.size()",message="shards must be greater than or equal to the number of topology values when sharding strategy mode is Topology"
+// +kubebuilder:validation:XValidation:rule="!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode) && (rw.mode == 'Stateless' || rw.mode == 'StatelessST')) || (has(self.enableFeatures) && ('metadata-wal-records' in self.enableFeatures || 'type-and-unit-labels' in self.enableFeatures))",message="remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures"
+// +kubebuilder:validation:XValidation:rule="!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode) && rw.mode == 'StatelessST') || (has(self.enableFeatures) && 'st-storage' in self.enableFeatures)",message="remoteWrite mode 'StatelessST' requires enabling 'st-storage' in enableFeatures"
 type CommonPrometheusFields struct {
 	// podMetadata defines labels and annotations which are propagated to the Prometheus pods.
 	//
@@ -1771,6 +1773,8 @@ type ThanosSpec struct {
 
 // RemoteWriteSpec defines the configuration to write samples from Prometheus
 // to a remote endpoint.
+// +kubebuilder:validation:XValidation:rule="!has(self.mode) || self.mode == 'None' || (has(self.messageVersion) && self.messageVersion == 'V2.0')",message="mode 'Stateless' or 'StatelessST' requires messageVersion to be 'V2.0'"
+// +kubebuilder:validation:XValidation:rule="!has(self.mode) || self.mode == 'None' || !has(self.sendNativeHistograms) || self.sendNativeHistograms",message="sendNativeHistograms cannot be false when mode is 'Stateless' or 'StatelessST'"
 // +k8s:openapi-gen=true
 type RemoteWriteSpec struct {
 	// url defines the URL of the endpoint to send samples to.
@@ -1802,6 +1806,24 @@ type RemoteWriteSpec struct {
 	//
 	// +optional
 	MessageVersion *RemoteWriteMessageVersion `json:"messageVersion,omitempty"`
+
+	// mode defines the optional Remote Write 2.0 mode to use when writing to the endpoint.
+	//
+	// `None` corresponds to `none` (default baseline Remote Write 2.0 behavior).
+	// `Stateless` corresponds to `stateless` and requires enabling `metadata-wal-records`
+	// or `type-and-unit-labels` via `spec.enableFeatures`.
+	// `StatelessST` corresponds to `stateless-st` and additionally requires enabling
+	// `st-storage` via `spec.enableFeatures`.
+	//
+	// Setting `Stateless` or `StatelessST` requires `messageVersion` to be `V2.0`
+	// and cannot be combined with `sendNativeHistograms: false`.
+	//
+	// See https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes for details.
+	//
+	// It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+	//
+	// +optional
+	Mode *RemoteWriteMode `json:"mode,omitempty"`
 
 	// sendExemplars enables sending of exemplars over remote write. Note that
 	// exemplar-storage itself must be enabled using the `spec.enableFeatures`
@@ -1841,13 +1863,13 @@ type RemoteWriteSpec struct {
 	//
 	// It requires Prometheus >= v2.27.0 or Thanos >= v0.24.0.
 	//
-	// Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, or `azureAd`.
+	// Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, `azureAd`, or `googleIAM`.
 	// +optional
 	OAuth2 *OAuth2 `json:"oauth2,omitempty"`
 
 	// basicAuth configuration for the URL.
 	//
-	// Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, or `azureAd`.
+	// Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, `azureAd`, or `googleIAM`.
 	//
 	// +optional
 	BasicAuth *BasicAuth `json:"basicAuth,omitempty"`
@@ -1862,7 +1884,7 @@ type RemoteWriteSpec struct {
 	//
 	// It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 	//
-	// Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, or `azureAd`.
+	// Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
 	//
 	// +optional
 	Authorization *Authorization `json:"authorization,omitempty"`
@@ -1871,7 +1893,7 @@ type RemoteWriteSpec struct {
 	//
 	// It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 	//
-	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `azureAd`.
+	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
 	//
 	// +optional
 	Sigv4 *Sigv4 `json:"sigv4,omitempty"`
@@ -1880,10 +1902,19 @@ type RemoteWriteSpec struct {
 	//
 	// It requires Prometheus >= v2.45.0 or Thanos >= v0.31.0.
 	//
-	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `sigv4`.
+	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `googleIAM`.
 	//
 	// +optional
 	AzureAD *AzureAD `json:"azureAd,omitempty"`
+
+	// googleIAM defines Google Cloud IAM authentication for the URL.
+	//
+	// It requires Prometheus >= v2.55.0 or Thanos >= v0.37.0.
+	//
+	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `azureAd`.
+	//
+	// +optional
+	GoogleIAM *GoogleIAM `json:"googleIAM,omitempty"`
 
 	// bearerToken is deprecated: this will be removed in a future release.
 	// *Warning: this field shouldn't be used because the token value appears
@@ -1952,21 +1983,42 @@ const (
 	RemoteWriteMessageVersion2_0 = RemoteWriteMessageVersion("V2.0")
 )
 
+// +kubebuilder:validation:Enum=None;Stateless;StatelessST
+type RemoteWriteMode string
+
+const (
+	// RemoteWriteModeNone is the default baseline Remote Write 2.0 mode.
+	RemoteWriteModeNone RemoteWriteMode = "None"
+	// RemoteWriteModeStateless enables the stateless Remote Write 2.0 mode.
+	RemoteWriteModeStateless RemoteWriteMode = "Stateless"
+	// RemoteWriteModeStatelessST enables the stateless-st Remote Write 2.0 mode.
+	RemoteWriteModeStatelessST RemoteWriteMode = "StatelessST"
+)
+
 // QueueConfig allows the tuning of remote write's queue_config parameters.
 // This object is referenced in the RemoteWriteSpec object.
+// +kubebuilder:validation:XValidation:rule="has(self.minShards) ? self.minShards <= (has(self.maxShards) && self.maxShards != 0 ? self.maxShards : 50) : true",message="minShards must be less than or equal to maxShards (50 if unset or zero)"
 // +k8s:openapi-gen=true
 type QueueConfig struct {
 	// capacity defines the number of samples to buffer per shard before we start
 	// dropping them.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	Capacity int `json:"capacity,omitempty"`
 	// minShards defines the minimum number of shards, i.e. amount of concurrency.
+	//
+	// If unset or zero, the operator assumes 1.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MinShards int `json:"minShards,omitempty"`
 	// maxShards defines the maximum number of shards, i.e. amount of concurrency.
+	//
+	// If unset or zero, the operator assumes 50.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MaxShards int `json:"maxShards,omitempty"`
 	// maxSamplesPerSend defines the maximum number of samples per send.
+	// +kubebuilder:validation:Minimum=0
 	// +optional
 	MaxSamplesPerSend int `json:"maxSamplesPerSend,omitempty"`
 	// batchSendDeadline defines the maximum time a sample will wait in buffer.
@@ -1976,9 +2028,13 @@ type QueueConfig struct {
 	// +optional
 	MaxRetries int `json:"maxRetries,omitempty"`
 	// minBackoff defines the initial retry delay. Gets doubled for every retry.
+	//
+	// If unset, the operator assumes 30ms.
 	// +optional
 	MinBackoff *Duration `json:"minBackoff,omitempty"`
 	// maxBackoff defines the maximum retry delay.
+	//
+	// If unset, the operator assumes 5s.
 	// +optional
 	MaxBackoff *Duration `json:"maxBackoff,omitempty"`
 	// retryOnRateLimit defines the retry upon receiving a 429 status code from the remote-write storage.
@@ -2027,6 +2083,15 @@ type Sigv4 struct {
 	//
 	// +optional
 	UseFIPSSTSEndpoint *bool `json:"useFIPSSTSEndpoint,omitempty"` // nolint:kubeapilinter
+	// serviceName defines the name of the AWS service to sign requests for.
+	// If not specified, the default value is `aps` for Amazon Managed Service
+	// for Prometheus (AMP) or `s3` for S3-compatible remote write.
+	// It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0.
+	// It is currently not supported by Alertmanager.
+	//
+	// +kubebuilder:validation:MinLength=1
+	// +optional
+	ServiceName string `json:"serviceName,omitempty"`
 }
 
 // AzureAD defines the configuration for remote write's azuread parameters.
@@ -2115,6 +2180,21 @@ type AzureWorkloadIdentity struct {
 	// +kubebuilder:validation:MinLength=1
 	// +required
 	TenantID string `json:"tenantId"`
+}
+
+// GoogleIAM defines Google Cloud IAM authentication for remote write.
+// +k8s:openapi-gen=true
+type GoogleIAM struct {
+	// credentials defines a key of a Secret in the namespace that contains the
+	// Google Cloud service account credentials JSON with monitoring write
+	// permissions.
+	//
+	// If omitted, Prometheus uses Application Default Credentials (for example,
+	// Workload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS
+	// environment variable).
+	//
+	// +optional
+	Credentials *v1.SecretKeySelector `json:"credentials,omitempty"`
 }
 
 // RemoteReadSpec defines the configuration for Prometheus to read back samples

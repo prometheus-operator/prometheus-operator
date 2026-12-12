@@ -25,7 +25,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/utils/ptr"
+	"k8s.io/apimachinery/pkg/util/validation"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
@@ -727,7 +727,7 @@ func TestThanosGrpcArguments(t *testing.T) {
 			GRPCServerTLSConfig: &monitoringv1.GRPCServerTLSConfig{
 				TLSConfig: monitoringv1.TLSConfig{
 					SafeTLSConfig: monitoringv1.SafeTLSConfig{
-						MinVersion: ptr.To(monitoringv1.TLSVersion13),
+						MinVersion: new(monitoringv1.TLSVersion13),
 					},
 					TLSFilesConfig: monitoringv1.TLSFilesConfig{
 						CAFile:   "/tmp/ca",
@@ -984,6 +984,80 @@ func TestSidecarResources(t *testing.T) {
 	})
 }
 
+func TestLongRuleConfigMapVolumeName(t *testing.T) {
+	long0 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-0"
+	long1 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-1"
+	dotted := "thanos-ruler-foo.bar-rulefiles-0"
+	require.Greater(t, len(long0), validation.DNS1123LabelMaxLength)
+	require.NotEmpty(t, validation.IsDNS1123Label(dotted))
+	require.Empty(t, validation.IsDNS1123Subdomain(dotted))
+
+	short := "my-configmap"
+	sset, err := makeStatefulSet(&monitoringv1.ThanosRuler{
+		ObjectMeta: metav1.ObjectMeta{Name: "ruler"},
+		Spec:       monitoringv1.ThanosRulerSpec{QueryEndpoints: emptyQueryEndpoints},
+	}, defaultTestConfig, []string{long0, long1, dotted, short}, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+
+	want := map[string]struct{}{long0: {}, long1: {}, dotted: {}, short: {}}
+	names := map[string]string{}
+	for _, vol := range sset.Spec.Template.Spec.Volumes {
+		if vol.ConfigMap == nil {
+			continue
+		}
+		configMapName := vol.ConfigMap.LocalObjectReference.Name
+		if _, ok := want[configMapName]; !ok {
+			continue
+		}
+		names[configMapName] = vol.Name
+	}
+
+	for _, tc := range []struct {
+		name        string
+		configMap   string
+		passthrough bool
+	}{
+		{name: "long name", configMap: long0},
+		{name: "second long name", configMap: long1},
+		{name: "dotted name", configMap: dotted},
+		{name: "short name", configMap: short, passthrough: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			volumeName, ok := names[tc.configMap]
+			require.Truef(t, ok, "volume for %s", tc.configMap)
+			require.Empty(t, validation.IsDNS1123Label(volumeName))
+			if tc.passthrough {
+				require.Equal(t, tc.configMap, volumeName)
+			} else {
+				require.NotEqual(t, tc.configMap, volumeName)
+			}
+			if strings.Contains(tc.configMap, ".") {
+				require.NotContains(t, volumeName, ".")
+			}
+
+			found := false
+			check := func(mounts []corev1.VolumeMount) {
+				for _, m := range mounts {
+					if strings.HasSuffix(m.MountPath, "/"+tc.configMap) {
+						found = true
+						require.Equal(t, volumeName, m.Name)
+					}
+				}
+			}
+			for _, c := range sset.Spec.Template.Spec.Containers {
+				check(c.VolumeMounts)
+			}
+			for _, c := range sset.Spec.Template.Spec.InitContainers {
+				check(c.VolumeMounts)
+			}
+			require.Truef(t, found, "mount for %s", tc.configMap)
+		})
+	}
+
+	require.Len(t, names, 4)
+	require.NotEqual(t, names[long0], names[long1])
+}
+
 func TestStatefulSetMinReadySeconds(t *testing.T) {
 	tr := monitoringv1.ThanosRuler{
 		Spec: monitoringv1.ThanosRulerSpec{
@@ -1162,7 +1236,7 @@ func TestStatefulSetDNSPolicyAndDNSConfig(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{},
 		Spec: monitoringv1.ThanosRulerSpec{
 			QueryEndpoints: emptyQueryEndpoints,
-			DNSPolicy:      ptr.To(monitoringv1.DNSClusterFirst),
+			DNSPolicy:      new(monitoringv1.DNSClusterFirst),
 			DNSConfig: &monitoringv1.PodDNSConfig{
 				Nameservers: []string{"8.8.8.8"},
 				Searches:    []string{"custom.search"},
@@ -1442,7 +1516,7 @@ func TestRuleResendDelay(t *testing.T) {
 		shouldHaveArg bool
 	}{{
 		scenario:      "resend delay defined",
-		resendDelay:   ptr.To(monitoringv1.Duration("1h")),
+		resendDelay:   new(monitoringv1.Duration("1h")),
 		shouldHaveArg: true,
 	}, {
 		scenario:      "resend-delay is nil",
@@ -1553,11 +1627,11 @@ func TestStatefulSetPodManagementPolicy(t *testing.T) {
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.ParallelPodManagement),
+			podManagementPolicy: new(monitoringv1.ParallelPodManagement),
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.OrderedReadyPodManagement),
+			podManagementPolicy: new(monitoringv1.OrderedReadyPodManagement),
 			exp:                 appsv1.OrderedReadyPodManagement,
 		},
 	} {
@@ -1583,7 +1657,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 		{
 			updateStrategy: nil,
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{
@@ -1591,7 +1666,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 				Type: monitoringv1.RollingUpdateStatefulSetStrategyType,
 			},
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{
@@ -1627,6 +1703,155 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, tc.exp, sset.Spec.UpdateStrategy)
+		})
+	}
+}
+
+func TestReadinessProbe(t *testing.T) {
+	for _, tc := range []struct {
+		scenario      string
+		portName      string
+		listenLocal   bool
+		routePrefix   string
+		tlsConfig     *monitoringv1.WebTLSConfig
+		expPortName   string
+		expScheme     corev1.URIScheme
+		expExecAction *corev1.ExecAction
+	}{
+		{
+			scenario:    "default port name",
+			expPortName: defaultPortName,
+		},
+		{
+			scenario:    "custom port name",
+			portName:    "custom-web",
+			expPortName: "custom-web",
+		},
+		{
+			scenario:    "ignores routePrefix",
+			routePrefix: "/thanos",
+			expPortName: defaultPortName,
+		},
+		{
+			scenario:    "HTTPS when the web TLS config is set",
+			tlsConfig:   &monitoringv1.WebTLSConfig{},
+			expPortName: defaultPortName,
+			expScheme:   corev1.URISchemeHTTPS,
+		},
+		{
+			scenario:      "exec probe when listenLocal is set",
+			listenLocal:   true,
+			expPortName:   defaultPortName,
+			expExecAction: operator.ExecAction("http://localhost:10902/-/ready"),
+		},
+	} {
+		t.Run(tc.scenario, func(t *testing.T) {
+			tr := &monitoringv1.ThanosRuler{
+				Spec: monitoringv1.ThanosRulerSpec{
+					QueryEndpoints: emptyQueryEndpoints,
+					PortName:       tc.portName,
+					ListenLocal:    tc.listenLocal,
+					RoutePrefix:    tc.routePrefix,
+				},
+			}
+			if tc.tlsConfig != nil {
+				tr.Spec.Web = &monitoringv1.ThanosRulerWebSpec{
+					WebConfigFileFields: monitoringv1.WebConfigFileFields{TLSConfig: tc.tlsConfig},
+				}
+			}
+
+			sset, err := makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+			require.NoError(t, err)
+
+			probe := sset.Spec.Template.Spec.Containers[0].ReadinessProbe
+			require.NotNil(t, probe)
+			require.Equal(t, probeTimeoutSeconds, probe.TimeoutSeconds)
+			require.Equal(t, int32(5), probe.PeriodSeconds)
+			require.Equal(t, int32(3), probe.FailureThreshold)
+
+			if tc.expExecAction != nil {
+				require.NotNil(t, probe.Exec)
+				require.Equal(t, tc.expExecAction, probe.Exec)
+				require.Nil(t, probe.HTTPGet)
+
+				return
+			}
+
+			require.NotNil(t, probe.HTTPGet)
+			require.Nil(t, probe.Exec)
+			require.Equal(t, "/-/ready", probe.HTTPGet.Path)
+			require.Equal(t, intstr.FromString(tc.expPortName), probe.HTTPGet.Port)
+			require.Equal(t, tc.expScheme, probe.HTTPGet.Scheme)
+		})
+	}
+}
+
+func TestGoogleIAMCredentialsVolumes(t *testing.T) {
+	remoteWrite := []monitoringv1.RemoteWriteSpec{
+		{
+			URL: "http://example.com/a",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+		},
+		{
+			URL:       "http://example.com/adc",
+			GoogleIAM: &monitoringv1.GoogleIAM{},
+		},
+	}
+
+	for _, tc := range []struct {
+		name        string
+		version     string
+		expectMount bool
+	}{
+		{
+			name:        "v0.37.0 mounts credentials secret",
+			version:     "v0.37.0",
+			expectMount: true,
+		},
+		{
+			name:        "v0.36.0 omits credentials secret mount",
+			version:     "v0.36.0",
+			expectMount: false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tr := &monitoringv1.ThanosRuler{
+				Spec: monitoringv1.ThanosRulerSpec{
+					Version:        new(tc.version),
+					QueryEndpoints: emptyQueryEndpoints,
+					RemoteWrite:    remoteWrite,
+				},
+			}
+
+			sset, err := makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+			require.NoError(t, err)
+
+			var foundVol *corev1.Volume
+			for i := range sset.Spec.Template.Spec.Volumes {
+				v := &sset.Spec.Template.Spec.Volumes[i]
+				if v.Secret != nil && v.Secret.SecretName == "gcp-sa" {
+					foundVol = v
+					break
+				}
+			}
+
+			if !tc.expectMount {
+				require.Nil(t, foundVol)
+				return
+			}
+
+			require.NotNil(t, foundVol)
+			require.Equal(t, []corev1.KeyToPath{{Key: "key.json", Path: "key.json"}}, foundVol.Secret.Items)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[0].VolumeMounts, corev1.VolumeMount{
+				Name:      foundVol.Name,
+				ReadOnly:  true,
+				MountPath: "/etc/thanos/google-iam/gcp-sa",
+			})
 		})
 	}
 }

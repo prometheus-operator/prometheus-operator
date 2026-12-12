@@ -12476,6 +12476,43 @@ URL
 Supported units: h, m, s, ms
 Examples: <code>45ms</code>, <code>30s</code>, <code>1m</code>, <code>1h20m15s</code></p>
 </div>
+<h3 id="monitoring.coreos.com/v1.GoogleIAM">GoogleIAM
+</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.RemoteWriteSpec">RemoteWriteSpec</a>)
+</p>
+<div>
+<p>GoogleIAM defines Google Cloud IAM authentication for remote write.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>credentials</code><br/>
+<em>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#secretkeyselector-v1-core">
+Kubernetes core/v1.SecretKeySelector
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>credentials defines a key of a Secret in the namespace that contains the
+Google Cloud service account credentials JSON with monitoring write
+permissions.</p>
+<p>If omitted, Prometheus uses Application Default Credentials (for example,
+Workload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS
+environment variable).</p>
+</td>
+</tr>
+</tbody>
+</table>
 <h3 id="monitoring.coreos.com/v1.HTTPConfig">HTTPConfig
 </h3>
 <p>
@@ -18236,6 +18273,7 @@ int
 <td>
 <em>(Optional)</em>
 <p>minShards defines the minimum number of shards, i.e. amount of concurrency.</p>
+<p>If unset or zero, the operator assumes 1.</p>
 </td>
 </tr>
 <tr>
@@ -18248,6 +18286,7 @@ int
 <td>
 <em>(Optional)</em>
 <p>maxShards defines the maximum number of shards, i.e. amount of concurrency.</p>
+<p>If unset or zero, the operator assumes 50.</p>
 </td>
 </tr>
 <tr>
@@ -18300,6 +18339,7 @@ Duration
 <td>
 <em>(Optional)</em>
 <p>minBackoff defines the initial retry delay. Gets doubled for every retry.</p>
+<p>If unset, the operator assumes 30ms.</p>
 </td>
 </tr>
 <tr>
@@ -18314,6 +18354,7 @@ Duration
 <td>
 <em>(Optional)</em>
 <p>maxBackoff defines the maximum retry delay.</p>
+<p>If unset, the operator assumes 5s.</p>
 </td>
 </tr>
 <tr>
@@ -18780,6 +18821,31 @@ bool
 </td>
 </tr></tbody>
 </table>
+<h3 id="monitoring.coreos.com/v1.RemoteWriteMode">RemoteWriteMode
+(<code>string</code> alias)</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.RemoteWriteSpec">RemoteWriteSpec</a>)
+</p>
+<div>
+</div>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr><td><p>&#34;None&#34;</p></td>
+<td><p>RemoteWriteModeNone is the default baseline Remote Write 2.0 mode.</p>
+</td>
+</tr><tr><td><p>&#34;Stateless&#34;</p></td>
+<td><p>RemoteWriteModeStateless enables the stateless Remote Write 2.0 mode.</p>
+</td>
+</tr><tr><td><p>&#34;StatelessST&#34;</p></td>
+<td><p>RemoteWriteModeStatelessST enables the stateless-st Remote Write 2.0 mode.</p>
+</td>
+</tr></tbody>
+</table>
 <h3 id="monitoring.coreos.com/v1.RemoteWriteSpec">RemoteWriteSpec
 </h3>
 <p>
@@ -18844,6 +18910,29 @@ configured to append the metadata of scraped metrics to the WAL.</p>
 <p>Before setting this field, consult with your remote storage provider
 what message version it supports.</p>
 <p>It requires Prometheus &gt;= v2.54.0 or Thanos &gt;= v0.37.0.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>mode</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.RemoteWriteMode">
+RemoteWriteMode
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>mode defines the optional Remote Write 2.0 mode to use when writing to the endpoint.</p>
+<p><code>None</code> corresponds to <code>none</code> (default baseline Remote Write 2.0 behavior).
+<code>Stateless</code> corresponds to <code>stateless</code> and requires enabling <code>metadata-wal-records</code>
+or <code>type-and-unit-labels</code> via <code>spec.enableFeatures</code>.
+<code>StatelessST</code> corresponds to <code>stateless-st</code> and additionally requires enabling
+<code>st-storage</code> via <code>spec.enableFeatures</code>.</p>
+<p>Setting <code>Stateless</code> or <code>StatelessST</code> requires <code>messageVersion</code> to be <code>V2.0</code>
+and cannot be combined with <code>sendNativeHistograms: false</code>.</p>
+<p>See <a href="https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes">https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes</a> for details.</p>
+<p>It requires Prometheus &gt;= v3.17.0. Currently not supported by Thanos.</p>
 </td>
 </tr>
 <tr>
@@ -18930,7 +19019,7 @@ OAuth2
 <em>(Optional)</em>
 <p>oauth2 configuration for the URL.</p>
 <p>It requires Prometheus &gt;= v2.27.0 or Thanos &gt;= v0.24.0.</p>
-<p>Cannot be set at the same time as <code>sigv4</code>, <code>authorization</code>, <code>basicAuth</code>, or <code>azureAd</code>.</p>
+<p>Cannot be set at the same time as <code>sigv4</code>, <code>authorization</code>, <code>basicAuth</code>, <code>azureAd</code>, or <code>googleIAM</code>.</p>
 </td>
 </tr>
 <tr>
@@ -18945,7 +19034,7 @@ BasicAuth
 <td>
 <em>(Optional)</em>
 <p>basicAuth configuration for the URL.</p>
-<p>Cannot be set at the same time as <code>sigv4</code>, <code>authorization</code>, <code>oauth2</code>, or <code>azureAd</code>.</p>
+<p>Cannot be set at the same time as <code>sigv4</code>, <code>authorization</code>, <code>oauth2</code>, <code>azureAd</code>, or <code>googleIAM</code>.</p>
 </td>
 </tr>
 <tr>
@@ -18974,7 +19063,7 @@ Authorization
 <em>(Optional)</em>
 <p>authorization section for the URL.</p>
 <p>It requires Prometheus &gt;= v2.26.0 or Thanos &gt;= v0.24.0.</p>
-<p>Cannot be set at the same time as <code>sigv4</code>, <code>basicAuth</code>, <code>oauth2</code>, or <code>azureAd</code>.</p>
+<p>Cannot be set at the same time as <code>sigv4</code>, <code>basicAuth</code>, <code>oauth2</code>, <code>azureAd</code>, or <code>googleIAM</code>.</p>
 </td>
 </tr>
 <tr>
@@ -18990,7 +19079,7 @@ Sigv4
 <em>(Optional)</em>
 <p>sigv4 defines the AWS&rsquo;s Signature Verification 4 for the URL.</p>
 <p>It requires Prometheus &gt;= v2.26.0 or Thanos &gt;= v0.24.0.</p>
-<p>Cannot be set at the same time as <code>authorization</code>, <code>basicAuth</code>, <code>oauth2</code>, or <code>azureAd</code>.</p>
+<p>Cannot be set at the same time as <code>authorization</code>, <code>basicAuth</code>, <code>oauth2</code>, <code>azureAd</code>, or <code>googleIAM</code>.</p>
 </td>
 </tr>
 <tr>
@@ -19006,7 +19095,23 @@ AzureAD
 <em>(Optional)</em>
 <p>azureAd for the URL.</p>
 <p>It requires Prometheus &gt;= v2.45.0 or Thanos &gt;= v0.31.0.</p>
-<p>Cannot be set at the same time as <code>authorization</code>, <code>basicAuth</code>, <code>oauth2</code>, or <code>sigv4</code>.</p>
+<p>Cannot be set at the same time as <code>authorization</code>, <code>basicAuth</code>, <code>oauth2</code>, <code>sigv4</code>, or <code>googleIAM</code>.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>googleIAM</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.GoogleIAM">
+GoogleIAM
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>googleIAM defines Google Cloud IAM authentication for the URL.</p>
+<p>It requires Prometheus &gt;= v2.55.0 or Thanos &gt;= v0.37.0.</p>
+<p>Cannot be set at the same time as <code>authorization</code>, <code>basicAuth</code>, <code>oauth2</code>, <code>sigv4</code>, or <code>azureAd</code>.</p>
 </td>
 </tr>
 <tr>
@@ -20729,6 +20834,22 @@ bool
 <em>(Optional)</em>
 <p>useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.
 It requires Prometheus &gt;= v2.54.0.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>serviceName</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>serviceName defines the name of the AWS service to sign requests for.
+If not specified, the default value is <code>aps</code> for Amazon Managed Service
+for Prometheus (AMP) or <code>s3</code> for S3-compatible remote write.
+It requires Prometheus &gt;= v3.5.0 or Thanos &gt;= v0.40.0.
+It is currently not supported by Alertmanager.</p>
 </td>
 </tr>
 </tbody>

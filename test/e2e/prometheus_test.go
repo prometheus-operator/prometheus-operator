@@ -138,7 +138,7 @@ func deployInstrumentedApplicationWithTLS(name, ns string) error {
 		{
 			Port:     "mtls",
 			Interval: "1s",
-			Scheme:   ptr.To(monitoringv1.SchemeHTTPS),
+			Scheme:   new(monitoringv1.SchemeHTTPS),
 			HTTPConfigWithProxyAndTLSFiles: monitoringv1.HTTPConfigWithProxyAndTLSFiles{
 				HTTPConfigWithTLSFiles: monitoringv1.HTTPConfigWithTLSFiles{
 
@@ -709,7 +709,7 @@ func testPromRemoteWriteWithTLS(t *testing.T) {
 					ResourceName: "client-tls-key-cert-ca",
 					ResourceType: testFramework.SECRET,
 				},
-				RemoteWriteMessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+				RemoteWriteMessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 			},
 			success: true,
 		},
@@ -795,6 +795,48 @@ func testPromCreateDeleteCluster(t *testing.T) {
 
 	if err := framework.DeletePrometheusAndWaitUntilGone(context.Background(), ns, name); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func testPromListenLocalReady(t *testing.T) {
+	// Validate listenLocal probes for both official image packaging styles.
+	// Distroless images lack sh/curl/wget; probes must use promtool (2.44+).
+	// Non-distroless images also ship promtool and use the same path.
+	// Each case owns its namespace: t.Parallel subtests resume only after
+	// this function returns, so a shared namespace would already be gone.
+	t.Parallel()
+
+	version := operator.DefaultPrometheusVersion
+	cases := []struct {
+		name  string
+		image string
+	}{
+		{
+			name:  "distroless",
+			image: fmt.Sprintf("%s:%s-distroless", operator.DefaultPrometheusBaseImage, version),
+		},
+		{
+			name:  "busybox",
+			image: operator.DefaultPrometheusImage,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			testCtx := framework.NewTestCtx(t)
+			defer testCtx.Cleanup(t)
+			ns := framework.CreateNamespace(context.Background(), t, testCtx)
+			framework.SetupPrometheusRBAC(context.Background(), t, testCtx, ns)
+
+			p := framework.MakeBasicPrometheus(ns, "listen-local", "listen-local", 1)
+			p.Spec.ListenLocal = true
+			p.Spec.Version = version
+			p.Spec.Image = &tc.image
+			if _, err := framework.CreatePrometheusAndWaitUntilReady(context.Background(), ns, p); err != nil {
+				t.Fatalf("%s listenLocal Prometheus not ready: %v", tc.name, err)
+			}
+		})
 	}
 }
 
@@ -2177,7 +2219,7 @@ func testPromStatefulSetOwnerRefAfterRecreation(t *testing.T) {
 	// Deleting the Prometheus resource with the orphan propagation policy
 	// leaves the StatefulSet behind without any controller owner reference.
 	require.NoError(t, framework.MonClientV1.Prometheuses(ns).Delete(ctx, name, metav1.DeleteOptions{
-		PropagationPolicy: ptr.To(metav1.DeletePropagationOrphan),
+		PropagationPolicy: new(metav1.DeletePropagationOrphan),
 	}))
 
 	err = wait.PollUntilContextTimeout(ctx, time.Second, framework.DefaultTimeout, false, func(ctx context.Context) (bool, error) {
@@ -2212,10 +2254,10 @@ func testPromDiscovery(t *testing.T) {
 			role: nil,
 		},
 		{
-			role: ptr.To(monitoringv1.EndpointsRole),
+			role: new(monitoringv1.EndpointsRole),
 		},
 		{
-			role: ptr.To(monitoringv1.EndpointSliceRole),
+			role: new(monitoringv1.EndpointSliceRole),
 		},
 	} {
 		t.Run(fmt.Sprintf("role=%s", ptr.Deref(tc.role, "<nil>")), func(t *testing.T) {
@@ -2690,7 +2732,7 @@ func testThanos(t *testing.T) {
 	prom := framework.MakeBasicPrometheus(ns, "basic-prometheus", "test-group", 1)
 	prom.Spec.Replicas = proto.Int32(2)
 	prom.Spec.Thanos = &monitoringv1.ThanosSpec{
-		Version: ptr.To(operator.DefaultThanosVersion),
+		Version: new(operator.DefaultThanosVersion),
 	}
 	prom, err := framework.CreatePrometheusAndWaitUntilReady(context.Background(), ns, prom)
 	require.NoError(t, err)
@@ -3548,7 +3590,7 @@ func testPromTLSConfigViaSecret(t *testing.T) {
 		{
 			Port:     "mtls",
 			Interval: "30s",
-			Scheme:   ptr.To(monitoringv1.SchemeHTTPS),
+			Scheme:   new(monitoringv1.SchemeHTTPS),
 			HTTPConfigWithProxyAndTLSFiles: monitoringv1.HTTPConfigWithProxyAndTLSFiles{
 				HTTPConfigWithTLSFiles: monitoringv1.HTTPConfigWithTLSFiles{
 					TLSConfig: &monitoringv1.TLSConfig{
@@ -3765,7 +3807,7 @@ func testPromSecurePodMonitor(t *testing.T) {
 			name: "tls-secret",
 			endpoint: monitoringv1.PodMetricsEndpoint{
 				Port:   new("mtls"),
-				Scheme: ptr.To(monitoringv1.SchemeHTTPS),
+				Scheme: new(monitoringv1.SchemeHTTPS),
 				HTTPConfigWithProxy: monitoringv1.HTTPConfigWithProxy{
 					HTTPConfig: monitoringv1.HTTPConfig{
 						TLSConfig: &monitoringv1.SafeTLSConfig{
@@ -3802,7 +3844,7 @@ func testPromSecurePodMonitor(t *testing.T) {
 			name: "tls-configmap",
 			endpoint: monitoringv1.PodMetricsEndpoint{
 				Port:   new("mtls"),
-				Scheme: ptr.To(monitoringv1.SchemeHTTPS),
+				Scheme: new(monitoringv1.SchemeHTTPS),
 				HTTPConfigWithProxy: monitoringv1.HTTPConfigWithProxy{
 					HTTPConfig: monitoringv1.HTTPConfig{
 						TLSConfig: &monitoringv1.SafeTLSConfig{
@@ -4560,9 +4602,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 	replicas := int32(1)
 
 	tests := []struct {
-		name           string
-		prometheusSpec monitoringv1.PrometheusSpec
-		expectedError  bool
+		name                 string
+		prometheusSpec       monitoringv1.PrometheusSpec
+		expectedError        bool
+		expectedErrorMessage string
 	}{
 		//
 		// RetentionSize Validation:
@@ -4836,7 +4879,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 							corev1.ResourceMemory: resource.MustParse("400Mi"),
 						},
 					},
-					DNSPolicy: ptr.To(monitoringv1.DNSPolicy("ClusterFirst")),
+					DNSPolicy: new(monitoringv1.DNSPolicy("ClusterFirst")),
 					DNSConfig: &monitoringv1.PodDNSConfig{
 						Nameservers: []string{"8.8.8.8"},
 						Options: []monitoringv1.PodDNSConfigOption{
@@ -4862,7 +4905,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 							corev1.ResourceMemory: resource.MustParse("400Mi"),
 						},
 					},
-					DNSPolicy: ptr.To(monitoringv1.DNSPolicy("InvalidPolicy")),
+					DNSPolicy: new(monitoringv1.DNSPolicy("InvalidPolicy")),
 				},
 			},
 			expectedError: true,
@@ -4887,10 +4930,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 						{
 							Name:            "test",
 							Port:            intstr.FromInt(9797),
-							Scheme:          ptr.To(monitoringv1.SchemeHTTPS),
+							Scheme:          new(monitoringv1.SchemeHTTPS),
 							PathPrefix:      new("/alerts"),
 							BearerTokenFile: "/file",
-							APIVersion:      ptr.To(monitoringv1.AlertmanagerAPIVersion1),
+							APIVersion:      new(monitoringv1.AlertmanagerAPIVersion1),
 						},
 					},
 				},
@@ -4916,10 +4959,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 							Name:            "test",
 							Namespace:       new("default"),
 							Port:            intstr.FromInt(9797),
-							Scheme:          ptr.To(monitoringv1.SchemeHTTPS),
+							Scheme:          new(monitoringv1.SchemeHTTPS),
 							PathPrefix:      new("/alerts"),
 							BearerTokenFile: "/file",
-							APIVersion:      ptr.To(monitoringv1.AlertmanagerAPIVersion1),
+							APIVersion:      new(monitoringv1.AlertmanagerAPIVersion1),
 						},
 					},
 				},
@@ -4944,10 +4987,10 @@ func testPrometheusCRDValidation(t *testing.T) {
 						{
 							Namespace:       new("default"),
 							Port:            intstr.FromInt(9797),
-							Scheme:          ptr.To(monitoringv1.SchemeHTTPS),
+							Scheme:          new(monitoringv1.SchemeHTTPS),
 							PathPrefix:      new("/alerts"),
 							BearerTokenFile: "/file",
-							APIVersion:      ptr.To(monitoringv1.AlertmanagerAPIVersion1),
+							APIVersion:      new(monitoringv1.AlertmanagerAPIVersion1),
 						},
 					},
 				},
@@ -4964,7 +5007,7 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 						},
 					},
 				},
@@ -4981,12 +5024,331 @@ func testPrometheusCRDValidation(t *testing.T) {
 					RemoteWrite: []monitoringv1.RemoteWriteSpec{
 						{
 							URL:            "http://example.com",
-							MessageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion("xx")),
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion("xx")),
 						},
 					},
 				},
 			},
 			expectedError: true,
+		},
+		{
+			name: "invalid-remote-write-queue-config-negative-capacity",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:         "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{Capacity: -1},
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-remote-write-queue-config-min-shards-greater-than-max-shards",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL: "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{
+								MinShards: 10,
+								MaxShards: 5,
+							},
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-remote-write-queue-config-min-shards-greater-than-default-max-shards",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:         "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{MinShards: 100},
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "valid-remote-write-queue-config-min-shards-only",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:         "http://example.com",
+							QueueConfig: &monitoringv1.QueueConfig{MinShards: 50},
+						},
+					},
+				},
+			},
+			expectedError: false,
+		},
+		{
+			name: "valid-remote-write-mode",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+						"st-storage",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:                  "http://example.com/none",
+							Mode:                 new(monitoringv1.RemoteWriteModeNone),
+							SendNativeHistograms: new(false),
+						},
+						{
+							URL:            "http://example.com/stateless",
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStateless),
+						},
+						{
+							URL:                  "http://example.com/stateless-st",
+							MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:                 new(monitoringv1.RemoteWriteModeStatelessST),
+							SendNativeHistograms: new(true),
+						},
+					},
+				},
+			},
+			expectedError: false,
+		},
+		{
+			name: "valid-remote-write-mode-type-and-unit-labels",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"type-and-unit-labels",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com/stateless",
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStateless),
+						},
+					},
+				},
+			},
+			expectedError: false,
+		},
+		{
+			name: "invalid-remote-write-mode-value",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteMode("Invalid")),
+						},
+					},
+				},
+			},
+			expectedError: true,
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-without-message-version",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:  "http://example.com",
+							Mode: new(monitoringv1.RemoteWriteModeStateless),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "mode 'Stateless' or 'StatelessST' requires messageVersion to be 'V2.0'",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-st-with-v1",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+						"st-storage",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion1_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "mode 'Stateless' or 'StatelessST' requires messageVersion to be 'V2.0'",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-no-native-histograms",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:                  "http://example.com",
+							MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:                 new(monitoringv1.RemoteWriteModeStateless),
+							SendNativeHistograms: new(false),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "sendNativeHistograms cannot be false when mode is 'Stateless' or 'StatelessST'",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-st-no-native-histograms",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+						"st-storage",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:                  "http://example.com",
+							MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:                 new(monitoringv1.RemoteWriteModeStatelessST),
+							SendNativeHistograms: new(false),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "sendNativeHistograms cannot be false when mode is 'Stateless' or 'StatelessST'",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-missing-metadata-feature",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStateless),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-unrelated-feature",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"extra-scrape-metrics",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStateless),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-st-missing-metadata-feature",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"st-storage",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures",
+		},
+		{
+			name: "invalid-remote-write-mode-stateless-st-missing-st-storage",
+			prometheusSpec: monitoringv1.PrometheusSpec{
+				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+					Replicas:           &replicas,
+					Version:            operator.DefaultPrometheusVersion,
+					ServiceAccountName: "prometheus",
+					EnableFeatures: []monitoringv1.EnableFeature{
+						"metadata-wal-records",
+					},
+					RemoteWrite: []monitoringv1.RemoteWriteSpec{
+						{
+							URL:            "http://example.com",
+							MessageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
+							Mode:           new(monitoringv1.RemoteWriteModeStatelessST),
+						},
+					},
+				},
+			},
+			expectedError:        true,
+			expectedErrorMessage: "remoteWrite mode 'StatelessST' requires enabling 'st-storage' in enableFeatures",
 		},
 		{
 			name: "invalid-empty-remote-write-url",
@@ -5137,6 +5499,9 @@ func testPrometheusCRDValidation(t *testing.T) {
 				}
 				if !apierrors.IsInvalid(err) {
 					t.Fatalf("expected Invalid error but got %v", err)
+				}
+				if test.expectedErrorMessage != "" && !strings.Contains(err.Error(), test.expectedErrorMessage) {
+					t.Fatalf("expected error to contain %q but got %v", test.expectedErrorMessage, err)
 				}
 				return
 			}
@@ -6282,7 +6647,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			name: "address sharding without topology",
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode: ptr.To(monitoringv1.AddressShardingStrategyMode),
+					Mode: new(monitoringv1.AddressShardingStrategyMode),
 				}
 			},
 		},
@@ -6299,7 +6664,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			name: "address sharding with topology",
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode:     ptr.To(monitoringv1.AddressShardingStrategyMode),
+					Mode:     new(monitoringv1.AddressShardingStrategyMode),
 					Topology: &monitoringv1.TopologyShardingStrategy{},
 				}
 			},
@@ -6309,7 +6674,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			name: "topology sharding with default shards < values",
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+					Mode: new(monitoringv1.TopologyShardingStrategyMode),
 					Topology: &monitoringv1.TopologyShardingStrategy{
 						Values: []string{"zone-a", "zone-b"},
 					},
@@ -6322,7 +6687,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.Shards = new(int32(2))
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+					Mode: new(monitoringv1.TopologyShardingStrategyMode),
 					Topology: &monitoringv1.TopologyShardingStrategy{
 						Values: []string{"zone-a", "zone-b", "zone-c"},
 					},
@@ -6335,7 +6700,7 @@ func testPrometheusShardingStrategyCELValidations(t *testing.T) {
 			updateFn: func(p *monitoringv1.Prometheus) {
 				p.Spec.Shards = new(int32(2))
 				p.Spec.ShardingStrategy = &monitoringv1.ShardingStrategy{
-					Mode: ptr.To(monitoringv1.TopologyShardingStrategyMode),
+					Mode: new(monitoringv1.TopologyShardingStrategyMode),
 					Topology: &monitoringv1.TopologyShardingStrategy{
 						Values: []string{"zone-a", "zone-b"},
 					},

@@ -32,7 +32,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -211,7 +210,7 @@ func TestCreateStatefulSetInputHashClusterTLSConfig(t *testing.T) {
 func allowAllFileSystemAM() *monitoringv1.Alertmanager {
 	return &monitoringv1.Alertmanager{
 		Spec: monitoringv1.AlertmanagerSpec{
-			AlertmanagerConfigFileSystemMode: ptr.To(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
+			AlertmanagerConfigFileSystemMode: new(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
 		},
 	}
 }
@@ -285,6 +284,82 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 				},
 			},
 			ok: true,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "route-with-valid-regexp-matcher",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+						Matchers: []monitoringv1alpha1.Matcher{
+							{
+								Name:      "severity",
+								Value:     "critical|warning",
+								MatchType: monitoringv1alpha1.MatchRegexp,
+							},
+						},
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+					}},
+				},
+			},
+			ok: true,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "route-with-invalid-regexp-matcher",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+						Matchers: []monitoringv1alpha1.Matcher{
+							{
+								Name:      "severity",
+								Value:     "(",
+								MatchType: monitoringv1alpha1.MatchRegexp,
+							},
+						},
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+					}},
+				},
+			},
+			ok: false,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "inhibit-rule-with-invalid-regexp-matcher",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					InhibitRules: []monitoringv1alpha1.InhibitRule{
+						{
+							SourceMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:      "alertname",
+									Value:     "(",
+									MatchType: monitoringv1alpha1.MatchRegexp,
+								},
+							},
+							TargetMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:  "alertname",
+									Value: "TargetDown",
+								},
+							},
+						},
+					},
+				},
+			},
+			ok: false,
 		},
 		{
 			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
@@ -599,7 +674,7 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 						WeChatConfigs: []monitoringv1alpha1.WeChatConfig{
 							{
 								CorpID: new("testingCorpID"),
-								APIURL: ptr.To(monitoringv1alpha1.URL("http://::invalid-url")),
+								APIURL: new(monitoringv1alpha1.URL("http://::invalid-url")),
 							},
 						},
 					}},
@@ -1420,7 +1495,7 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 					}},
 				},
 			},
-			ok: false,
+			ok: true,
 		},
 		{
 			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
@@ -1966,51 +2041,51 @@ func TestCheckAlertmanagerConfigFileSystemAccess(t *testing.T) {
 	}{
 		{
 			name:    "AllowAll allows telegram file reference",
-			mode:    ptr.To(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
 			amc:     withFileRef,
 			wantErr: false,
 		},
 		{
 			name:    "AllowAll allows pushover file reference",
-			mode:    ptr.To(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
 			amc:     withPushoverFileRef,
 			wantErr: false,
 		},
 		{
 			name:    "DenyAll denies telegram file reference",
-			mode:    ptr.To(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
 			amc:     withFileRef,
 			wantErr: true,
 		},
 		{
 			name:    "DenyAll denies pushover file reference",
-			mode:    ptr.To(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
 			amc:     withPushoverFileRef,
 			wantErr: true,
 		},
 		{
 			name:    "DenyAll accepts config without file reference",
-			mode:    ptr.To(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
 			amc:     withoutFileRef,
 			wantErr: false,
 		},
 		{
 			name:     "FromAlertmanagerConfigMatcherStrategy with None allows",
-			mode:     ptr.To(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
+			mode:     new(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
 			strategy: monitoringv1.NoneConfigMatcherStrategyType,
 			amc:      withFileRef,
 			wantErr:  false,
 		},
 		{
 			name:     "FromAlertmanagerConfigMatcherStrategy with OnNamespace denies non-global",
-			mode:     ptr.To(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
+			mode:     new(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
 			strategy: monitoringv1.OnNamespaceConfigMatcherStrategyType,
 			amc:      withFileRef,
 			wantErr:  true,
 		},
 		{
 			name:     "FromAlertmanagerConfigMatcherStrategy with OnNamespaceExcept denies other namespaces",
-			mode:     ptr.To(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
+			mode:     new(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
 			strategy: monitoringv1.OnNamespaceExceptForAlertmanagerNamespaceConfigMatcherStrategyType,
 			amc:      withFileRef,
 			wantErr:  true,
@@ -2037,7 +2112,7 @@ func TestCheckAlertmanagerConfigFileSystemAccess(t *testing.T) {
 	}
 
 	t.Run("OnNamespaceExcept allows Alertmanager namespace", func(t *testing.T) {
-		am := newAM(ptr.To(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode), monitoringv1.OnNamespaceExceptForAlertmanagerNamespaceConfigMatcherStrategyType)
+		am := newAM(new(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode), monitoringv1.OnNamespaceExceptForAlertmanagerNamespaceConfigMatcherStrategyType)
 		amc := withFileRef.DeepCopy()
 		amc.Namespace = am.Namespace
 		require.NoError(t, checkAlertmanagerConfigResource(context.Background(), am, amc, version, store))
@@ -2509,7 +2584,7 @@ func TestCheckDiscordAlertmanagerConfig(t *testing.T) {
 									LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
 									Key:                  "key1",
 								},
-								AvatarURL: ptr.To(monitoringv1alpha1.URL("https://example.com/avatar.png")),
+								AvatarURL: new(monitoringv1alpha1.URL("https://example.com/avatar.png")),
 							},
 						},
 					}},
@@ -2533,7 +2608,7 @@ func TestCheckDiscordAlertmanagerConfig(t *testing.T) {
 									LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
 									Key:                  "key1",
 								},
-								AvatarURL: ptr.To(monitoringv1alpha1.URL("https://example.com/avatar.png")),
+								AvatarURL: new(monitoringv1alpha1.URL("https://example.com/avatar.png")),
 							},
 						},
 					}},

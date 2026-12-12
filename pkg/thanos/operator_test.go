@@ -24,7 +24,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/assets"
@@ -50,7 +49,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 				},
@@ -73,7 +72,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 				},
@@ -86,14 +85,14 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 					EnableHttp2:          new(true),
 					TLSConfig: &monitoringv1.TLSConfig{
 						SafeTLSConfig: monitoringv1.SafeTLSConfig{
-							MinVersion: ptr.To(monitoringv1.TLSVersion12),
-							MaxVersion: ptr.To(monitoringv1.TLSVersion13),
+							MinVersion: new(monitoringv1.TLSVersion12),
+							MaxVersion: new(monitoringv1.TLSVersion13),
 						},
 					},
 					ProxyConfig: monitoringv1.ProxyConfig{
@@ -103,7 +102,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					QueueConfig: &monitoringv1.QueueConfig{
 						Capacity:       100,
 						MaxRetries:     3,
-						SampleAgeLimit: ptr.To(monitoringv1.Duration("30m")),
+						SampleAgeLimit: new(monitoringv1.Duration("30m")),
 					},
 					AzureAD: &monitoringv1.AzureAD{
 						ManagedIdentity: &monitoringv1.ManagedIdentity{
@@ -122,7 +121,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					URL: "http://example.com",
 					TLSConfig: &monitoringv1.TLSConfig{
 						SafeTLSConfig: monitoringv1.SafeTLSConfig{
-							MaxVersion: ptr.To(monitoringv1.TLSVersion13),
+							MaxVersion: new(monitoringv1.TLSVersion13),
 						},
 					},
 					AzureAD: &monitoringv1.AzureAD{
@@ -155,13 +154,13 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 					EnableHttp2:          new(true),
 					TLSConfig: &monitoringv1.TLSConfig{
 						SafeTLSConfig: monitoringv1.SafeTLSConfig{
-							MaxVersion: ptr.To(monitoringv1.TLSVersion13),
+							MaxVersion: new(monitoringv1.TLSVersion13),
 						},
 					},
 					ProxyConfig: monitoringv1.ProxyConfig{
@@ -171,7 +170,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					QueueConfig: &monitoringv1.QueueConfig{
 						Capacity:       100,
 						MaxRetries:     3,
-						SampleAgeLimit: ptr.To(monitoringv1.Duration("30m")),
+						SampleAgeLimit: new(monitoringv1.Duration("30m")),
 					},
 					AzureAD: &monitoringv1.AzureAD{
 						SDK: &monitoringv1.AzureSDK{
@@ -181,6 +180,57 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 				},
 			},
 			golden: "v0.36.0_remote_write_config_unsupported_fields.golden",
+		},
+		{
+			name:    "with v0.36.0 rejecting googleIAM",
+			version: "v0.36.0",
+			remoteWrite: []monitoringv1.RemoteWriteSpec{
+				{
+					URL:       "http://example.com",
+					GoogleIAM: &monitoringv1.GoogleIAM{},
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:    "with v0.37.0 googleIAM",
+			version: "v0.37.0",
+			remoteWrite: []monitoringv1.RemoteWriteSpec{
+				{
+					URL:       "http://example.com",
+					GoogleIAM: &monitoringv1.GoogleIAM{},
+				},
+				{
+					URL: "http://example.com/with-credentials",
+					GoogleIAM: &monitoringv1.GoogleIAM{
+						Credentials: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "gcp-sa",
+							},
+							Key: "key.json",
+						},
+					},
+				},
+			},
+			golden: "v0.37.0_google_iam_remote_write_config.golden",
+		},
+		{
+			name:    "with v0.37.0 googleIAM missing secret",
+			version: "v0.37.0",
+			remoteWrite: []monitoringv1.RemoteWriteSpec{
+				{
+					URL: "http://example.com/missing-secret",
+					GoogleIAM: &monitoringv1.GoogleIAM{
+						Credentials: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{
+								Name: "missing-gcp-sa",
+							},
+							Key: "key.json",
+						},
+					},
+				},
+			},
+			expectErr: true,
 		},
 		{
 			name:    "remote write with invalid write relabel config regex",
@@ -240,7 +290,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			remoteWrite: []monitoringv1.RemoteWriteSpec{
 				{
 					URL:                  "http://example.com",
-					MessageVersion:       ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
 					SendNativeHistograms: new(true),
 					RoundRobinDNS:        new(true),
 					Sigv4: &monitoringv1.Sigv4{
@@ -265,9 +315,42 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			},
 			golden: "sigv4_externalId_remote_write_config.golden",
 		},
+		{
+			name:    "mode not supported in any thanos version",
+			version: operator.DefaultThanosVersion,
+			remoteWrite: []monitoringv1.RemoteWriteSpec{
+				{
+					URL:                  "http://example.com",
+					MessageVersion:       new(monitoringv1.RemoteWriteMessageVersion2_0),
+					Mode:                 new(monitoringv1.RemoteWriteModeStatelessST),
+					SendNativeHistograms: new(true),
+				},
+			},
+			golden: "mode_remote_write_config.golden",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			cs := fake.NewClientset()
+			cs := fake.NewClientset(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "sigv4-secret",
+						Namespace: "default",
+					},
+					Data: map[string][]byte{
+						"access-key": []byte("access-key"),
+						"secret-key": []byte("secret-key"),
+					},
+				},
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "gcp-sa",
+						Namespace: "default",
+					},
+					Data: map[string][]byte{
+						"key.json": []byte(`{"type":"service_account"}`),
+					},
+				},
+			)
 			o := &Operator{kclient: cs, logger: slog.Default()}
 			tr := &monitoringv1.ThanosRuler{
 				ObjectMeta: metav1.ObjectMeta{
@@ -279,18 +362,7 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 					RemoteWrite: tc.remoteWrite,
 				},
 			}
-			sb := assets.NewTestStoreBuilder(
-				&corev1.Secret{
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "sigv4-secret",
-						Namespace: "default",
-					},
-					Data: map[string][]byte{
-						"access-key": []byte("access-key"),
-						"secret-key": []byte("secret-key"),
-					},
-				},
-			)
+			sb := assets.NewStoreBuilder(cs.CoreV1(), cs.CoreV1())
 
 			err := o.createOrUpdateRulerConfigSecret(context.Background(), sb, tr)
 			if tc.expectErr {

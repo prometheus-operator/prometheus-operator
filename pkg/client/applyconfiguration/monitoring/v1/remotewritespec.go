@@ -49,6 +49,21 @@ type RemoteWriteSpecApplyConfiguration struct {
 	//
 	// It requires Prometheus >= v2.54.0 or Thanos >= v0.37.0.
 	MessageVersion *monitoringv1.RemoteWriteMessageVersion `json:"messageVersion,omitempty"`
+	// mode defines the optional Remote Write 2.0 mode to use when writing to the endpoint.
+	//
+	// `None` corresponds to `none` (default baseline Remote Write 2.0 behavior).
+	// `Stateless` corresponds to `stateless` and requires enabling `metadata-wal-records`
+	// or `type-and-unit-labels` via `spec.enableFeatures`.
+	// `StatelessST` corresponds to `stateless-st` and additionally requires enabling
+	// `st-storage` via `spec.enableFeatures`.
+	//
+	// Setting `Stateless` or `StatelessST` requires `messageVersion` to be `V2.0`
+	// and cannot be combined with `sendNativeHistograms: false`.
+	//
+	// See https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes for details.
+	//
+	// It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+	Mode *monitoringv1.RemoteWriteMode `json:"mode,omitempty"`
 	// sendExemplars enables sending of exemplars over remote write. Note that
 	// exemplar-storage itself must be enabled using the `spec.enableFeatures`
 	// option for exemplars to be scraped in the first place.
@@ -73,11 +88,11 @@ type RemoteWriteSpecApplyConfiguration struct {
 	//
 	// It requires Prometheus >= v2.27.0 or Thanos >= v0.24.0.
 	//
-	// Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, or `azureAd`.
+	// Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, `azureAd`, or `googleIAM`.
 	OAuth2 *OAuth2ApplyConfiguration `json:"oauth2,omitempty"`
 	// basicAuth configuration for the URL.
 	//
-	// Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, or `azureAd`.
+	// Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, `azureAd`, or `googleIAM`.
 	BasicAuth *BasicAuthApplyConfiguration `json:"basicAuth,omitempty"`
 	// bearerTokenFile defines the file from which to read bearer token for the URL.
 	//
@@ -87,20 +102,26 @@ type RemoteWriteSpecApplyConfiguration struct {
 	//
 	// It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 	//
-	// Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, or `azureAd`.
+	// Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
 	Authorization *AuthorizationApplyConfiguration `json:"authorization,omitempty"`
 	// sigv4 defines the AWS's Signature Verification 4 for the URL.
 	//
 	// It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 	//
-	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `azureAd`.
+	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
 	Sigv4 *Sigv4ApplyConfiguration `json:"sigv4,omitempty"`
 	// azureAd for the URL.
 	//
 	// It requires Prometheus >= v2.45.0 or Thanos >= v0.31.0.
 	//
-	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `sigv4`.
+	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `googleIAM`.
 	AzureAD *AzureADApplyConfiguration `json:"azureAd,omitempty"`
+	// googleIAM defines Google Cloud IAM authentication for the URL.
+	//
+	// It requires Prometheus >= v2.55.0 or Thanos >= v0.37.0.
+	//
+	// Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `azureAd`.
+	GoogleIAM *GoogleIAMApplyConfiguration `json:"googleIAM,omitempty"`
 	// bearerToken is deprecated: this will be removed in a future release.
 	// *Warning: this field shouldn't be used because the token value appears
 	// in clear-text. Prefer using `authorization`.*
@@ -166,6 +187,14 @@ func (b *RemoteWriteSpecApplyConfiguration) WithName(value string) *RemoteWriteS
 // If called multiple times, the MessageVersion field is set to the value of the last call.
 func (b *RemoteWriteSpecApplyConfiguration) WithMessageVersion(value monitoringv1.RemoteWriteMessageVersion) *RemoteWriteSpecApplyConfiguration {
 	b.MessageVersion = &value
+	return b
+}
+
+// WithMode sets the Mode field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the Mode field is set to the value of the last call.
+func (b *RemoteWriteSpecApplyConfiguration) WithMode(value monitoringv1.RemoteWriteMode) *RemoteWriteSpecApplyConfiguration {
+	b.Mode = &value
 	return b
 }
 
@@ -265,6 +294,14 @@ func (b *RemoteWriteSpecApplyConfiguration) WithSigv4(value *Sigv4ApplyConfigura
 // If called multiple times, the AzureAD field is set to the value of the last call.
 func (b *RemoteWriteSpecApplyConfiguration) WithAzureAD(value *AzureADApplyConfiguration) *RemoteWriteSpecApplyConfiguration {
 	b.AzureAD = value
+	return b
+}
+
+// WithGoogleIAM sets the GoogleIAM field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the GoogleIAM field is set to the value of the last call.
+func (b *RemoteWriteSpecApplyConfiguration) WithGoogleIAM(value *GoogleIAMApplyConfiguration) *RemoteWriteSpecApplyConfiguration {
+	b.GoogleIAM = value
 	return b
 }
 

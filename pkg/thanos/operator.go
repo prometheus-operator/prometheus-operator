@@ -954,6 +954,7 @@ func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *a
 		o.logger,
 		nil,
 		prompkg.WithPrometheusVersion(operator.PrometheusVersionForThanos(version)),
+		prompkg.WithGoogleIAMDir(googleIAMDir),
 	)
 	if err != nil {
 		return err

@@ -38,7 +38,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -149,8 +148,8 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 					RequireTLS: new(true),
 					TLSConfig: &monitoringv1.SafeTLSConfig{
 						InsecureSkipVerify: new(true),
-						MinVersion:         ptr.To(monitoringv1.TLSVersion12),
-						MaxVersion:         ptr.To(monitoringv1.TLSVersion13),
+						MinVersion:         new(monitoringv1.TLSVersion12),
+						MaxVersion:         new(monitoringv1.TLSVersion13),
 					},
 				},
 				ResolveTimeout: "30s",
@@ -896,8 +895,8 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 					RequireTLS: new(true),
 					TLSConfig: &monitoringv1.SafeTLSConfig{
 						InsecureSkipVerify: new(true),
-						MinVersion:         ptr.To(monitoringv1.TLSVersion12),
-						MaxVersion:         ptr.To(monitoringv1.TLSVersion13),
+						MinVersion:         new(monitoringv1.TLSVersion12),
+						MaxVersion:         new(monitoringv1.TLSVersion13),
 					},
 				},
 			},
@@ -967,8 +966,8 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 					RequireTLS: new(true),
 					TLSConfig: &monitoringv1.SafeTLSConfig{
 						InsecureSkipVerify: new(true),
-						MinVersion:         ptr.To(monitoringv1.TLSVersion12),
-						MaxVersion:         ptr.To(monitoringv1.TLSVersion13),
+						MinVersion:         new(monitoringv1.TLSVersion12),
+						MaxVersion:         new(monitoringv1.TLSVersion13),
 					},
 				},
 				ResolveTimeout: "30s",
@@ -2445,9 +2444,6 @@ func TestGenerateConfig(t *testing.T) {
 	version31, err := semver.ParseTolerant("v0.31.0")
 	require.NoError(t, err)
 
-	globalSlackAPIURL, err := url.Parse("http://slack.example.com")
-	require.NoError(t, err)
-
 	testCases := []testCase{
 		{
 			name:    "skeleton base, no CRs",
@@ -2463,7 +2459,7 @@ func TestGenerateConfig(t *testing.T) {
 			kclient: fake.NewClientset(),
 			baseConfig: alertmanagerConfig{
 				Global: &globalConfig{
-					ResolveTimeout: ptr.To(model.Duration(time.Minute)),
+					ResolveTimeout: new(model.Duration(time.Minute)),
 				},
 				Route:     &route{Receiver: "null"},
 				Receivers: []*receiver{{Name: "null"}},
@@ -3235,7 +3231,7 @@ func TestGenerateConfig(t *testing.T) {
 									},
 									Key: "apiKey",
 								},
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://example.com/")),
+								APIURL: new(monitoringv1alpha1.URL("https://example.com/")),
 							}},
 						}},
 					},
@@ -3420,7 +3416,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotToken: &corev1.SecretKeySelector{
 									LocalObjectReference: corev1.LocalObjectReference{
 										Name: "am-telegram-test-receiver",
@@ -3468,7 +3464,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotToken: &corev1.SecretKeySelector{
 									LocalObjectReference: corev1.LocalObjectReference{
 										Name: "missing-secret",
@@ -3506,7 +3502,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL:       ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL:       new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotTokenFile: new("/bot/token/file"),
 								ChatID:       12345,
 							}},
@@ -3539,7 +3535,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL:       ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL:       new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotTokenFile: new("/bot/token/file"),
 								ChatID:       12345,
 							}},
@@ -3575,7 +3571,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								ChatID: 12345,
 							}},
 						}},
@@ -3610,7 +3606,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								ChatID: 12345,
 							}},
 						}},
@@ -3642,7 +3638,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								ChatID: 12345,
 							}},
 						}},
@@ -3650,6 +3646,336 @@ func TestGenerateConfig(t *testing.T) {
 				},
 			},
 			expectedError: true,
+		},
+		{
+			name:    "CR with Mute Time Intervals",
+			kclient: fake.NewClientset(),
+			baseConfig: alertmanagerConfig{
+				Global: &globalConfig{
+					SlackAPIURLFile: "/etc/test",
+				},
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver:          "test",
+							MuteTimeIntervals: []string{"test"},
+						},
+						MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
+							{
+								Name: "test",
+								TimeIntervals: []monitoringv1alpha1.TimeInterval{
+									{
+										Times: []monitoringv1alpha1.TimeRange{
+											{
+												StartTime: "08:00",
+												EndTime:   "17:00",
+											},
+										},
+										Weekdays: []monitoringv1alpha1.WeekdayRange{
+											monitoringv1alpha1.WeekdayRange("Saturday"),
+											monitoringv1alpha1.WeekdayRange("Sunday"),
+										},
+										Months: []monitoringv1alpha1.MonthRange{
+											"January:March",
+										},
+										DaysOfMonth: []monitoringv1alpha1.DayOfMonthRange{
+											{
+												Start: 1,
+												End:   10,
+											},
+										},
+										Years: []monitoringv1alpha1.YearRange{
+											"2030:2050",
+										},
+									},
+								},
+							},
+						},
+						Receivers: []monitoringv1alpha1.Receiver{{
+							Name: "test",
+							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
+								Actions: []monitoringv1alpha1.SlackAction{
+									{
+										Type: "type",
+										Text: "text",
+										Name: new("my-action"),
+										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
+											Text: "text",
+										},
+									},
+								},
+								Fields: []monitoringv1alpha1.SlackField{
+									{
+										Title: "title",
+										Value: "value",
+									},
+								},
+							}},
+						}},
+					},
+				},
+			},
+			golden: "CR_with_Mute_Time_Intervals.golden",
+		},
+		{
+			name:    "CR with Active Time Intervals",
+			kclient: fake.NewClientset(),
+			baseConfig: alertmanagerConfig{
+				Global: &globalConfig{
+					SlackAPIURLFile: "/etc/test",
+				},
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amVersion: &version24,
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver:            "test",
+							ActiveTimeIntervals: []string{"test"},
+						},
+						MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
+							{
+								Name: "test",
+								TimeIntervals: []monitoringv1alpha1.TimeInterval{
+									{
+										Times: []monitoringv1alpha1.TimeRange{
+											{
+												StartTime: "08:00",
+												EndTime:   "17:00",
+											},
+										},
+										Weekdays: []monitoringv1alpha1.WeekdayRange{
+											monitoringv1alpha1.WeekdayRange("Saturday"),
+											monitoringv1alpha1.WeekdayRange("Sunday"),
+										},
+										Months: []monitoringv1alpha1.MonthRange{
+											"January:March",
+										},
+										DaysOfMonth: []monitoringv1alpha1.DayOfMonthRange{
+											{
+												Start: 1,
+												End:   10,
+											},
+										},
+										Years: []monitoringv1alpha1.YearRange{
+											"2030:2050",
+										},
+									},
+								},
+							},
+						},
+						Receivers: []monitoringv1alpha1.Receiver{{
+							Name: "test",
+							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
+								Actions: []monitoringv1alpha1.SlackAction{
+									{
+										Type: "type",
+										Text: "text",
+										Name: new("my-action"),
+										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
+											Text: "text",
+										},
+									},
+								},
+								Fields: []monitoringv1alpha1.SlackField{
+									{
+										Title: "title",
+										Value: "value",
+									},
+								},
+							}},
+						}},
+					},
+				},
+			},
+			golden: "CR_with_Active_Time_Intervals.golden",
+		},
+	}
+
+	logger := newNopLogger(t)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := assets.NewStoreBuilder(tc.kclient.CoreV1(), tc.kclient.CoreV1())
+
+			if tc.amVersion == nil {
+				version, err := semver.ParseTolerant("v0.22.2")
+				require.NoError(t, err)
+				tc.amVersion = &version
+			}
+
+			cb := NewConfigBuilder(logger, *tc.amVersion, store,
+				&monitoringv1.Alertmanager{
+					ObjectMeta: metav1.ObjectMeta{Namespace: "alertmanager-namespace"},
+					Spec:       monitoringv1.AlertmanagerSpec{AlertmanagerConfigMatcherStrategy: tc.matcherStrategy},
+				},
+			)
+			cb.cfg = &tc.baseConfig
+
+			if tc.expectedError {
+				require.Error(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
+				return
+			}
+			require.NoError(t, cb.AddAlertmanagerConfigs(context.Background(), tc.amConfigs))
+
+			cfgBytes, err := cb.MarshalJSON()
+			require.NoError(t, err)
+
+			// Verify the generated yaml is as expected
+			golden.Assert(t, string(cfgBytes), tc.golden)
+
+			// Verify the generated config is something that Alertmanager will be happy with
+			_, err = alertmanagerConfigFromBytes(cfgBytes)
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestGenerateConfigSlackReceiver(t *testing.T) {
+	type testCase struct {
+		name            string
+		kclient         kubernetes.Interface
+		baseConfig      alertmanagerConfig
+		amVersion       *semver.Version
+		matcherStrategy monitoringv1.AlertmanagerConfigMatcherStrategy
+		amConfigs       map[string]*monitoringv1alpha1.AlertmanagerConfig
+		golden          string
+		expectedError   bool
+	}
+
+	globalSlackAPIURL, err := url.Parse("http://slack.example.com")
+	require.NoError(t, err)
+
+	testCases := []testCase{
+		{
+			name: "CR with Slack Receiver with all fields",
+			kclient: fake.NewClientset(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "slack-standard-api-url",
+						Namespace: "mynamespace",
+					},
+					Data: map[string][]byte{
+						"apiurl":   []byte("https://slack.com/api/chat.postMessage"),
+						"bottoken": []byte("abcdef123456"),
+					},
+				},
+			),
+			amVersion: &semver.Version{Major: 0, Minor: 35},
+			baseConfig: alertmanagerConfig{
+				Route: &route{
+					Receiver: "null",
+				},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						Route: &monitoringv1alpha1.Route{
+							Receiver: "test",
+						},
+						Receivers: []monitoringv1alpha1.Receiver{{
+							Name: "test",
+							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
+								SendResolved: new(true),
+								APIURL: &corev1.SecretKeySelector{
+									Key: "apiurl",
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "slack-standard-api-url",
+									},
+								},
+								Channel:     new("#alerts"),
+								Username:    new("alertmanager"),
+								Color:       new("danger"),
+								Title:       new("test title"),
+								TitleLink:   "https://example.com/title",
+								Pretext:     new("test pretext"),
+								Text:        new("test text"),
+								ShortFields: new(true),
+								Footer:      new("test footer"),
+								Fallback:    new("test fallback"),
+								CallbackID:  new("test-callback-id"),
+								IconEmoji:   new(":ghost:"),
+								IconURL:     "https://example.com/icon.png",
+								ImageURL:    "https://example.com/image.png",
+								ThumbURL:    "https://example.com/thumb.png",
+								LinkNames:   new(true),
+								MrkdwnIn:    []string{"fallback", "pretext", "text"},
+								Actions: []monitoringv1alpha1.SlackAction{
+									{
+										Type:  "button",
+										Text:  "Open runbook",
+										URL:   "https://example.com/runbook",
+										Style: new("primary"),
+									},
+									{
+										Type:  "button",
+										Text:  "Acknowledge",
+										Name:  new("ack"),
+										Value: new("ack-value"),
+										Style: new("danger"),
+										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
+											Text:        "Are you sure?",
+											Title:       new("Confirm"),
+											OkText:      new("Yes"),
+											DismissText: new("No"),
+										},
+									},
+								},
+								Fields: []monitoringv1alpha1.SlackField{
+									{
+										Title: "severity",
+										Value: "critical",
+										Short: new(true),
+									},
+									{
+										Title: "summary",
+										Value: "test summary",
+										Short: new(false),
+									},
+								},
+								HTTPConfig: &monitoringv1alpha1.HTTPConfig{
+									Authorization: &monitoringv1.SafeAuthorization{
+										Type: "Bearer",
+										Credentials: &corev1.SecretKeySelector{
+											Key: "bottoken",
+											LocalObjectReference: corev1.LocalObjectReference{
+												Name: "slack-standard-api-url",
+											},
+										},
+									},
+								},
+								Timeout:             new(monitoringv1.Duration("30s")),
+								MessageText:         new("test message text"),
+								UpdateMessage:       new(true),
+								PostUpdatesToThread: new(true),
+							}},
+						}},
+					},
+				},
+			},
+			golden: "CR_with_Slack_Receiver_with_all_fields.golden",
 		},
 		{
 			name:    "CR with Slack Receiver and global Slack URL",
@@ -4053,167 +4379,6 @@ func TestGenerateConfig(t *testing.T) {
 				},
 			},
 			expectedError: true,
-		},
-		{
-			name:    "CR with Mute Time Intervals",
-			kclient: fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Global: &globalConfig{
-					SlackAPIURLFile: "/etc/test",
-				},
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver:          "test",
-							MuteTimeIntervals: []string{"test"},
-						},
-						MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
-							{
-								Name: "test",
-								TimeIntervals: []monitoringv1alpha1.TimeInterval{
-									{
-										Times: []monitoringv1alpha1.TimeRange{
-											{
-												StartTime: "08:00",
-												EndTime:   "17:00",
-											},
-										},
-										Weekdays: []monitoringv1alpha1.WeekdayRange{
-											monitoringv1alpha1.WeekdayRange("Saturday"),
-											monitoringv1alpha1.WeekdayRange("Sunday"),
-										},
-										Months: []monitoringv1alpha1.MonthRange{
-											"January:March",
-										},
-										DaysOfMonth: []monitoringv1alpha1.DayOfMonthRange{
-											{
-												Start: 1,
-												End:   10,
-											},
-										},
-										Years: []monitoringv1alpha1.YearRange{
-											"2030:2050",
-										},
-									},
-								},
-							},
-						},
-						Receivers: []monitoringv1alpha1.Receiver{{
-							Name: "test",
-							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
-								Actions: []monitoringv1alpha1.SlackAction{
-									{
-										Type: "type",
-										Text: "text",
-										Name: new("my-action"),
-										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
-											Text: "text",
-										},
-									},
-								},
-								Fields: []monitoringv1alpha1.SlackField{
-									{
-										Title: "title",
-										Value: "value",
-									},
-								},
-							}},
-						}},
-					},
-				},
-			},
-			golden: "CR_with_Mute_Time_Intervals.golden",
-		},
-		{
-			name:    "CR with Active Time Intervals",
-			kclient: fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Global: &globalConfig{
-					SlackAPIURLFile: "/etc/test",
-				},
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amVersion: &version24,
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver:            "test",
-							ActiveTimeIntervals: []string{"test"},
-						},
-						MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
-							{
-								Name: "test",
-								TimeIntervals: []monitoringv1alpha1.TimeInterval{
-									{
-										Times: []monitoringv1alpha1.TimeRange{
-											{
-												StartTime: "08:00",
-												EndTime:   "17:00",
-											},
-										},
-										Weekdays: []monitoringv1alpha1.WeekdayRange{
-											monitoringv1alpha1.WeekdayRange("Saturday"),
-											monitoringv1alpha1.WeekdayRange("Sunday"),
-										},
-										Months: []monitoringv1alpha1.MonthRange{
-											"January:March",
-										},
-										DaysOfMonth: []monitoringv1alpha1.DayOfMonthRange{
-											{
-												Start: 1,
-												End:   10,
-											},
-										},
-										Years: []monitoringv1alpha1.YearRange{
-											"2030:2050",
-										},
-									},
-								},
-							},
-						},
-						Receivers: []monitoringv1alpha1.Receiver{{
-							Name: "test",
-							SlackConfigs: []monitoringv1alpha1.SlackConfig{{
-								Actions: []monitoringv1alpha1.SlackAction{
-									{
-										Type: "type",
-										Text: "text",
-										Name: new("my-action"),
-										ConfirmField: &monitoringv1alpha1.SlackConfirmationField{
-											Text: "text",
-										},
-									},
-								},
-								Fields: []monitoringv1alpha1.SlackField{
-									{
-										Title: "title",
-										Value: "value",
-									},
-								},
-							}},
-						}},
-					},
-				},
-			},
-			golden: "CR_with_Active_Time_Intervals.golden",
 		},
 	}
 
@@ -4891,7 +5056,7 @@ func TestGenerateConfigWebhookReceiver(t *testing.T) {
 								WebhookConfigs: []monitoringv1alpha1.WebhookConfig{
 									{
 										URL:     new("https://example.com/"),
-										Timeout: ptr.To(monitoringv1.Duration("5s")),
+										Timeout: new(monitoringv1.Duration("5s")),
 									},
 								},
 							},
@@ -4927,7 +5092,7 @@ func TestGenerateConfigWebhookReceiver(t *testing.T) {
 								WebhookConfigs: []monitoringv1alpha1.WebhookConfig{
 									{
 										URL:     new("https://example.com/"),
-										Timeout: ptr.To(monitoringv1.Duration("5s")),
+										Timeout: new(monitoringv1.Duration("5s")),
 									},
 								},
 							},
@@ -6918,7 +7083,7 @@ func TestSanitizeConfig(t *testing.T) {
 					{
 						PagerdutyConfigs: []*pagerdutyConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -6934,7 +7099,7 @@ func TestSanitizeConfig(t *testing.T) {
 					{
 						PagerdutyConfigs: []*pagerdutyConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -8017,7 +8182,7 @@ func TestSanitizeWebhookConfig(t *testing.T) {
 					{
 						WebhookConfigs: []*webhookConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -8033,7 +8198,7 @@ func TestSanitizeWebhookConfig(t *testing.T) {
 					{
 						WebhookConfigs: []*webhookConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -8806,6 +8971,29 @@ func TestSanitizePagerDutyConfig(t *testing.T) {
 				},
 			},
 			golden: "test_templated_urls_pass_validation_in_pagerduty_config.golden",
+		},
+		{
+			// URL templates calling Alertmanager functions are rejected by design:
+			// the operator's validation matches Alertmanager's own load-time parse,
+			// which also rejects them (see
+			// https://github.com/prometheus/alertmanager/issues/5777).
+			name:           "Test templated urls with functions return error",
+			againstVersion: semver.Version{Major: 0, Minor: 25},
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						PagerdutyConfigs: []*pagerdutyConfig{
+							{
+								ClientURL: `{{ .CommonLabels.namespace | toUpper }}`,
+								Links: []pagerdutyLink{
+									{Href: `{{ if match "^env-" .CommonLabels.namespace }}https://env.example.com{{ else }}https://example.com{{ end }}`},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
 		},
 		{
 			name:           "Test invalid template in client_url returns error",
@@ -10175,6 +10363,66 @@ func TestSanitizeIncidentioConfig(t *testing.T) {
 			},
 			golden: "incidentio_configs_with_http_authorization.golden",
 		},
+		{
+			name:           "incidentio_configs metadata dropped for unsupported versions",
+			againstVersion: semver.Version{Major: 0, Minor: 34},
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						IncidentioConfigs: []*incidentioConfig{
+							{
+								URL:              "http://example.com",
+								AlertSourceToken: "token123",
+								Metadata: map[string]string{
+									"team":    "platform",
+									"service": "{{ .CommonLabels.service }}",
+								},
+							},
+						},
+					},
+				},
+			},
+			golden: "incidentio_configs_metadata_unsupported_version.golden",
+		},
+		{
+			name:           "incidentio_configs metadata kept for supported versions",
+			againstVersion: semver.Version{Major: 0, Minor: 35},
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						IncidentioConfigs: []*incidentioConfig{
+							{
+								URL:              "http://example.com",
+								AlertSourceToken: "token123",
+								Metadata: map[string]string{
+									"team":    "platform",
+									"service": "{{ .CommonLabels.service }}",
+								},
+							},
+						},
+					},
+				},
+			},
+			golden: "incidentio_configs_metadata_supported_version.golden",
+		},
+		{
+			name:           "incidentio_configs metadata kept for supported versions",
+			againstVersion: semver.Version{Major: 0, Minor: 35},
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						IncidentioConfigs: []*incidentioConfig{
+							{
+								URL:              "http://example.com",
+								AlertSourceToken: "token123",
+								Metadata:         map[string]string{},
+							},
+						},
+					},
+				},
+			},
+			golden: "incidentio_configs_metadata_empty_unsupported_version.golden",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.in.sanitize(tc.againstVersion, logger)
@@ -10567,6 +10815,9 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 	versionWithGlobalTelegramBotToken := semver.Version{Major: 0, Minor: 31}
 	versionWithoutGlobalTelegramBotToken := semver.Version{Major: 0, Minor: 30}
 
+	versionTelegramTimeoutAllowed := semver.Version{Major: 0, Minor: 35}
+	versionTelegramTimeoutNotAllowed := semver.Version{Major: 0, Minor: 34}
+
 	for _, tc := range []struct {
 		name           string
 		againstVersion semver.Version
@@ -10643,6 +10894,44 @@ func TestSanitizeTelegramConfig(t *testing.T) {
 				},
 			},
 			golden: "telegram_no_bot_token_specified_with_global_bot_token_version.golden",
+		},
+		{
+			name:           "timeout field for Telegram config",
+			againstVersion: versionTelegramTimeoutAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:   12345,
+								BotToken: "test",
+								Timeout:  new(model.Duration(time.Minute)),
+							},
+						},
+					},
+				},
+			},
+			golden: "timeout_field_for_Telegram_config.golden",
+		},
+		{
+			name:           "timeout field is dropped for unsupported versions for Telegram config",
+			againstVersion: versionTelegramTimeoutNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "telegram",
+						TelegramConfigs: []*telegramConfig{
+							{
+								ChatID:   12345,
+								BotToken: "test",
+								Timeout:  new(model.Duration(time.Minute)),
+							},
+						},
+					},
+				},
+			},
+			golden: "timeout_field_is_dropped_for_unsupported_versions_for_Telegram_config.golden",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -11492,7 +11781,7 @@ func TestSanitizeSlackConfig(t *testing.T) {
 					{
 						SlackConfigs: []*slackConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},

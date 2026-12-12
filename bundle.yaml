@@ -9145,6 +9145,15 @@ spec:
                                 - key
                                 type: object
                                 x-kubernetes-map-type: atomic
+                              serviceName:
+                                description: |-
+                                  serviceName defines the name of the AWS service to sign requests for.
+                                  If not specified, the default value is `aps` for Amazon Managed Service
+                                  for Prometheus (AMP) or `s3` for S3-compatible remote write.
+                                  It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0.
+                                  It is currently not supported by Alertmanager.
+                                minLength: 1
+                                type: string
                               useFIPSSTSEndpoint:
                                 description: |-
                                   useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.
@@ -32367,7 +32376,7 @@ spec:
 
                         It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 
-                        Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, or `azureAd`.
+                        Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
                       properties:
                         credentials:
                           description: credentials defines a key of a Secret in the
@@ -32413,7 +32422,7 @@ spec:
 
                         It requires Prometheus >= v2.45.0 or Thanos >= v0.31.0.
 
-                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `sigv4`.
+                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `googleIAM`.
                       properties:
                         cloud:
                           description: cloud defines the Azure Cloud. Options are
@@ -32534,7 +32543,7 @@ spec:
                       description: |-
                         basicAuth configuration for the URL.
 
-                        Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, or `azureAd`.
+                        Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, `azureAd`, or `googleIAM`.
                       properties:
                         password:
                           description: |-
@@ -32610,6 +32619,46 @@ spec:
 
                         It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
                       type: boolean
+                    googleIAM:
+                      description: |-
+                        googleIAM defines Google Cloud IAM authentication for the URL.
+
+                        It requires Prometheus >= v2.55.0 or Thanos >= v0.37.0.
+
+                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `azureAd`.
+                      properties:
+                        credentials:
+                          description: |-
+                            credentials defines a key of a Secret in the namespace that contains the
+                            Google Cloud service account credentials JSON with monitoring write
+                            permissions.
+
+                            If omitted, Prometheus uses Application Default Credentials (for example,
+                            Workload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS
+                            environment variable).
+                          properties:
+                            key:
+                              description: The key of the secret to select from.  Must
+                                be a valid secret key.
+                              type: string
+                            name:
+                              default: ""
+                              description: |-
+                                Name of the referent.
+                                This field is effectively required, but due to backwards compatibility is
+                                allowed to be empty. Instances of this type with an empty value here are
+                                almost certainly wrong.
+                                More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                              type: string
+                            optional:
+                              description: Specify whether the Secret or its key must
+                                be defined
+                              type: boolean
+                          required:
+                          - key
+                          type: object
+                          x-kubernetes-map-type: atomic
+                      type: object
                     headers:
                       additionalProperties:
                         type: string
@@ -32664,6 +32713,27 @@ spec:
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                       type: object
+                    mode:
+                      description: |-
+                        mode defines the optional Remote Write 2.0 mode to use when writing to the endpoint.
+
+                        `None` corresponds to `none` (default baseline Remote Write 2.0 behavior).
+                        `Stateless` corresponds to `stateless` and requires enabling `metadata-wal-records`
+                        or `type-and-unit-labels` via `spec.enableFeatures`.
+                        `StatelessST` corresponds to `stateless-st` and additionally requires enabling
+                        `st-storage` via `spec.enableFeatures`.
+
+                        Setting `Stateless` or `StatelessST` requires `messageVersion` to be `V2.0`
+                        and cannot be combined with `sendNativeHistograms: false`.
+
+                        See https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes for details.
+
+                        It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+                      enum:
+                      - None
+                      - Stateless
+                      - StatelessST
+                      type: string
                     name:
                       description: |-
                         name of the remote write queue, it must be unique if specified. The
@@ -32685,7 +32755,7 @@ spec:
 
                         It requires Prometheus >= v2.27.0 or Thanos >= v0.24.0.
 
-                        Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, or `azureAd`.
+                        Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, `azureAd`, or `googleIAM`.
                       properties:
                         clientId:
                           description: |-
@@ -33075,9 +33145,13 @@ spec:
                           description: |-
                             capacity defines the number of samples to buffer per shard before we start
                             dropping them.
+                          minimum: 0
                           type: integer
                         maxBackoff:
-                          description: maxBackoff defines the maximum retry delay.
+                          description: |-
+                            maxBackoff defines the maximum retry delay.
+
+                            If unset, the operator assumes 5s.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                         maxRetries:
@@ -33087,19 +33161,28 @@ spec:
                         maxSamplesPerSend:
                           description: maxSamplesPerSend defines the maximum number
                             of samples per send.
+                          minimum: 0
                           type: integer
                         maxShards:
-                          description: maxShards defines the maximum number of shards,
-                            i.e. amount of concurrency.
+                          description: |-
+                            maxShards defines the maximum number of shards, i.e. amount of concurrency.
+
+                            If unset or zero, the operator assumes 50.
+                          minimum: 0
                           type: integer
                         minBackoff:
-                          description: minBackoff defines the initial retry delay.
-                            Gets doubled for every retry.
+                          description: |-
+                            minBackoff defines the initial retry delay. Gets doubled for every retry.
+
+                            If unset, the operator assumes 30ms.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                         minShards:
-                          description: minShards defines the minimum number of shards,
-                            i.e. amount of concurrency.
+                          description: |-
+                            minShards defines the minimum number of shards, i.e. amount of concurrency.
+
+                            If unset or zero, the operator assumes 1.
+                          minimum: 0
                           type: integer
                         retryOnRateLimit:
                           description: |-
@@ -33115,6 +33198,11 @@ spec:
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                       type: object
+                      x-kubernetes-validations:
+                      - message: minShards must be less than or equal to maxShards
+                          (50 if unset or zero)
+                        rule: 'has(self.minShards) ? self.minShards <= (has(self.maxShards)
+                          && self.maxShards != 0 ? self.maxShards : 50) : true'
                     remoteTimeout:
                       description: remoteTimeout defines the timeout for requests
                         to the remote write endpoint.
@@ -33154,7 +33242,7 @@ spec:
 
                         It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 
-                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `azureAd`.
+                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
                       properties:
                         accessKey:
                           description: |-
@@ -33226,6 +33314,15 @@ spec:
                           - key
                           type: object
                           x-kubernetes-map-type: atomic
+                        serviceName:
+                          description: |-
+                            serviceName defines the name of the AWS service to sign requests for.
+                            If not specified, the default value is `aps` for Amazon Managed Service
+                            for Prometheus (AMP) or `s3` for S3-compatible remote write.
+                            It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0.
+                            It is currently not supported by Alertmanager.
+                          minLength: 1
+                          type: string
                         useFIPSSTSEndpoint:
                           description: |-
                             useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.
@@ -33517,6 +33614,15 @@ spec:
                   required:
                   - url
                   type: object
+                  x-kubernetes-validations:
+                  - message: mode 'Stateless' or 'StatelessST' requires messageVersion
+                      to be 'V2.0'
+                    rule: '!has(self.mode) || self.mode == ''None'' || (has(self.messageVersion)
+                      && self.messageVersion == ''V2.0'')'
+                  - message: sendNativeHistograms cannot be false when mode is 'Stateless'
+                      or 'StatelessST'
+                    rule: '!has(self.mode) || self.mode == ''None'' || !has(self.sendNativeHistograms)
+                      || self.sendNativeHistograms'
                 type: array
               remoteWriteReceiverMessageVersions:
                 description: |-
@@ -38547,6 +38653,17 @@ spec:
                 || self.shardingStrategy.mode != ''Topology'' || !has(self.shardingStrategy.topology)
                 || !has(self.shardingStrategy.topology.values) || self.shardingStrategy.topology.values.size()
                 == 0 || (has(self.shards) ? self.shards : 1) >= self.shardingStrategy.topology.values.size()'
+            - message: remoteWrite mode 'Stateless' or 'StatelessST' requires enabling
+                'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures
+              rule: '!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode)
+                && (rw.mode == ''Stateless'' || rw.mode == ''StatelessST'')) || (has(self.enableFeatures)
+                && (''metadata-wal-records'' in self.enableFeatures || ''type-and-unit-labels''
+                in self.enableFeatures))'
+            - message: remoteWrite mode 'StatelessST' requires enabling 'st-storage'
+                in enableFeatures
+              rule: '!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode)
+                && rw.mode == ''StatelessST'') || (has(self.enableFeatures) && ''st-storage''
+                in self.enableFeatures)'
           status:
             description: |-
               status defines the most recent observed status of the Prometheus cluster. Read-only.
@@ -40292,6 +40409,15 @@ spec:
                               - key
                               type: object
                               x-kubernetes-map-type: atomic
+                            serviceName:
+                              description: |-
+                                serviceName defines the name of the AWS service to sign requests for.
+                                If not specified, the default value is `aps` for Amazon Managed Service
+                                for Prometheus (AMP) or `s3` for S3-compatible remote write.
+                                It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0.
+                                It is currently not supported by Alertmanager.
+                              minLength: 1
+                              type: string
                             useFIPSSTSEndpoint:
                               description: |-
                                 useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.
@@ -45928,7 +46054,7 @@ spec:
 
                         It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 
-                        Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, or `azureAd`.
+                        Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
                       properties:
                         credentials:
                           description: credentials defines a key of a Secret in the
@@ -45974,7 +46100,7 @@ spec:
 
                         It requires Prometheus >= v2.45.0 or Thanos >= v0.31.0.
 
-                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `sigv4`.
+                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `googleIAM`.
                       properties:
                         cloud:
                           description: cloud defines the Azure Cloud. Options are
@@ -46095,7 +46221,7 @@ spec:
                       description: |-
                         basicAuth configuration for the URL.
 
-                        Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, or `azureAd`.
+                        Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, `azureAd`, or `googleIAM`.
                       properties:
                         password:
                           description: |-
@@ -46171,6 +46297,46 @@ spec:
 
                         It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
                       type: boolean
+                    googleIAM:
+                      description: |-
+                        googleIAM defines Google Cloud IAM authentication for the URL.
+
+                        It requires Prometheus >= v2.55.0 or Thanos >= v0.37.0.
+
+                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `azureAd`.
+                      properties:
+                        credentials:
+                          description: |-
+                            credentials defines a key of a Secret in the namespace that contains the
+                            Google Cloud service account credentials JSON with monitoring write
+                            permissions.
+
+                            If omitted, Prometheus uses Application Default Credentials (for example,
+                            Workload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS
+                            environment variable).
+                          properties:
+                            key:
+                              description: The key of the secret to select from.  Must
+                                be a valid secret key.
+                              type: string
+                            name:
+                              default: ""
+                              description: |-
+                                Name of the referent.
+                                This field is effectively required, but due to backwards compatibility is
+                                allowed to be empty. Instances of this type with an empty value here are
+                                almost certainly wrong.
+                                More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                              type: string
+                            optional:
+                              description: Specify whether the Secret or its key must
+                                be defined
+                              type: boolean
+                          required:
+                          - key
+                          type: object
+                          x-kubernetes-map-type: atomic
+                      type: object
                     headers:
                       additionalProperties:
                         type: string
@@ -46225,6 +46391,27 @@ spec:
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                       type: object
+                    mode:
+                      description: |-
+                        mode defines the optional Remote Write 2.0 mode to use when writing to the endpoint.
+
+                        `None` corresponds to `none` (default baseline Remote Write 2.0 behavior).
+                        `Stateless` corresponds to `stateless` and requires enabling `metadata-wal-records`
+                        or `type-and-unit-labels` via `spec.enableFeatures`.
+                        `StatelessST` corresponds to `stateless-st` and additionally requires enabling
+                        `st-storage` via `spec.enableFeatures`.
+
+                        Setting `Stateless` or `StatelessST` requires `messageVersion` to be `V2.0`
+                        and cannot be combined with `sendNativeHistograms: false`.
+
+                        See https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes for details.
+
+                        It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+                      enum:
+                      - None
+                      - Stateless
+                      - StatelessST
+                      type: string
                     name:
                       description: |-
                         name of the remote write queue, it must be unique if specified. The
@@ -46246,7 +46433,7 @@ spec:
 
                         It requires Prometheus >= v2.27.0 or Thanos >= v0.24.0.
 
-                        Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, or `azureAd`.
+                        Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, `azureAd`, or `googleIAM`.
                       properties:
                         clientId:
                           description: |-
@@ -46636,9 +46823,13 @@ spec:
                           description: |-
                             capacity defines the number of samples to buffer per shard before we start
                             dropping them.
+                          minimum: 0
                           type: integer
                         maxBackoff:
-                          description: maxBackoff defines the maximum retry delay.
+                          description: |-
+                            maxBackoff defines the maximum retry delay.
+
+                            If unset, the operator assumes 5s.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                         maxRetries:
@@ -46648,19 +46839,28 @@ spec:
                         maxSamplesPerSend:
                           description: maxSamplesPerSend defines the maximum number
                             of samples per send.
+                          minimum: 0
                           type: integer
                         maxShards:
-                          description: maxShards defines the maximum number of shards,
-                            i.e. amount of concurrency.
+                          description: |-
+                            maxShards defines the maximum number of shards, i.e. amount of concurrency.
+
+                            If unset or zero, the operator assumes 50.
+                          minimum: 0
                           type: integer
                         minBackoff:
-                          description: minBackoff defines the initial retry delay.
-                            Gets doubled for every retry.
+                          description: |-
+                            minBackoff defines the initial retry delay. Gets doubled for every retry.
+
+                            If unset, the operator assumes 30ms.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                         minShards:
-                          description: minShards defines the minimum number of shards,
-                            i.e. amount of concurrency.
+                          description: |-
+                            minShards defines the minimum number of shards, i.e. amount of concurrency.
+
+                            If unset or zero, the operator assumes 1.
+                          minimum: 0
                           type: integer
                         retryOnRateLimit:
                           description: |-
@@ -46676,6 +46876,11 @@ spec:
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                       type: object
+                      x-kubernetes-validations:
+                      - message: minShards must be less than or equal to maxShards
+                          (50 if unset or zero)
+                        rule: 'has(self.minShards) ? self.minShards <= (has(self.maxShards)
+                          && self.maxShards != 0 ? self.maxShards : 50) : true'
                     remoteTimeout:
                       description: remoteTimeout defines the timeout for requests
                         to the remote write endpoint.
@@ -46715,7 +46920,7 @@ spec:
 
                         It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 
-                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `azureAd`.
+                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
                       properties:
                         accessKey:
                           description: |-
@@ -46787,6 +46992,15 @@ spec:
                           - key
                           type: object
                           x-kubernetes-map-type: atomic
+                        serviceName:
+                          description: |-
+                            serviceName defines the name of the AWS service to sign requests for.
+                            If not specified, the default value is `aps` for Amazon Managed Service
+                            for Prometheus (AMP) or `s3` for S3-compatible remote write.
+                            It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0.
+                            It is currently not supported by Alertmanager.
+                          minLength: 1
+                          type: string
                         useFIPSSTSEndpoint:
                           description: |-
                             useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.
@@ -47078,6 +47292,15 @@ spec:
                   required:
                   - url
                   type: object
+                  x-kubernetes-validations:
+                  - message: mode 'Stateless' or 'StatelessST' requires messageVersion
+                      to be 'V2.0'
+                    rule: '!has(self.mode) || self.mode == ''None'' || (has(self.messageVersion)
+                      && self.messageVersion == ''V2.0'')'
+                  - message: sendNativeHistograms cannot be false when mode is 'Stateless'
+                      or 'StatelessST'
+                    rule: '!has(self.mode) || self.mode == ''None'' || !has(self.sendNativeHistograms)
+                      || self.sendNativeHistograms'
                 type: array
               remoteWriteReceiverMessageVersions:
                 description: |-
@@ -52866,6 +53089,17 @@ spec:
                 || self.shardingStrategy.mode != ''Topology'' || !has(self.shardingStrategy.topology)
                 || !has(self.shardingStrategy.topology.values) || self.shardingStrategy.topology.values.size()
                 == 0 || (has(self.shards) ? self.shards : 1) >= self.shardingStrategy.topology.values.size()'
+            - message: remoteWrite mode 'Stateless' or 'StatelessST' requires enabling
+                'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures
+              rule: '!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode)
+                && (rw.mode == ''Stateless'' || rw.mode == ''StatelessST'')) || (has(self.enableFeatures)
+                && (''metadata-wal-records'' in self.enableFeatures || ''type-and-unit-labels''
+                in self.enableFeatures))'
+            - message: remoteWrite mode 'StatelessST' requires enabling 'st-storage'
+                in enableFeatures
+              rule: '!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode)
+                && rw.mode == ''StatelessST'') || (has(self.enableFeatures) && ''st-storage''
+                in self.enableFeatures)'
           status:
             description: |-
               status defines the most recent observed status of the Prometheus cluster. Read-only.
@@ -72803,7 +73037,7 @@ spec:
 
                         It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 
-                        Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, or `azureAd`.
+                        Cannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
                       properties:
                         credentials:
                           description: credentials defines a key of a Secret in the
@@ -72849,7 +73083,7 @@ spec:
 
                         It requires Prometheus >= v2.45.0 or Thanos >= v0.31.0.
 
-                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `sigv4`.
+                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `googleIAM`.
                       properties:
                         cloud:
                           description: cloud defines the Azure Cloud. Options are
@@ -72970,7 +73204,7 @@ spec:
                       description: |-
                         basicAuth configuration for the URL.
 
-                        Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, or `azureAd`.
+                        Cannot be set at the same time as `sigv4`, `authorization`, `oauth2`, `azureAd`, or `googleIAM`.
                       properties:
                         password:
                           description: |-
@@ -73046,6 +73280,46 @@ spec:
 
                         It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
                       type: boolean
+                    googleIAM:
+                      description: |-
+                        googleIAM defines Google Cloud IAM authentication for the URL.
+
+                        It requires Prometheus >= v2.55.0 or Thanos >= v0.37.0.
+
+                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `azureAd`.
+                      properties:
+                        credentials:
+                          description: |-
+                            credentials defines a key of a Secret in the namespace that contains the
+                            Google Cloud service account credentials JSON with monitoring write
+                            permissions.
+
+                            If omitted, Prometheus uses Application Default Credentials (for example,
+                            Workload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS
+                            environment variable).
+                          properties:
+                            key:
+                              description: The key of the secret to select from.  Must
+                                be a valid secret key.
+                              type: string
+                            name:
+                              default: ""
+                              description: |-
+                                Name of the referent.
+                                This field is effectively required, but due to backwards compatibility is
+                                allowed to be empty. Instances of this type with an empty value here are
+                                almost certainly wrong.
+                                More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                              type: string
+                            optional:
+                              description: Specify whether the Secret or its key must
+                                be defined
+                              type: boolean
+                          required:
+                          - key
+                          type: object
+                          x-kubernetes-map-type: atomic
+                      type: object
                     headers:
                       additionalProperties:
                         type: string
@@ -73100,6 +73374,27 @@ spec:
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                       type: object
+                    mode:
+                      description: |-
+                        mode defines the optional Remote Write 2.0 mode to use when writing to the endpoint.
+
+                        `None` corresponds to `none` (default baseline Remote Write 2.0 behavior).
+                        `Stateless` corresponds to `stateless` and requires enabling `metadata-wal-records`
+                        or `type-and-unit-labels` via `spec.enableFeatures`.
+                        `StatelessST` corresponds to `stateless-st` and additionally requires enabling
+                        `st-storage` via `spec.enableFeatures`.
+
+                        Setting `Stateless` or `StatelessST` requires `messageVersion` to be `V2.0`
+                        and cannot be combined with `sendNativeHistograms: false`.
+
+                        See https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes for details.
+
+                        It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+                      enum:
+                      - None
+                      - Stateless
+                      - StatelessST
+                      type: string
                     name:
                       description: |-
                         name of the remote write queue, it must be unique if specified. The
@@ -73121,7 +73416,7 @@ spec:
 
                         It requires Prometheus >= v2.27.0 or Thanos >= v0.24.0.
 
-                        Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, or `azureAd`.
+                        Cannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, `azureAd`, or `googleIAM`.
                       properties:
                         clientId:
                           description: |-
@@ -73511,9 +73806,13 @@ spec:
                           description: |-
                             capacity defines the number of samples to buffer per shard before we start
                             dropping them.
+                          minimum: 0
                           type: integer
                         maxBackoff:
-                          description: maxBackoff defines the maximum retry delay.
+                          description: |-
+                            maxBackoff defines the maximum retry delay.
+
+                            If unset, the operator assumes 5s.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                         maxRetries:
@@ -73523,19 +73822,28 @@ spec:
                         maxSamplesPerSend:
                           description: maxSamplesPerSend defines the maximum number
                             of samples per send.
+                          minimum: 0
                           type: integer
                         maxShards:
-                          description: maxShards defines the maximum number of shards,
-                            i.e. amount of concurrency.
+                          description: |-
+                            maxShards defines the maximum number of shards, i.e. amount of concurrency.
+
+                            If unset or zero, the operator assumes 50.
+                          minimum: 0
                           type: integer
                         minBackoff:
-                          description: minBackoff defines the initial retry delay.
-                            Gets doubled for every retry.
+                          description: |-
+                            minBackoff defines the initial retry delay. Gets doubled for every retry.
+
+                            If unset, the operator assumes 30ms.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                         minShards:
-                          description: minShards defines the minimum number of shards,
-                            i.e. amount of concurrency.
+                          description: |-
+                            minShards defines the minimum number of shards, i.e. amount of concurrency.
+
+                            If unset or zero, the operator assumes 1.
+                          minimum: 0
                           type: integer
                         retryOnRateLimit:
                           description: |-
@@ -73551,6 +73859,11 @@ spec:
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                       type: object
+                      x-kubernetes-validations:
+                      - message: minShards must be less than or equal to maxShards
+                          (50 if unset or zero)
+                        rule: 'has(self.minShards) ? self.minShards <= (has(self.maxShards)
+                          && self.maxShards != 0 ? self.maxShards : 50) : true'
                     remoteTimeout:
                       description: remoteTimeout defines the timeout for requests
                         to the remote write endpoint.
@@ -73590,7 +73903,7 @@ spec:
 
                         It requires Prometheus >= v2.26.0 or Thanos >= v0.24.0.
 
-                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `azureAd`.
+                        Cannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.
                       properties:
                         accessKey:
                           description: |-
@@ -73662,6 +73975,15 @@ spec:
                           - key
                           type: object
                           x-kubernetes-map-type: atomic
+                        serviceName:
+                          description: |-
+                            serviceName defines the name of the AWS service to sign requests for.
+                            If not specified, the default value is `aps` for Amazon Managed Service
+                            for Prometheus (AMP) or `s3` for S3-compatible remote write.
+                            It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0.
+                            It is currently not supported by Alertmanager.
+                          minLength: 1
+                          type: string
                         useFIPSSTSEndpoint:
                           description: |-
                             useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.
@@ -73953,6 +74275,15 @@ spec:
                   required:
                   - url
                   type: object
+                  x-kubernetes-validations:
+                  - message: mode 'Stateless' or 'StatelessST' requires messageVersion
+                      to be 'V2.0'
+                    rule: '!has(self.mode) || self.mode == ''None'' || (has(self.messageVersion)
+                      && self.messageVersion == ''V2.0'')'
+                  - message: sendNativeHistograms cannot be false when mode is 'Stateless'
+                      or 'StatelessST'
+                    rule: '!has(self.mode) || self.mode == ''None'' || !has(self.sendNativeHistograms)
+                      || self.sendNativeHistograms'
                 type: array
               replicas:
                 description: replicas defines the number of thanos ruler instances

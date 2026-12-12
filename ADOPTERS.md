@@ -259,6 +259,19 @@ Uses [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus): 
 
 Opstrace installations use the Prometheus Operator internally to collect metrics and to alert. Opstrace users also often use the Prometheus Operator to scrape their own applications and remote_write those metrics to Opstrace.
 
+## Oreon IT
+
+[oreonit.com](https://www.oreonit.com/)
+
+Environments: Google Cloud
+
+Uses [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus): No (kube-prometheus-stack Helm chart)
+
+Details (optional):
+- Prometheus Operator on three GKE clusters (dev, staging, production) for a healthcare SaaS client,
+  installed with the kube-prometheus-stack Helm chart and Terraform.
+- Scrapes Java (Micrometer) and Node.js (prom-client) services; one Grafana per cluster.
+
 ## Polar Signals
 
 [polarsignals.com](https://www.polarsignals.com/)
