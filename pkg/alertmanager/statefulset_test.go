@@ -232,6 +232,24 @@ func TestStatefulEmptyDir(t *testing.T) {
 	require.Equal(t, emptyDir.Medium, ssetVolumes[len(ssetVolumes)-1].VolumeSource.EmptyDir.Medium, "Error adding EmptyDir Spec to StatefulSetSpec")
 }
 
+func TestConfigOutVolumeSizeLimit(t *testing.T) {
+	sset, err := makeStatefulSet(nil, &monitoringv1.Alertmanager{}, defaultTestConfig, "", "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+
+	var configOut *corev1.Volume
+	for i, v := range sset.Spec.Template.Spec.Volumes {
+		if v.Name == "config-out" {
+			configOut = &sset.Spec.Template.Spec.Volumes[i]
+		}
+	}
+
+	require.NotNil(t, configOut, "config-out volume not found")
+	require.NotNil(t, configOut.EmptyDir)
+	require.Equal(t, corev1.StorageMediumMemory, configOut.EmptyDir.Medium)
+	require.NotNil(t, configOut.EmptyDir.SizeLimit)
+	require.Equal(t, resource.MustParse("100Mi"), *configOut.EmptyDir.SizeLimit)
+}
+
 func TestStatefulSetEphemeral(t *testing.T) {
 	labels := map[string]string{
 		"testlabel": "testlabelvalue",

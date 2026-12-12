@@ -281,3 +281,18 @@ func TestCreateConfigReloaderWithZone(t *testing.T) {
 		})
 	}
 }
+
+func TestConfigOutVolume(t *testing.T) {
+	volume, mount := ConfigOutVolume("/etc/config_out")
+
+	assert.Equal(t, "config-out", volume.Name)
+	assert.NotNil(t, volume.EmptyDir)
+	assert.Equal(t, corev1.StorageMediumMemory, volume.EmptyDir.Medium)
+	assert.Equal(t, new(resource.MustParse("100Mi")), volume.EmptyDir.SizeLimit)
+
+	assert.Equal(t, corev1.VolumeMount{
+		Name:      "config-out",
+		ReadOnly:  true,
+		MountPath: "/etc/config_out",
+	}, mount)
+}
