@@ -1489,88 +1489,6 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 		{
 			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      "telegram-with-bottoken",
-					Namespace: "ns1",
-				},
-				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-					Route: &monitoringv1alpha1.Route{
-						Receiver: "recv1",
-					},
-					Receivers: []monitoringv1alpha1.Receiver{{
-						Name: "recv1",
-						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
-							{
-								BotToken: &corev1.SecretKeySelector{
-									Key: "token",
-									LocalObjectReference: corev1.LocalObjectReference{
-										Name: "secret",
-									},
-								},
-								ChatID: 1234,
-							},
-						},
-					}},
-				},
-			},
-			version: &version26,
-			ok:      true,
-		},
-		{
-			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "telegram-with-bottoken-and-bottokenfile",
-					Namespace: "ns1",
-				},
-				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-					Route: &monitoringv1alpha1.Route{
-						Receiver: "recv1",
-					},
-					Receivers: []monitoringv1alpha1.Receiver{{
-						Name: "recv1",
-						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
-							{
-								BotToken: &corev1.SecretKeySelector{
-									Key: "token",
-									LocalObjectReference: corev1.LocalObjectReference{
-										Name: "secret",
-									},
-								},
-								BotTokenFile: new("/bot/token/file"),
-								ChatID:       1234,
-							},
-						},
-					}},
-				},
-			},
-			version: &version26,
-			ok:      false,
-		},
-		{
-			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      "telegram-with-unsupported-bottokenfile",
-					Namespace: "ns1",
-				},
-				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-					Route: &monitoringv1alpha1.Route{
-						Receiver: "recv1",
-					},
-					Receivers: []monitoringv1alpha1.Receiver{{
-						Name: "recv1",
-						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
-							{
-								BotTokenFile: new("/bot/token/file"),
-							},
-						},
-					}},
-				},
-			},
-			version: &version25,
-			ok:      false,
-		},
-		{
-			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
-				ObjectMeta: metav1.ObjectMeta{
 					Name:      "email-config-with-threading",
 					Namespace: "ns1",
 				},
@@ -3094,6 +3012,304 @@ func TestCheckSNSAlertmanagerConfig(t *testing.T) {
 			version: &version32,
 			ok:      false,
 			errMsg:  new("field 'useAWSHTTPClient' requires Alertmanager version greater than or equal to 0.33.0, current version 0.32.0"),
+		},
+	} {
+		t.Run(tc.amConfig.Name, func(t *testing.T) {
+			store := assets.NewStoreBuilder(c.CoreV1(), c.CoreV1())
+
+			amVersion := defaultVersion
+			if tc.version != nil {
+				amVersion = *tc.version
+			}
+			err := checkAlertmanagerConfigResource(context.Background(), allowAllFileSystemAM(), tc.amConfig, amVersion, store)
+			if tc.ok {
+				require.NoError(t, err)
+				return
+			}
+
+			t.Logf("err: %s", err)
+			if tc.errMsg != nil {
+				assert.EqualError(t, err, *tc.errMsg)
+				return
+			}
+			require.Error(t, err)
+		})
+	}
+}
+
+func TestCheckTelegramAlertmanagerConfig(t *testing.T) {
+	defaultVersion, err := semver.ParseTolerant(operator.DefaultAlertmanagerVersion)
+	require.NoError(t, err)
+
+	version23, err := semver.ParseTolerant("v0.23.0")
+	require.NoError(t, err)
+
+	version24, err := semver.ParseTolerant("v0.24.0")
+	require.NoError(t, err)
+
+	version25, err := semver.ParseTolerant("v0.25.0")
+	require.NoError(t, err)
+
+	version26, err := semver.ParseTolerant("v0.26.0")
+	require.NoError(t, err)
+
+	c := fake.NewClientset(
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "secret",
+				Namespace: "ns1",
+			},
+			Data: map[string][]byte{
+				"key1":                 []byte("https://val1.com"),
+				"token":                []byte("abcde12345"),
+				"template-url":         []byte("{{ .labels.url }}"),
+				"invalid-url":          []byte("://foo"),
+				"invalid-template-url": []byte("{{ .labels.url"),
+			},
+		},
+	)
+
+	for _, tc := range []struct {
+		amConfig *monitoringv1alpha1.AlertmanagerConfig
+		version  *semver.Version
+		ok       bool
+		errMsg   *string
+	}{
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-supported-version",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								ChatID: 1234,
+							},
+						},
+					}},
+				},
+			},
+			version: &version24,
+			ok:      true,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-unsupported-version",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								ChatID: 1234,
+							},
+						},
+					}},
+				},
+			},
+			version: &version23,
+			ok:      false,
+			errMsg:  new("telegram integration requires Alertmanager version greater than or equal to 0.24.0, current version 0.23.0"),
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-with-bottoken",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								BotToken: &corev1.SecretKeySelector{
+									Key: "token",
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "secret",
+									},
+								},
+								ChatID: 1234,
+							},
+						},
+					}},
+				},
+			},
+			version: &version26,
+			ok:      true,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-with-bottoken-and-bottokenfile",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								BotToken: &corev1.SecretKeySelector{
+									Key: "token",
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "secret",
+									},
+								},
+								BotTokenFile: new("/bot/token/file"),
+								ChatID:       1234,
+							},
+						},
+					}},
+				},
+			},
+			version: &version26,
+			ok:      false,
+			errMsg:  new(`failed to validate receiver "recv1": 'telegramConfigs'[0]: only one of 'botToken' or 'botTokenfile' must be configured`),
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-with-unsupported-bottokenfile",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								BotTokenFile: new("/bot/token/file"),
+								ChatID:       1234,
+							},
+						},
+					}},
+				},
+			},
+			version: &version25,
+			ok:      false,
+			errMsg:  new("field 'botTokenFile' requires Alertmanager version greater than or equal to 0.26.0, current version 0.25.0"),
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-with-supported-bottokenfile",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								BotTokenFile: new("/bot/token/file"),
+								ChatID:       1234,
+							},
+						},
+					}},
+				},
+			},
+			version: &version26,
+			ok:      true,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-missing-chatid",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								BotTokenFile: new("/bot/token/file"),
+							},
+						},
+					}},
+				},
+			},
+			version: &version26,
+			ok:      false,
+			errMsg:  new(`failed to validate receiver "recv1": 'telegramConfigs'[0]: mandatory field 'chatID' is empty`),
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-invalid-apiurl",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								APIURL:       new(monitoringv1alpha1.URL("://foo")),
+								BotTokenFile: new("/bot/token/file"),
+								ChatID:       1234,
+							},
+						},
+					}},
+				},
+			},
+			version: &version26,
+			ok:      false,
+			errMsg:  new(`failed to validate receiver "recv1": 'telegramConfigs'[0]: invalid 'apiURL': validate url from string failed for ://foo: parse "://foo": missing protocol scheme`),
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-bottoken-secret-key-not-found",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								BotToken: &corev1.SecretKeySelector{
+									Key: "missing-key",
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "secret",
+									},
+								},
+								ChatID: 1234,
+							},
+						},
+					}},
+				},
+			},
+			version: &version26,
+			ok:      false,
+			errMsg:  new(`botToken: key "missing-key" in secret "secret" not found`),
 		},
 	} {
 		t.Run(tc.amConfig.Name, func(t *testing.T) {
