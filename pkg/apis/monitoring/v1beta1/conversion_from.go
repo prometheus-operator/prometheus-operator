@@ -169,15 +169,8 @@ func convertJiraFieldFrom(in []v1alpha1.JiraField) []JiraField {
 	return out
 }
 
-func convertJiraSummaryFrom(in *v1alpha1.JiraSummary) *JiraSummary {
-	return &JiraSummary{
-		Template:     in.Template,
-		EnableUpdate: in.EnableUpdate,
-	}
-}
-
-func convertJiraDescriptionFrom(in *v1alpha1.JiraDescription) *JiraDescription {
-	return &JiraDescription{
+func convertJiraFieldConfigFrom(in *v1alpha1.JiraFieldConfig) *JiraFieldConfig {
+	return &JiraFieldConfig{
 		Template:     in.Template,
 		EnableUpdate: in.EnableUpdate,
 	}
@@ -584,8 +577,8 @@ func convertJiraConfigFrom(in v1alpha1.JiraConfig) JiraConfig {
 		SendResolved:      in.SendResolved,
 		APIURL:            (*URL)(in.APIURL),
 		Project:           in.Project,
-		Summary:           convertJiraSummaryFrom(in.Summary),
-		Description:       convertJiraDescriptionFrom(in.Description),
+		Summary:           convertJiraFieldConfigFrom(in.Summary),
+		Description:       convertJiraFieldConfigFrom(in.Description),
 		Labels:            in.Labels,
 		Priority:          in.Priority,
 		IssueType:         in.IssueType,

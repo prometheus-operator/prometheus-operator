@@ -30163,28 +30163,28 @@ string
 <td>
 <code>summary</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1alpha1.JiraSummary">
-JiraSummary
+<a href="#monitoring.coreos.com/v1alpha1.JiraFieldConfig">
+JiraFieldConfig
 </a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>summary defines the issue summary template.</p>
+<p>summary defines the issue summary.</p>
 </td>
 </tr>
 <tr>
 <td>
 <code>description</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1alpha1.JiraDescription">
-JiraDescription
+<a href="#monitoring.coreos.com/v1alpha1.JiraFieldConfig">
+JiraFieldConfig
 </a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>description defines the issue description template.</p>
+<p>description defines the issue description.</p>
 </td>
 </tr>
 <tr>
@@ -30322,48 +30322,6 @@ HTTPConfig
 </tr>
 </tbody>
 </table>
-<h3 id="monitoring.coreos.com/v1alpha1.JiraDescription">JiraDescription
-</h3>
-<p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1alpha1.JiraConfig">JiraConfig</a>)
-</p>
-<div>
-</div>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<code>template</code><br/>
-<em>
-string
-</em>
-</td>
-<td>
-<em>(Optional)</em>
-<p>template defines a template for the issue description.</p>
-</td>
-</tr>
-<tr>
-<td>
-<code>enableUpdate</code><br/>
-<em>
-bool
-</em>
-</td>
-<td>
-<em>(Optional)</em>
-<p>enableUpdate defines whether update to the existing issue is allowed.
-If set to false, the description will not be updated when updating an existing issue.</p>
-</td>
-</tr>
-</tbody>
-</table>
 <h3 id="monitoring.coreos.com/v1alpha1.JiraField">JiraField
 </h3>
 <p>
@@ -30407,7 +30365,7 @@ k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1.JSON
 </tr>
 </tbody>
 </table>
-<h3 id="monitoring.coreos.com/v1alpha1.JiraSummary">JiraSummary
+<h3 id="monitoring.coreos.com/v1alpha1.JiraFieldConfig">JiraFieldConfig
 </h3>
 <p>
 (<em>Appears on:</em><a href="#monitoring.coreos.com/v1alpha1.JiraConfig">JiraConfig</a>)
@@ -30431,7 +30389,7 @@ string
 </td>
 <td>
 <em>(Optional)</em>
-<p>template defines a template for the issue summary.</p>
+<p>template defines a template for the issue field.</p>
 </td>
 </tr>
 <tr>
@@ -30444,7 +30402,7 @@ bool
 <td>
 <em>(Optional)</em>
 <p>enableUpdate defines whether update to the existing issue is allowed.
-If set to false, the summary will not be updated when updating an existing issue.</p>
+If set to false, the field will not be updated when updating an existing issue.</p>
 </td>
 </tr>
 </tbody>
@@ -40204,28 +40162,28 @@ string
 <td>
 <code>summary</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1beta1.JiraSummary">
-JiraSummary
+<a href="#monitoring.coreos.com/v1beta1.JiraFieldConfig">
+JiraFieldConfig
 </a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>summary defines the issue summary template.</p>
+<p>summary defines the issue summary.</p>
 </td>
 </tr>
 <tr>
 <td>
 <code>description</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1beta1.JiraDescription">
-JiraDescription
+<a href="#monitoring.coreos.com/v1beta1.JiraFieldConfig">
+JiraFieldConfig
 </a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>description defines the issue description template.</p>
+<p>description defines the issue description.</p>
 </td>
 </tr>
 <tr>
@@ -40363,48 +40321,6 @@ HTTPConfig
 </tr>
 </tbody>
 </table>
-<h3 id="monitoring.coreos.com/v1beta1.JiraDescription">JiraDescription
-</h3>
-<p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1beta1.JiraConfig">JiraConfig</a>)
-</p>
-<div>
-</div>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<code>template</code><br/>
-<em>
-string
-</em>
-</td>
-<td>
-<em>(Optional)</em>
-<p>template defines a template for the issue description.</p>
-</td>
-</tr>
-<tr>
-<td>
-<code>enableUpdate</code><br/>
-<em>
-bool
-</em>
-</td>
-<td>
-<em>(Optional)</em>
-<p>enableUpdate defines whether update to the existing issue is allowed.
-If set to false, the description will not be updated when updating an existing issue.</p>
-</td>
-</tr>
-</tbody>
-</table>
 <h3 id="monitoring.coreos.com/v1beta1.JiraField">JiraField
 </h3>
 <p>
@@ -40448,7 +40364,7 @@ k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1.JSON
 </tr>
 </tbody>
 </table>
-<h3 id="monitoring.coreos.com/v1beta1.JiraSummary">JiraSummary
+<h3 id="monitoring.coreos.com/v1beta1.JiraFieldConfig">JiraFieldConfig
 </h3>
 <p>
 (<em>Appears on:</em><a href="#monitoring.coreos.com/v1beta1.JiraConfig">JiraConfig</a>)
@@ -40472,7 +40388,7 @@ string
 </td>
 <td>
 <em>(Optional)</em>
-<p>template defines a template for the issue summary.</p>
+<p>template defines a template for the issue field.</p>
 </td>
 </tr>
 <tr>
@@ -40485,7 +40401,7 @@ bool
 <td>
 <em>(Optional)</em>
 <p>enableUpdate defines whether update to the existing issue is allowed.
-If set to false, the summary will not be updated when updating an existing issue.</p>
+If set to false, the field will not be updated when updating an existing issue.</p>
 </td>
 </tr>
 </tbody>

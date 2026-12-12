@@ -1260,12 +1260,12 @@ type JiraConfig struct {
 	// +kubebuilder:validation:MinLength=1
 	// +required
 	Project string `json:"project"`
-	// summary defines the issue summary template.
+	// summary defines the issue summary.
 	// +optional
-	Summary *JiraSummary `json:"summary,omitempty"`
-	// description defines the issue description template.
+	Summary *JiraFieldConfig `json:"summary,omitempty"`
+	// description defines the issue description.
 	// +optional
-	Description *JiraDescription `json:"description,omitempty"`
+	Description *JiraFieldConfig `json:"description,omitempty"`
 	// labels defines labels to be added to the issue.
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
@@ -1340,24 +1340,13 @@ func (jc *JiraConfig) Validate() error {
 	return nil
 }
 
-type JiraSummary struct {
-	// template defines a template for the issue summary.
+type JiraFieldConfig struct {
+	// template defines a template for the issue field.
 	// +kubebuilder:validation:MinLength=1
 	// +optional
 	Template *string `json:"template,omitempty"`
 	// enableUpdate defines whether update to the existing issue is allowed.
-	// If set to false, the summary will not be updated when updating an existing issue.
-	// +optional
-	EnableUpdate *bool `json:"enableUpdate,omitempty"`
-}
-
-type JiraDescription struct {
-	// template defines a template for the issue description.
-	// +kubebuilder:validation:MinLength=1
-	// +optional
-	Template *string `json:"template,omitempty"`
-	// enableUpdate defines whether update to the existing issue is allowed.
-	// If set to false, the description will not be updated when updating an existing issue.
+	// If set to false, the field will not be updated when updating an existing issue.
 	// +optional
 	EnableUpdate *bool `json:"enableUpdate,omitempty"`
 }

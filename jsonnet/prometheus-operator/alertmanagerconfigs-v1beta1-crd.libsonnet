@@ -1129,14 +1129,14 @@
                             type: 'string',
                           },
                           description: {
-                            description: 'description defines the issue description template.',
+                            description: 'description defines the issue description.',
                             properties: {
                               enableUpdate: {
-                                description: 'enableUpdate defines whether update to the existing issue is allowed.\nIf set to false, the description will not be updated when updating an existing issue.',
+                                description: 'enableUpdate defines whether update to the existing issue is allowed.\nIf set to false, the field will not be updated when updating an existing issue.',
                                 type: 'boolean',
                               },
                               template: {
-                                description: 'template defines a template for the issue description.',
+                                description: 'template defines a template for the issue field.',
                                 minLength: 1,
                                 type: 'string',
                               },
@@ -1853,14 +1853,14 @@
                             type: 'boolean',
                           },
                           summary: {
-                            description: 'summary defines the issue summary template.',
+                            description: 'summary defines the issue summary.',
                             properties: {
                               enableUpdate: {
-                                description: 'enableUpdate defines whether update to the existing issue is allowed.\nIf set to false, the summary will not be updated when updating an existing issue.',
+                                description: 'enableUpdate defines whether update to the existing issue is allowed.\nIf set to false, the field will not be updated when updating an existing issue.',
                                 type: 'boolean',
                               },
                               template: {
-                                description: 'template defines a template for the issue summary.',
+                                description: 'template defines a template for the issue field.',
                                 minLength: 1,
                                 type: 'string',
                               },

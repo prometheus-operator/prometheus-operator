@@ -35,10 +35,10 @@ type JiraConfigApplyConfiguration struct {
 	APIURL *monitoringv1beta1.URL `json:"apiURL,omitempty"`
 	// project defines the project key where issues are created.
 	Project *string `json:"project,omitempty"`
-	// summary defines the issue summary template.
-	Summary *JiraSummaryApplyConfiguration `json:"summary,omitempty"`
-	// description defines the issue description template.
-	Description *JiraDescriptionApplyConfiguration `json:"description,omitempty"`
+	// summary defines the issue summary.
+	Summary *JiraFieldConfigApplyConfiguration `json:"summary,omitempty"`
+	// description defines the issue description.
+	Description *JiraFieldConfigApplyConfiguration `json:"description,omitempty"`
 	// labels defines labels to be added to the issue.
 	Labels []string `json:"labels,omitempty"`
 	// priority defines the priority of the issue.
@@ -100,7 +100,7 @@ func (b *JiraConfigApplyConfiguration) WithProject(value string) *JiraConfigAppl
 // WithSummary sets the Summary field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the Summary field is set to the value of the last call.
-func (b *JiraConfigApplyConfiguration) WithSummary(value *JiraSummaryApplyConfiguration) *JiraConfigApplyConfiguration {
+func (b *JiraConfigApplyConfiguration) WithSummary(value *JiraFieldConfigApplyConfiguration) *JiraConfigApplyConfiguration {
 	b.Summary = value
 	return b
 }
@@ -108,7 +108,7 @@ func (b *JiraConfigApplyConfiguration) WithSummary(value *JiraSummaryApplyConfig
 // WithDescription sets the Description field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the Description field is set to the value of the last call.
-func (b *JiraConfigApplyConfiguration) WithDescription(value *JiraDescriptionApplyConfiguration) *JiraConfigApplyConfiguration {
+func (b *JiraConfigApplyConfiguration) WithDescription(value *JiraFieldConfigApplyConfiguration) *JiraConfigApplyConfiguration {
 	b.Description = value
 	return b
 }
