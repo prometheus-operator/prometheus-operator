@@ -1614,8 +1614,6 @@ func (cb *ConfigBuilder) convertJiraConfig(ctx context.Context, in monitoringv1a
 	out := &jiraConfig{
 		SendResolved:      in.SendResolved,
 		Labels:            in.Labels,
-		Summary:           ptr.Deref(in.Summary, ""),
-		Description:       ptr.Deref(in.Description, ""),
 		Priority:          ptr.Deref(in.Priority, ""),
 		ResolveTransition: ptr.Deref(in.ResolveTransition, ""),
 		ReopenTransition:  ptr.Deref(in.ReopenTransition, ""),
@@ -1638,6 +1636,14 @@ func (cb *ConfigBuilder) convertJiraConfig(ctx context.Context, in monitoringv1a
 		out.IssueType = in.IssueType
 	} else {
 		return nil, fmt.Errorf("IssueType is required and must not be empty")
+	}
+
+	if in.Summary != nil {
+		// waiting for summary to be implemented before convert.
+	}
+
+	if in.Description != nil {
+		// waiting for description to be implemented before convert.
 	}
 
 	if len(in.Fields) > 0 {

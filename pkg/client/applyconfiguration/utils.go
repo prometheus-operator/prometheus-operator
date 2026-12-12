@@ -316,8 +316,12 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &monitoringv1alpha1.IonosSDConfigApplyConfiguration{}
 	case v1alpha1.SchemeGroupVersion.WithKind("JiraConfig"):
 		return &monitoringv1alpha1.JiraConfigApplyConfiguration{}
+	case v1alpha1.SchemeGroupVersion.WithKind("JiraDescription"):
+		return &monitoringv1alpha1.JiraDescriptionApplyConfiguration{}
 	case v1alpha1.SchemeGroupVersion.WithKind("JiraField"):
 		return &monitoringv1alpha1.JiraFieldApplyConfiguration{}
+	case v1alpha1.SchemeGroupVersion.WithKind("JiraSummary"):
+		return &monitoringv1alpha1.JiraSummaryApplyConfiguration{}
 	case v1alpha1.SchemeGroupVersion.WithKind("K8SSelectorConfig"):
 		return &monitoringv1alpha1.K8SSelectorConfigApplyConfiguration{}
 	case v1alpha1.SchemeGroupVersion.WithKind("KeyValue"):
@@ -426,8 +430,12 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &monitoringv1beta1.InhibitRuleApplyConfiguration{}
 	case v1beta1.SchemeGroupVersion.WithKind("JiraConfig"):
 		return &monitoringv1beta1.JiraConfigApplyConfiguration{}
+	case v1beta1.SchemeGroupVersion.WithKind("JiraDescription"):
+		return &monitoringv1beta1.JiraDescriptionApplyConfiguration{}
 	case v1beta1.SchemeGroupVersion.WithKind("JiraField"):
 		return &monitoringv1beta1.JiraFieldApplyConfiguration{}
+	case v1beta1.SchemeGroupVersion.WithKind("JiraSummary"):
+		return &monitoringv1beta1.JiraSummaryApplyConfiguration{}
 	case v1beta1.SchemeGroupVersion.WithKind("KeyValue"):
 		return &monitoringv1beta1.KeyValueApplyConfiguration{}
 	case v1beta1.SchemeGroupVersion.WithKind("Matcher"):

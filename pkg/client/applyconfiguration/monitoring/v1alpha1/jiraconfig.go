@@ -37,9 +37,9 @@ type JiraConfigApplyConfiguration struct {
 	// project defines the project key where issues are created.
 	Project *string `json:"project,omitempty"`
 	// summary defines the issue summary template.
-	Summary *string `json:"summary,omitempty"`
+	Summary *JiraSummaryApplyConfiguration `json:"summary,omitempty"`
 	// description defines the issue description template.
-	Description *string `json:"description,omitempty"`
+	Description *JiraDescriptionApplyConfiguration `json:"description,omitempty"`
 	// labels defines labels to be added to the issue.
 	Labels []string `json:"labels,omitempty"`
 	// priority defines the priority of the issue.
@@ -101,16 +101,16 @@ func (b *JiraConfigApplyConfiguration) WithProject(value string) *JiraConfigAppl
 // WithSummary sets the Summary field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the Summary field is set to the value of the last call.
-func (b *JiraConfigApplyConfiguration) WithSummary(value string) *JiraConfigApplyConfiguration {
-	b.Summary = &value
+func (b *JiraConfigApplyConfiguration) WithSummary(value *JiraSummaryApplyConfiguration) *JiraConfigApplyConfiguration {
+	b.Summary = value
 	return b
 }
 
 // WithDescription sets the Description field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the Description field is set to the value of the last call.
-func (b *JiraConfigApplyConfiguration) WithDescription(value string) *JiraConfigApplyConfiguration {
-	b.Description = &value
+func (b *JiraConfigApplyConfiguration) WithDescription(value *JiraDescriptionApplyConfiguration) *JiraConfigApplyConfiguration {
+	b.Description = value
 	return b
 }
 

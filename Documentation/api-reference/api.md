@@ -30163,7 +30163,9 @@ string
 <td>
 <code>summary</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1alpha1.JiraSummary">
+JiraSummary
+</a>
 </em>
 </td>
 <td>
@@ -30175,7 +30177,9 @@ string
 <td>
 <code>description</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1alpha1.JiraDescription">
+JiraDescription
+</a>
 </em>
 </td>
 <td>
@@ -30318,6 +30322,48 @@ HTTPConfig
 </tr>
 </tbody>
 </table>
+<h3 id="monitoring.coreos.com/v1alpha1.JiraDescription">JiraDescription
+</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1alpha1.JiraConfig">JiraConfig</a>)
+</p>
+<div>
+</div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>template</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>template defines a template for the issue description.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>enableUpdate</code><br/>
+<em>
+bool
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>enableUpdate defines whether update to the existing issue is allowed.
+If set to false, the description will not be updated when updating an existing issue.</p>
+</td>
+</tr>
+</tbody>
+</table>
 <h3 id="monitoring.coreos.com/v1alpha1.JiraField">JiraField
 </h3>
 <p>
@@ -30357,6 +30403,48 @@ k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1.JSON
 </td>
 <td>
 <p>value defines the value of the tuple.</p>
+</td>
+</tr>
+</tbody>
+</table>
+<h3 id="monitoring.coreos.com/v1alpha1.JiraSummary">JiraSummary
+</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1alpha1.JiraConfig">JiraConfig</a>)
+</p>
+<div>
+</div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>template</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>template defines a template for the issue summary.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>enableUpdate</code><br/>
+<em>
+bool
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>enableUpdate defines whether update to the existing issue is allowed.
+If set to false, the summary will not be updated when updating an existing issue.</p>
 </td>
 </tr>
 </tbody>
@@ -40116,7 +40204,9 @@ string
 <td>
 <code>summary</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1beta1.JiraSummary">
+JiraSummary
+</a>
 </em>
 </td>
 <td>
@@ -40128,7 +40218,9 @@ string
 <td>
 <code>description</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1beta1.JiraDescription">
+JiraDescription
+</a>
 </em>
 </td>
 <td>
@@ -40271,6 +40363,48 @@ HTTPConfig
 </tr>
 </tbody>
 </table>
+<h3 id="monitoring.coreos.com/v1beta1.JiraDescription">JiraDescription
+</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1beta1.JiraConfig">JiraConfig</a>)
+</p>
+<div>
+</div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>template</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>template defines a template for the issue description.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>enableUpdate</code><br/>
+<em>
+bool
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>enableUpdate defines whether update to the existing issue is allowed.
+If set to false, the description will not be updated when updating an existing issue.</p>
+</td>
+</tr>
+</tbody>
+</table>
 <h3 id="monitoring.coreos.com/v1beta1.JiraField">JiraField
 </h3>
 <p>
@@ -40310,6 +40444,48 @@ k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1.JSON
 </td>
 <td>
 <p>value defines the value of the tuple.</p>
+</td>
+</tr>
+</tbody>
+</table>
+<h3 id="monitoring.coreos.com/v1beta1.JiraSummary">JiraSummary
+</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1beta1.JiraConfig">JiraConfig</a>)
+</p>
+<div>
+</div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>template</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>template defines a template for the issue summary.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>enableUpdate</code><br/>
+<em>
+bool
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>enableUpdate defines whether update to the existing issue is allowed.
+If set to false, the summary will not be updated when updating an existing issue.</p>
 </td>
 </tr>
 </tbody>

@@ -169,6 +169,20 @@ func convertJiraFieldFrom(in []v1alpha1.JiraField) []JiraField {
 	return out
 }
 
+func convertJiraSummaryFrom(in *v1alpha1.JiraSummary) *JiraSummary {
+	return &JiraSummary{
+		Template:     in.Template,
+		EnableUpdate: in.EnableUpdate,
+	}
+}
+
+func convertJiraDescriptionFrom(in *v1alpha1.JiraDescription) *JiraDescription {
+	return &JiraDescription{
+		Template:     in.Template,
+		EnableUpdate: in.EnableUpdate,
+	}
+}
+
 func convertKeyValuesFrom(in []v1alpha1.KeyValue) []KeyValue {
 	if in == nil {
 		return nil
@@ -570,8 +584,8 @@ func convertJiraConfigFrom(in v1alpha1.JiraConfig) JiraConfig {
 		SendResolved:      in.SendResolved,
 		APIURL:            (*URL)(in.APIURL),
 		Project:           in.Project,
-		Summary:           in.Summary,
-		Description:       in.Description,
+		Summary:           convertJiraSummaryFrom(in.Summary),
+		Description:       convertJiraDescriptionFrom(in.Description),
 		Labels:            in.Labels,
 		Priority:          in.Priority,
 		IssueType:         in.IssueType,

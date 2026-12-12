@@ -6106,11 +6106,11 @@ func TestGenerateConfigJiraReceiver(t *testing.T) {
 								Name: "test",
 								JiraConfigs: []monitoringv1alpha1.JiraConfig{
 									{
-										Project:           "projectA",
-										SendResolved:      new(true),
-										APIURL:            new(monitoringv1alpha1.URL("https://test.com")),
-										Summary:           new("summary"),
-										Description:       new("description"),
+										Project:      "projectA",
+										SendResolved: new(true),
+										APIURL:       new(monitoringv1alpha1.URL("https://test.com")),
+										//Summary:           new("summary"),
+										//Description:       new("description"),
 										Priority:          new("priority"),
 										Labels:            []string{"aa", "bb"},
 										IssueType:         "bug",

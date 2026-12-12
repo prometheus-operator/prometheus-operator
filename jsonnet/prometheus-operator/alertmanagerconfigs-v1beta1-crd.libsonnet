@@ -1130,8 +1130,18 @@
                           },
                           description: {
                             description: 'description defines the issue description template.',
-                            minLength: 1,
-                            type: 'string',
+                            properties: {
+                              enableUpdate: {
+                                description: 'enableUpdate defines whether update to the existing issue is allowed.\nIf set to false, the description will not be updated when updating an existing issue.',
+                                type: 'boolean',
+                              },
+                              template: {
+                                description: 'template defines a template for the issue description.',
+                                minLength: 1,
+                                type: 'string',
+                              },
+                            },
+                            type: 'object',
                           },
                           fields: {
                             description: 'fields defines other issue and custom fields.',
@@ -1844,8 +1854,18 @@
                           },
                           summary: {
                             description: 'summary defines the issue summary template.',
-                            minLength: 1,
-                            type: 'string',
+                            properties: {
+                              enableUpdate: {
+                                description: 'enableUpdate defines whether update to the existing issue is allowed.\nIf set to false, the summary will not be updated when updating an existing issue.',
+                                type: 'boolean',
+                              },
+                              template: {
+                                description: 'template defines a template for the issue summary.',
+                                minLength: 1,
+                                type: 'string',
+                              },
+                            },
+                            type: 'object',
                           },
                           wontFixResolution: {
                             description: 'wontFixResolution defines if reopenTransition is defined, ignore issues with that resolution.',
