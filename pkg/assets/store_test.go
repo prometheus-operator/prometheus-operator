@@ -16,6 +16,7 @@ package assets
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -908,6 +909,91 @@ func TestAddTLSConfig(t *testing.T) {
 			b, found = tlsAssets[key]
 			require.True(t, found)
 			require.Equal(t, tc.expectedKey, string(b))
+		})
+	}
+}
+
+func TestAddSecretKeyAsFile(t *testing.T) {
+	c := fake.NewClientset(
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "secret",
+				Namespace: "ns1",
+			},
+			Data: map[string][]byte{
+				"key":     []byte(keyPEM),
+				"invalid": []byte("invalid"),
+			},
+		},
+	)
+
+	notPEM := func(v string) error {
+		if v == "invalid" {
+			return errors.New("invalid value")
+		}
+		return nil
+	}
+
+	for _, tc := range []struct {
+		name string
+		sel  *corev1.SecretKeySelector
+		err  bool
+	}{
+		{
+			name: "nil selector",
+		},
+		{
+			name: "valid key",
+			sel: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+				Key:                  "key",
+			},
+		},
+		{
+			name: "missing key",
+			sel: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+				Key:                  "missing",
+			},
+			err: true,
+		},
+		{
+			name: "missing secret",
+			sel: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "missing"},
+				Key:                  "key",
+			},
+			err: true,
+		},
+		{
+			name: "validator rejects value",
+			sel: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+				Key:                  "invalid",
+			},
+			err: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+
+			err := store.AddSecretKeyAsFile(context.Background(), "ns1", tc.sel, notPEM)
+			if tc.err {
+				require.Error(t, err)
+				require.Empty(t, store.TLSAssets())
+				return
+			}
+			require.NoError(t, err)
+
+			if tc.sel == nil {
+				require.Empty(t, store.TLSAssets())
+				return
+			}
+
+			name := store.ForNamespace("ns1").TLSAsset(tc.sel)
+			b, found := store.TLSAssets()[name]
+			require.True(t, found)
+			require.Equal(t, keyPEM, string(b))
 		})
 	}
 }
