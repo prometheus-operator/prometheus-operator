@@ -2392,6 +2392,10 @@ func (tc *tlsConfig) sanitize(amVersion semver.Version, logger *slog.Logger) err
 		return nil
 	}
 
+	if (tc.CA != "" || tc.Cert != "" || tc.Key != "") && !amVersion.GTE(semver.MustParse("0.26.0")) {
+		return fmt.Errorf("'ca', 'cert' or 'key' set in 'tls_config' but supported in Alertmanager >= 0.26.0 only")
+	}
+
 	if tc.MinVersion != "" && !amVersion.GTE(semver.MustParse("0.25.0")) {
 		msg := "'min_version' set in 'tls_config' but supported in Alertmanager >= 0.25.0 only - dropping field from provided config"
 		logger.Warn(msg, "current_version", amVersion.String())
