@@ -6084,6 +6084,9 @@ func TestSanitizeConfig(t *testing.T) {
 	versionGlobalMattermostWebhookURLAllowed := semver.Version{Major: 0, Minor: 32}
 	versionGlobalMattermostWebhookURLNotAllowed := semver.Version{Major: 0, Minor: 31}
 
+	versionReceiverLabelsAllowed := semver.Version{Major: 0, Minor: 33}
+	versionReceiverLabelsNotAllowed := semver.Version{Major: 0, Minor: 32}
+
 	for _, tc := range []struct {
 		name           string
 		againstVersion semver.Version
@@ -7135,6 +7138,36 @@ func TestSanitizeConfig(t *testing.T) {
 				},
 			},
 			expectErr: true,
+		},
+		{
+			name:           "Test receiver labels are dropped for unsupported versions",
+			againstVersion: versionReceiverLabelsNotAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "team-x",
+						Labels: map[string]string{
+							"owner": "my-team",
+						},
+					},
+				},
+			},
+			golden: "test_receiver_labels_are_dropped_for_unsupported_versions.golden",
+		},
+		{
+			name:           "Test receiver labels are kept for supported versions",
+			againstVersion: versionReceiverLabelsAllowed,
+			in: &alertmanagerConfig{
+				Receivers: []*receiver{
+					{
+						Name: "team-x",
+						Labels: map[string]string{
+							"owner": "my-team",
+						},
+					},
+				},
+			},
+			golden: "test_receiver_labels_are_kept_for_supported_versions.golden",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -10531,6 +10564,25 @@ func TestLoadConfig(t *testing.T) {
 				Templates: []string{},
 			},
 			golden: "Discord_url_field.golden",
+		},
+		{
+			name: "receiver labels field",
+			expected: &alertmanagerConfig{
+				Global: nil,
+				Route: &route{
+					Receiver: "team-x",
+				},
+				Receivers: []*receiver{
+					{
+						Name: "team-x",
+						Labels: map[string]string{
+							"owner": "my-team",
+						},
+					},
+				},
+				Templates: []string{},
+			},
+			golden: "Receiver_labels_field.golden",
 		},
 	}
 

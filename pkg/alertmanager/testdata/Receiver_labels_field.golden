@@ -1,0 +1,7 @@
+route:
+  receiver: team-x
+receivers:
+- name: team-x
+  labels:
+    owner: my-team
+templates: []

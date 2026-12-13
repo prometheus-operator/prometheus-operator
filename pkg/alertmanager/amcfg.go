@@ -2494,6 +2494,12 @@ func (r *receiver) sanitize(amVersion semver.Version, logger *slog.Logger) error
 	}
 	withLogger := logger.With("receiver", r.Name)
 
+	if checkNotEmptyMap(r.Labels) && amVersion.LT(semver.MustParse("0.33.0")) {
+		msg := "'labels' in receiver is supported in Alertmanager >= 0.33.0 only - dropping config"
+		withLogger.Warn(msg, "labels", fmt.Sprint(r.Labels))
+		r.Labels = nil
+	}
+
 	for _, conf := range r.EmailConfigs {
 		if err := conf.sanitize(amVersion, withLogger); err != nil {
 			return err

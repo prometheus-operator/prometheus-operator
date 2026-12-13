@@ -1,0 +1,5 @@
+receivers:
+- name: team-x
+  labels:
+    owner: my-team
+templates: []
