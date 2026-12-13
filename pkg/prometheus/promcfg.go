@@ -5183,6 +5183,89 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 		})
 	}
 
+	// OCISDConfigs
+	if len(sc.Spec.OCISDConfigs) > 0 {
+		configs := make([][]yaml.MapItem, len(sc.Spec.OCISDConfigs))
+		for i, config := range sc.Spec.OCISDConfigs {
+			configs[i] = cg.addProxyConfigtoYaml(configs[i], s, config.ProxyConfig)
+			configs[i] = cg.addSafeTLStoYaml(configs[i], s, config.TLSConfig)
+
+			switch ptr.Deref(config.AuthenticationMethod, monitoringv1alpha1.OCIAuthenticationMethodAPIKey) {
+			case monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal:
+				configs[i] = append(configs[i], yaml.MapItem{Key: "auth", Value: "instance_principal"})
+
+			default:
+				configs[i] = append(configs[i],
+					yaml.MapItem{Key: "auth", Value: "api_key"},
+					yaml.MapItem{Key: "tenancy", Value: ptr.Deref(config.Tenancy, "")},
+					yaml.MapItem{Key: "user", Value: ptr.Deref(config.User, "")},
+					yaml.MapItem{Key: "fingerprint", Value: ptr.Deref(config.Fingerprint, "")},
+				)
+
+				// Prometheus only accepts the private key as a file.
+				if config.PrivateKey != nil {
+					configs[i] = append(configs[i], yaml.MapItem{
+						Key:   "key_file",
+						Value: path.Join(tlsAssetsDir, s.TLSAsset(config.PrivateKey)),
+					})
+				}
+
+				if config.PrivateKeyPassphrase != nil {
+					value, _ := s.GetSecretKey(*config.PrivateKeyPassphrase)
+					configs[i] = append(configs[i], yaml.MapItem{
+						Key:   "key_passphrase",
+						Value: string(value),
+					})
+				}
+			}
+
+			configs[i] = append(configs[i], yaml.MapItem{
+				Key:   "region",
+				Value: config.Region,
+			})
+
+			if len(config.Compartments) > 0 {
+				configs[i] = append(configs[i], yaml.MapItem{
+					Key:   "compartments",
+					Value: config.Compartments,
+				})
+			}
+
+			if config.Port != nil {
+				configs[i] = append(configs[i], yaml.MapItem{
+					Key:   "port",
+					Value: config.Port,
+				})
+			}
+
+			if config.RefreshInterval != nil {
+				configs[i] = append(configs[i], yaml.MapItem{
+					Key:   "refresh_interval",
+					Value: config.RefreshInterval,
+				})
+			}
+
+			if config.FollowRedirects != nil {
+				configs[i] = append(configs[i], yaml.MapItem{
+					Key:   "follow_redirects",
+					Value: config.FollowRedirects,
+				})
+			}
+
+			if config.EnableHTTP2 != nil {
+				configs[i] = append(configs[i], yaml.MapItem{
+					Key:   "enable_http2",
+					Value: config.EnableHTTP2,
+				})
+			}
+		}
+
+		cfg = append(cfg, yaml.MapItem{
+			Key:   "oci_sd_configs",
+			Value: configs,
+		})
+	}
+
 	if len(sc.Spec.RelabelConfigs) > 0 {
 		relabelings = append(relabelings, generateRelabelConfig(labeler.GetRelabelingConfigs(sc.TypeMeta, sc.ObjectMeta, sc.Spec.RelabelConfigs))...)
 	}
