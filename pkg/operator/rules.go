@@ -55,6 +55,17 @@ const (
 	selectingPrometheusRuleResourcesAction = "SelectingPrometheusRuleResources"
 )
 
+// RuleSizeLimitError indicates that the rendered PrometheusRule exceeds MaxConfigMapDataSize.
+type RuleSizeLimitError struct {
+	Size  int
+	Limit int
+}
+
+// Error returns a formatted error message describing the exceeded rule size limit.
+func (e *RuleSizeLimitError) Error() string {
+	return fmt.Sprintf("the length of rendered Prometheus Rule is %d bytes which is above the maximum limit of %d bytes", e.Size, e.Limit)
+}
+
 // MaxConfigMapDataSize represents the maximum size for ConfigMap's data.  The
 // maximum `Data` size of a ConfigMap seems to differ between environments.
 // This is probably due to different meta data sizes which count into the
@@ -235,7 +246,7 @@ func ValidateRule(promRuleSpec monitoringv1.PrometheusRuleSpec, validationScheme
 	// Check if the serialized rules exceed our internal limit.
 	promRuleSize := len(content)
 	if promRuleSize > MaxConfigMapDataSize {
-		return []error{fmt.Errorf("the length of rendered Prometheus Rule is %d bytes which is above the maximum limit of %d bytes", promRuleSize, MaxConfigMapDataSize)}
+		return []error{&RuleSizeLimitError{Size: promRuleSize, Limit: MaxConfigMapDataSize}}
 	}
 
 	_, errs := rulefmt.Parse(content, false, validationScheme, parser.NewParser(parserOptions), slog.New(slog.DiscardHandler))
