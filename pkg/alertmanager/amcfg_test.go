@@ -7168,6 +7168,9 @@ func TestHTTPClientConfig(t *testing.T) {
 	httpConfigHeadersAllowed := semver.Version{Major: 0, Minor: 28}
 	httpConfigHeadersNotAllowed := semver.Version{Major: 0, Minor: 27}
 
+	basicAuthUsernameFileAllowed := semver.Version{Major: 0, Minor: 27}
+	basicAuthUsernameFileNotAllowed := semver.Version{Major: 0, Minor: 26}
+
 	// test the http config independently since all receivers rely on same behaviour
 	for _, tc := range []struct {
 		name           string
@@ -7217,6 +7220,28 @@ func TestHTTPClientConfig(t *testing.T) {
 					Type:            "any",
 					Credentials:     "some",
 					CredentialsFile: "/must/drop",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test basic_auth username_file is kept for supported versions",
+			againstVersion: basicAuthUsernameFileAllowed,
+			in: &httpClientConfig{
+				BasicAuth: &basicAuth{
+					UsernameFile: "/etc/alertmanager/username",
+					PasswordFile: "/etc/alertmanager/password",
+				},
+			},
+			golden: "test_basic_auth_username_file_is_kept_for_supported_versions.golden",
+		},
+		{
+			name:           "Test basic_auth username_file causes error for unsupported versions",
+			againstVersion: basicAuthUsernameFileNotAllowed,
+			in: &httpClientConfig{
+				BasicAuth: &basicAuth{
+					UsernameFile: "/etc/alertmanager/username",
+					PasswordFile: "/etc/alertmanager/password",
 				},
 			},
 			expectErr: true,
@@ -10531,6 +10556,33 @@ func TestLoadConfig(t *testing.T) {
 				Templates: []string{},
 			},
 			golden: "Discord_url_field.golden",
+		},
+		{
+			name: "basic_auth username_file field",
+			expected: &alertmanagerConfig{
+				Global: nil,
+				Route: &route{
+					Receiver: "webhook",
+				},
+				Receivers: []*receiver{
+					{
+						Name: "webhook",
+						WebhookConfigs: []*webhookConfig{
+							{
+								URL: "https://example.com/hook",
+								HTTPConfig: &httpClientConfig{
+									BasicAuth: &basicAuth{
+										UsernameFile: "/etc/alertmanager/username",
+										PasswordFile: "/etc/alertmanager/password",
+									},
+								},
+							},
+						},
+					},
+				},
+				Templates: []string{},
+			},
+			golden: "Basic_auth_username_file_field.golden",
 		},
 	}
 

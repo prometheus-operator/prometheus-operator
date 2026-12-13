@@ -2340,6 +2340,10 @@ func (hc *httpClientConfig) sanitize(amVersion semver.Version, logger *slog.Logg
 		return fmt.Errorf("'authorization' set in 'http_config' but supported in Alertmanager >= 0.22.0 only")
 	}
 
+	if hc.BasicAuth != nil && hc.BasicAuth.UsernameFile != "" && !amVersion.GTE(semver.MustParse("0.27.0")) {
+		return fmt.Errorf("'username_file' set in 'basic_auth' but supported in Alertmanager >= 0.27.0 only")
+	}
+
 	if hc.OAuth2 != nil && !amVersion.GTE(semver.MustParse("0.22.0")) {
 		return fmt.Errorf("'oauth2' set in 'http_config' but supported in Alertmanager >= 0.22.0 only")
 	}
