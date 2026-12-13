@@ -116,6 +116,7 @@ type inhibitRule struct {
 
 type receiver struct {
 	Name              string              `yaml:"name"`
+	Labels            map[string]string   `yaml:"labels,omitempty"`
 	OpsgenieConfigs   []*opsgenieConfig   `yaml:"opsgenie_configs,omitempty"`
 	PagerdutyConfigs  []*pagerdutyConfig  `yaml:"pagerduty_configs,omitempty"`
 	SlackConfigs      []*slackConfig      `yaml:"slack_configs,omitempty"`
