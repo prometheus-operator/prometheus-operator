@@ -1,3 +1,7 @@
+## Unreleased
+
+* [ENHANCEMENT] Support `username_file` in `basic_auth` of the HTTP configuration in the Alertmanager configuration Secret. It requires Alertmanager >= v0.27.0. #9092
+
 ## 0.96.0 / 2026-12-14
 
 > [!NOTE]
