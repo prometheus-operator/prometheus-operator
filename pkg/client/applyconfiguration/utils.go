@@ -338,6 +338,8 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &monitoringv1alpha1.NamespaceDiscoveryApplyConfiguration{}
 	case v1alpha1.SchemeGroupVersion.WithKind("NomadSDConfig"):
 		return &monitoringv1alpha1.NomadSDConfigApplyConfiguration{}
+	case v1alpha1.SchemeGroupVersion.WithKind("OCISDConfig"):
+		return &monitoringv1alpha1.OCISDConfigApplyConfiguration{}
 	case v1alpha1.SchemeGroupVersion.WithKind("OpenStackSDConfig"):
 		return &monitoringv1alpha1.OpenStackSDConfigApplyConfiguration{}
 	case v1alpha1.SchemeGroupVersion.WithKind("OpsGenieConfig"):

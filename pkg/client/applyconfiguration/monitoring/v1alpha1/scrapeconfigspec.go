@@ -80,6 +80,10 @@ type ScrapeConfigSpecApplyConfiguration struct {
 	ScalewaySDConfigs []ScalewaySDConfigApplyConfiguration `json:"scalewaySDConfigs,omitempty"`
 	// ionosSDConfigs defines a list of IONOS service discovery configurations.
 	IonosSDConfigs []IonosSDConfigApplyConfiguration `json:"ionosSDConfigs,omitempty"`
+	// ociSDConfigs defines a list of Oracle Cloud Infrastructure (OCI) compute instance service discovery configurations.
+	//
+	// It requires Prometheus >= v3.14.0.
+	OCISDConfigs []OCISDConfigApplyConfiguration `json:"ociSDConfigs,omitempty"`
 	// relabelings defines how to rewrite the target's labels before scraping.
 	// Prometheus Operator automatically adds relabelings for a few standard Kubernetes fields.
 	// The original scrape job's name is available via the `__tmp_prometheus_job_name` label.
@@ -490,6 +494,19 @@ func (b *ScrapeConfigSpecApplyConfiguration) WithIonosSDConfigs(values ...*Ionos
 			panic("nil value passed to WithIonosSDConfigs")
 		}
 		b.IonosSDConfigs = append(b.IonosSDConfigs, *values[i])
+	}
+	return b
+}
+
+// WithOCISDConfigs adds the given value to the OCISDConfigs field in the declarative configuration
+// and returns the receiver, so that objects can be build by chaining "With" function invocations.
+// If called multiple times, values provided by each call will be appended to the OCISDConfigs field.
+func (b *ScrapeConfigSpecApplyConfiguration) WithOCISDConfigs(values ...*OCISDConfigApplyConfiguration) *ScrapeConfigSpecApplyConfiguration {
+	for i := range values {
+		if values[i] == nil {
+			panic("nil value passed to WithOCISDConfigs")
+		}
+		b.OCISDConfigs = append(b.OCISDConfigs, *values[i])
 	}
 	return b
 }
