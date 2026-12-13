@@ -35,6 +35,7 @@ import (
 
 	"github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1beta1"
+	promoperator "github.com/prometheus-operator/prometheus-operator/pkg/operator"
 )
 
 func TestMutateRule(t *testing.T) {
@@ -103,12 +104,14 @@ func TestAdmitBadRule(t *testing.T) {
 		if !strings.Contains(act, exp) {
 			t.Error("Expected error about inability to parse query")
 		}
+		require.Equal(t, "spec.groups[0].rules[0]", resp.Response.Result.Details.Causes[0].Field)
 
 		exp = `unrecognized character in action: U+201C`
 		act = resp.Response.Result.Details.Causes[1].Message
 		if !strings.Contains(act, exp) {
 			t.Error("Expected error about invalid character")
 		}
+		require.Equal(t, "spec.groups[0].rules[0]", resp.Response.Result.Details.Causes[1].Field)
 	}
 }
 
@@ -127,6 +130,7 @@ func TestAdmitBadRuleWithBooleanInAnnotations(t *testing.T) {
 		`json: cannot unmarshal bool into Go struct field PrometheusRule.spec.groups.0.rules.0.annotations.badBoolean of type string` {
 		t.Error("Expected error about inability to parse query")
 	}
+	require.Equal(t, "spec.groups.0.rules.0.annotations.badBoolean", resp.Response.Result.Details.Causes[0].Field)
 }
 
 func TestMutateNonStringsToStrings(t *testing.T) {
@@ -170,42 +174,49 @@ func TestAlertmanagerConfigAdmission(t *testing.T) {
 		apiVersion             string
 		golden                 string
 		expectAdmissionAllowed bool
+		expectedFields         []string
 	}{
 		{
 			name:                   "Test reject on duplicate receiver",
 			apiVersion:             "v1alpha1",
 			golden:                 "Test_reject_on_duplicate_receiver_v1alpha1.golden",
 			expectAdmissionAllowed: false,
+			expectedFields:         []string{"spec.receivers[1].name"},
 		},
 		{
 			name:                   "Test reject on duplicate receiver",
 			apiVersion:             "v1beta1",
 			golden:                 "Test_reject_on_duplicate_receiver_v1beta1.golden",
 			expectAdmissionAllowed: false,
+			expectedFields:         []string{"spec.receivers[1].name"},
 		},
 		{
 			name:                   "Test reject on invalid receiver",
 			apiVersion:             "v1alpha1",
 			golden:                 "Test_reject_on_invalid_receiver_v1alpha1.golden",
 			expectAdmissionAllowed: false,
+			expectedFields:         []string{"spec.receivers[0].wechatConfigs[0].apiURL"},
 		},
 		{
 			name:                   "Test reject on invalid receiver",
 			apiVersion:             "v1beta1",
 			golden:                 "Test_reject_on_invalid_receiver_v1beta1.golden",
 			expectAdmissionAllowed: false,
+			expectedFields:         []string{"spec.receivers[0].wechatConfigs[0].apiURL"},
 		},
 		{
 			name:                   "Test reject on invalid mute time intervals",
 			apiVersion:             "v1alpha1",
 			golden:                 "Test_reject_on_invalid_mute_time_intervals_v1alpha1.golden",
 			expectAdmissionAllowed: false,
+			expectedFields:         []string{"spec.muteTimeIntervals[0]"},
 		},
 		{
 			name:                   "Test reject on invalid time intervals",
 			apiVersion:             "v1beta1",
 			golden:                 "Test_reject_on_invalid_time_intervals_v1beta1.golden",
 			expectAdmissionAllowed: false,
+			expectedFields:         []string{"spec.timeIntervals[0]"},
 		},
 		{
 			name:                   "Test happy path",
@@ -229,8 +240,203 @@ func TestAlertmanagerConfigAdmission(t *testing.T) {
 					"Unexpected admission result, wanted %v but got %v - (warnings=%v) - (details=%v)",
 					tc.expectAdmissionAllowed, resp.Response.Allowed, resp.Response.Warnings, resp.Response.Result.Details)
 			}
+			if !tc.expectAdmissionAllowed {
+				require.NotNil(t, resp.Response.Result)
+				require.NotNil(t, resp.Response.Result.Details)
+				require.Len(t, resp.Response.Result.Details.Causes, len(tc.expectedFields))
+				for i, expectedField := range tc.expectedFields {
+					require.Equal(t, expectedField, resp.Response.Result.Details.Causes[i].Field)
+				}
+			}
 		})
 	}
+}
+
+func TestAdmitBadRulesMultipleGroupsAndRules(t *testing.T) {
+	ts := server(api().servePrometheusRulesValidate)
+	defer ts.Close()
+
+	for _, tc := range []struct {
+		name           string
+		specJSON       string
+		expectedFields []string
+	}{
+		{
+			name: "multiple groups and rules",
+			specJSON: `{
+				"groups": [
+					{
+						"name": "group-a",
+						"rules": [
+							{"alert": "ValidRule", "expr": "vector(1)"},
+							{"alert": "InvalidExprRule", "expr": "vector(1))"}
+						]
+					},
+					{
+						"name": "group-b",
+						"rules": [
+							{"record": "invalid metric name!", "expr": "vector(1)"}
+						]
+					}
+				]
+			}`,
+			expectedFields: []string{"spec.groups[0].rules[1]", "spec.groups[1].rules[0]"},
+		},
+		{
+			name: "duplicate group names disambiguated by rule name",
+			specJSON: `{
+				"groups": [
+					{
+						"name": "dup-group",
+						"rules": [
+							{"alert": "ValidRule", "expr": "vector(1)"}
+						]
+					},
+					{
+						"name": "dup-group",
+						"rules": [
+							{"alert": "BrokenRule", "expr": "vector(1))"}
+						]
+					}
+				]
+			}`,
+			expectedFields: []string{"", "spec.groups[1].rules[0]"},
+		},
+		{
+			name: "ambiguous duplicate group and rule names",
+			specJSON: `{
+				"groups": [
+					{
+						"name": "dup-group",
+						"rules": [
+							{"alert": "SameBrokenRule", "expr": "vector(1))"}
+						]
+					},
+					{
+						"name": "dup-group",
+						"rules": [
+							{"alert": "SameBrokenRule", "expr": "vector(1))"}
+						]
+					}
+				]
+			}`,
+			expectedFields: []string{"spec.groups", "", "spec.groups"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := fmt.Sprintf(`{
+				"kind": "AdmissionReview",
+				"apiVersion": "admission.k8s.io/v1",
+				"request": {
+					"uid": "87c5df7f-5090-11e9-b9b4-02425473f309",
+					"kind": {"group": "monitoring.coreos.com", "version": "v1", "kind": "PrometheusRule"},
+					"resource": {"group": "monitoring.coreos.com", "version": "v1", "resource": "prometheusrules"},
+					"operation": "CREATE",
+					"object": {
+						"apiVersion": "monitoring.coreos.com/v1",
+						"kind": "PrometheusRule",
+						"metadata": {"name": "test", "namespace": "monitoring"},
+						"spec": %s
+					}
+				}
+			}`, tc.specJSON)
+
+			resp := sendAdmissionReview(t, ts, []byte(req))
+			require.False(t, resp.Response.Allowed)
+			require.NotNil(t, resp.Response.Result)
+			require.NotNil(t, resp.Response.Result.Details)
+			require.Len(t, resp.Response.Result.Details.Causes, len(tc.expectedFields))
+			for i, expectedField := range tc.expectedFields {
+				require.Equal(t, expectedField, resp.Response.Result.Details.Causes[i].Field)
+			}
+		})
+	}
+}
+
+func TestAdmitPrometheusRuleSizeLimit(t *testing.T) {
+	origMax := promoperator.MaxConfigMapDataSize
+	promoperator.MaxConfigMapDataSize = 10
+	t.Cleanup(func() {
+		promoperator.MaxConfigMapDataSize = origMax
+	})
+
+	ts := server(api().servePrometheusRulesValidate)
+	defer ts.Close()
+
+	resp := sendAdmissionReview(t, ts, golden.Get(t, "goodRulesWithAnnotations.golden"))
+	require.False(t, resp.Response.Allowed)
+	require.Len(t, resp.Response.Result.Details.Causes, 1)
+	require.Equal(t, "spec", resp.Response.Result.Details.Causes[0].Field)
+}
+
+func TestMutateBadRuleField(t *testing.T) {
+	ts := server(api().servePrometheusRulesMutate)
+	defer ts.Close()
+
+	req := []byte(`{
+		"kind": "AdmissionReview",
+		"apiVersion": "admission.k8s.io/v1",
+		"request": {
+			"uid": "87c5df7f-5090-11e9-b9b4-02425473f309",
+			"kind": {"group": "monitoring.coreos.com", "version": "v1", "kind": "PrometheusRule"},
+			"resource": {"group": "monitoring.coreos.com", "version": "v1", "resource": "prometheusrules"},
+			"operation": "CREATE",
+			"object": {
+				"apiVersion": "monitoring.coreos.com/v1",
+				"kind": "PrometheusRule",
+				"metadata": {"name": "test", "namespace": "monitoring"},
+				"spec": {"groups": "not-a-slice"}
+			}
+		}
+	}`)
+
+	resp := sendAdmissionReview(t, ts, req)
+	require.False(t, resp.Response.Allowed)
+	require.Len(t, resp.Response.Result.Details.Causes, 1)
+	require.Equal(t, "spec.groups", resp.Response.Result.Details.Causes[0].Field)
+}
+
+func TestAlertmanagerConfigNestedRouteAdmissionField(t *testing.T) {
+	ts := server(api().serveAlertmanagerConfigValidate)
+	t.Cleanup(ts.Close)
+
+	spec := `{
+		"route": {
+			"receiver": "valid",
+			"routes": [
+				{
+					"receiver": "valid",
+					"routes": [
+						{
+							"receiver": "missing"
+						}
+					]
+				}
+			]
+		},
+		"receivers": [
+			{"name": "valid"}
+		]
+	}`
+
+	for _, version := range []string{"v1alpha1", "v1beta1"} {
+		t.Run(version, func(t *testing.T) {
+			resp := sendAdmissionReview(t, ts, buildAdmissionReviewFromAlertmanagerConfigSpec(t, version, spec))
+			require.False(t, resp.Response.Allowed)
+			require.Len(t, resp.Response.Result.Details.Causes, 1)
+			require.Equal(t, "spec.route.routes[0].routes[0].receiver", resp.Response.Result.Details.Causes[0].Field)
+		})
+	}
+}
+
+func TestAdmitFailureWithoutKnownField(t *testing.T) {
+	ts := server(api().servePrometheusRulesValidate)
+	defer ts.Close()
+
+	resp := sendAdmissionReview(t, ts, []byte(`{invalid-json`))
+	require.False(t, resp.Response.Allowed)
+	require.Len(t, resp.Response.Result.Details.Causes, 1)
+	require.Empty(t, resp.Response.Result.Details.Causes[0].Field)
 }
 
 func TestAlertmanagerConfigConversion(t *testing.T) {

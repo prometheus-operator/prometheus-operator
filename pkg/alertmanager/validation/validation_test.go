@@ -15,6 +15,7 @@
 package validation
 
 import (
+	"errors"
 	"net/url"
 	"testing"
 
@@ -165,4 +166,39 @@ func TestValidateTemplateURL(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestFieldErrorHelpers(t *testing.T) {
+	sentinel := errors.New("boom")
+
+	require.NoError(t, WrapWithField("spec", nil))
+
+	plain := WrapWithField("", sentinel)
+	require.Equal(t, sentinel, plain)
+
+	wrapped := WrapWithField("apiURL", sentinel)
+	require.EqualError(t, wrapped, "boom")
+	require.ErrorIs(t, wrapped, sentinel)
+
+	nested := WrapWithField("receivers[0].wechatConfigs[0]", wrapped)
+	var fieldErr *FieldError
+	require.ErrorAs(t, nested, &fieldErr)
+	require.Equal(t, "receivers[0].wechatConfigs[0].apiURL", fieldErr.Field)
+	require.EqualError(t, nested, "boom")
+	require.ErrorIs(t, nested, sentinel)
+
+	type sampleCfg struct {
+		fail bool
+	}
+	err := ValidateConfigSlice("webhookConfigs", []sampleCfg{{}, {fail: true}}, func(c sampleCfg) error {
+		if c.fail {
+			return ValidateHTTPConfig(func() error {
+				return errors.New("bad tls")
+			})
+		}
+		return nil
+	})
+	require.ErrorAs(t, err, &fieldErr)
+	require.Equal(t, "webhookConfigs[1].httpConfig", fieldErr.Field)
+	require.EqualError(t, err, "'webhookConfigs'[1]: 'httpConfig': bad tls")
 }
