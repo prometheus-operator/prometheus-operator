@@ -142,7 +142,7 @@ spec:
       retentionPeriod: 7d
 ```
 
-> **Note:** If the Prometheus resource uses size-based or percentage-based retention only (`spec.retentionSize` or `spec.retentionPercentage` set without `spec.retention`), retained shards are kept forever by default.
+> **Note:** If the Prometheus resource doesn't use time-based retention (`spec.retentionSize` or `spec.retentionPercentage` set without `spec.retention`), retained shards are kept forever by default.
 
 ## Example
 
