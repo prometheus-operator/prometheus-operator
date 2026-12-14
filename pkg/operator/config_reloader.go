@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
@@ -351,6 +352,16 @@ func CreateConfigReloader(name string, options ...ReloaderOption) corev1.Contain
 			Name:  InzoneShardEnvVar,
 			Value: strconv.Itoa(int(*configReloader.inzoneShard)),
 		})
+	}
+
+	if configReloader.config.RestrictEnvVars {
+		// Restrict the config reloader to the environment variables injected
+		// into the container.
+		allowedEnvVars := make([]string, 0, len(envVars))
+		for _, envVar := range envVars {
+			allowedEnvVars = append(allowedEnvVars, envVar.Name)
+		}
+		args = append(args, fmt.Sprintf("--allowed-environment-variables=%s", strings.Join(allowedEnvVars, ",")))
 	}
 
 	c := corev1.Container{

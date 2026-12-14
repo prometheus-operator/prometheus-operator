@@ -144,6 +144,9 @@ type ContainerConfig struct {
 	MemoryLimits   Quantity `hash:"string"`
 	Image          string
 	EnableProbes   bool
+	// RestrictEnvVars restricts the environment variables available to the
+	// container.
+	RestrictEnvVars bool
 }
 
 func (cc ContainerConfig) ResourceRequirements() corev1.ResourceRequirements {

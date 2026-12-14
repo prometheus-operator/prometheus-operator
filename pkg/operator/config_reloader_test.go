@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -278,6 +279,54 @@ func TestCreateConfigReloaderWithZone(t *testing.T) {
 				}
 			}
 			assert.Equal(t, tc.expectEnVar, found)
+		})
+	}
+}
+
+func TestCreateConfigReloaderRestrictEnvVars(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		restrictEnvVars bool
+		options         []ReloaderOption
+		expectedArg     string
+	}{
+		{
+			name: "not restricted",
+		},
+		{
+			name:            "restricted",
+			restrictEnvVars: true,
+			expectedArg:     "--allowed-environment-variables=POD_NAME",
+		},
+		{
+			name:            "restricted with daemonset mode",
+			restrictEnvVars: true,
+			options:         []ReloaderOption{WithDaemonSetMode()},
+			expectedArg:     "--allowed-environment-variables=POD_NAME,NODE_NAME,SHARD",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reloaderConfigCopy := reloaderConfig
+			reloaderConfigCopy.RestrictEnvVars = tc.restrictEnvVars
+
+			container := CreateConfigReloader(
+				"config-reloader",
+				append([]ReloaderOption{ReloaderConfig(reloaderConfigCopy)}, tc.options...)...,
+			)
+
+			var found []string
+			for _, arg := range container.Args {
+				if strings.HasPrefix(arg, "--allowed-environment-variables=") {
+					found = append(found, arg)
+				}
+			}
+
+			if tc.expectedArg == "" {
+				assert.Empty(t, found)
+				return
+			}
+
+			assert.Equal(t, []string{tc.expectedArg}, found)
 		})
 	}
 }
