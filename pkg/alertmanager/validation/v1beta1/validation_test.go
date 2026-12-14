@@ -1286,6 +1286,74 @@ func TestValidateEmailAlertmanagerConfig(t *testing.T) {
 			},
 			expectErr: false,
 		},
+		{
+			name: "Test fail to validate email config - threading with References header",
+			in: &monitoringv1beta1.AlertmanagerConfig{
+				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1beta1.Receiver{
+						{
+							Name: "email",
+							EmailConfigs: []monitoringv1beta1.EmailConfig{
+								{
+									To:        new("a"),
+									Smarthost: new("smtpserver:587"),
+									Threading: &monitoringv1beta1.EmailThreadingConfig{ThreadByDate: monitoringv1beta1.ThreadByDateTypeDaily},
+									Headers: []monitoringv1beta1.KeyValue{
+										{Key: "References", Value: "bar"},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "Test fail to validate email config - threading with In-Reply-To header",
+			in: &monitoringv1beta1.AlertmanagerConfig{
+				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1beta1.Receiver{
+						{
+							Name: "email",
+							EmailConfigs: []monitoringv1beta1.EmailConfig{
+								{
+									To:        new("a"),
+									Smarthost: new("smtpserver:587"),
+									Threading: &monitoringv1beta1.EmailThreadingConfig{ThreadByDate: monitoringv1beta1.ThreadByDateTypeDaily},
+									Headers: []monitoringv1beta1.KeyValue{
+										{Key: "in-reply-to", Value: "bar"},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "Test validate email config - References header without threading",
+			in: &monitoringv1beta1.AlertmanagerConfig{
+				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1beta1.Receiver{
+						{
+							Name: "email",
+							EmailConfigs: []monitoringv1beta1.EmailConfig{
+								{
+									To:        new("a"),
+									Smarthost: new("smtpserver:587"),
+									Headers: []monitoringv1beta1.KeyValue{
+										{Key: "References", Value: "bar"},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectErr: false,
+		},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
