@@ -59,6 +59,18 @@ type QueueConfigApplyConfiguration struct {
 	// sampleAgeLimit drops samples older than the limit.
 	// It requires Prometheus >= v2.50.0 or Thanos >= v0.32.0.
 	SampleAgeLimit *monitoringv1.Duration `json:"sampleAgeLimit,omitempty"`
+	// shardByLabels defines an optional list of label names used to assign
+	// series to shards instead of hashing by internal series reference ID.
+	// Series sharing the same values for these labels are grouped together,
+	// improving batch locality and Remote Write 2.0 symbol-table deduplication.
+	//
+	// This is an *experimental feature*, it may change in any upcoming release
+	// in a breaking way.
+	//
+	// It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+	//
+	// Empty or duplicate label names are rejected by CRD validation.
+	ShardByLabels []monitoringv1.LabelName `json:"shardByLabels,omitempty"`
 }
 
 // QueueConfigApplyConfiguration constructs a declarative configuration of the QueueConfig type for use with
@@ -144,5 +156,15 @@ func (b *QueueConfigApplyConfiguration) WithRetryOnRateLimit(value bool) *QueueC
 // If called multiple times, the SampleAgeLimit field is set to the value of the last call.
 func (b *QueueConfigApplyConfiguration) WithSampleAgeLimit(value monitoringv1.Duration) *QueueConfigApplyConfiguration {
 	b.SampleAgeLimit = &value
+	return b
+}
+
+// WithShardByLabels adds the given value to the ShardByLabels field in the declarative configuration
+// and returns the receiver, so that objects can be build by chaining "With" function invocations.
+// If called multiple times, values provided by each call will be appended to the ShardByLabels field.
+func (b *QueueConfigApplyConfiguration) WithShardByLabels(values ...monitoringv1.LabelName) *QueueConfigApplyConfiguration {
+	for i := range values {
+		b.ShardByLabels = append(b.ShardByLabels, values[i])
+	}
 	return b
 }

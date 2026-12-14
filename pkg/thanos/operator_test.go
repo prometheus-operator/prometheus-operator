@@ -328,6 +328,19 @@ func TestCreateOrUpdateRulerConfigSecret(t *testing.T) {
 			},
 			golden: "mode_remote_write_config.golden",
 		},
+		{
+			name:    "shard_by_labels not supported in any thanos version",
+			version: operator.DefaultThanosVersion,
+			remoteWrite: []monitoringv1.RemoteWriteSpec{
+				{
+					URL: "http://example.com",
+					QueueConfig: &monitoringv1.QueueConfig{
+						ShardByLabels: []monitoringv1.LabelName{"job"},
+					},
+				},
+			},
+			golden: "shard_by_labels_remote_write_config.golden",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cs := fake.NewClientset(

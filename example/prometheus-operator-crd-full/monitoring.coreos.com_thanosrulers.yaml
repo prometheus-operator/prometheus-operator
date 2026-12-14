@@ -5774,6 +5774,28 @@ spec:
                             It requires Prometheus >= v2.50.0 or Thanos >= v0.32.0.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
+                        shardByLabels:
+                          description: |-
+                            shardByLabels defines an optional list of label names used to assign
+                            series to shards instead of hashing by internal series reference ID.
+                            Series sharing the same values for these labels are grouped together,
+                            improving batch locality and Remote Write 2.0 symbol-table deduplication.
+
+                            This is an *experimental feature*, it may change in any upcoming release
+                            in a breaking way.
+
+                            It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+
+                            Empty or duplicate label names are rejected by CRD validation.
+                          items:
+                            description: |-
+                              LabelName is a valid Prometheus label name.
+                              For Prometheus 3.x, a label name is valid if it contains UTF-8 characters.
+                              For Prometheus 2.x, a label name is only valid if it contains ASCII characters, letters, numbers, as well as underscores.
+                            minLength: 1
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: set
                       type: object
                       x-kubernetes-validations:
                       - message: minShards must be less than or equal to maxShards
