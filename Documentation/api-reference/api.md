@@ -18401,10 +18401,7 @@ It requires Prometheus &gt;= v2.50.0 or Thanos &gt;= v0.32.0.</p>
 series to shards instead of hashing by internal series reference ID.
 Series sharing the same values for these labels are grouped together,
 improving batch locality and Remote Write 2.0 symbol-table deduplication.</p>
-<p>This is an <em>experimental feature</em>, it may change in any upcoming release
-in a breaking way.</p>
 <p>It requires Prometheus &gt;= v3.17.0. Currently not supported by Thanos.</p>
-<p>Empty or duplicate label names are rejected by CRD validation.</p>
 </td>
 </tr>
 </tbody>

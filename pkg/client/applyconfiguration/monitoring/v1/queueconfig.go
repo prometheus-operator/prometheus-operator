@@ -64,12 +64,7 @@ type QueueConfigApplyConfiguration struct {
 	// Series sharing the same values for these labels are grouped together,
 	// improving batch locality and Remote Write 2.0 symbol-table deduplication.
 	//
-	// This is an *experimental feature*, it may change in any upcoming release
-	// in a breaking way.
-	//
 	// It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
-	//
-	// Empty or duplicate label names are rejected by CRD validation.
 	ShardByLabels []monitoringv1.LabelName `json:"shardByLabels,omitempty"`
 }
 
