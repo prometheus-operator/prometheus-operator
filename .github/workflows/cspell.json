@@ -317,6 +317,7 @@
     "portworx",
     "preconfigured",
     "privs",
+    "prom",
     "promagent",
     "prometheus",
     "prometheusagent",
@@ -436,7 +437,9 @@
     "Ekudomsuk",
     "AWSHTTP",
     "nodev",
+    "noreply",
     "nosuid",
+    "prerelease",
     "distroless"
   ]
 }
