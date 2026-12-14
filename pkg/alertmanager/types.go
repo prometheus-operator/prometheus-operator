@@ -273,6 +273,7 @@ type authorization struct {
 
 type basicAuth struct {
 	Username     string `yaml:"username,omitempty"`
+	UsernameFile string `yaml:"username_file,omitempty"`
 	Password     string `yaml:"password,omitempty"`
 	PasswordFile string `yaml:"password_file,omitempty"`
 }

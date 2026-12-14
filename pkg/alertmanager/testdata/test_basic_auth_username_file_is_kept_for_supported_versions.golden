@@ -1,0 +1,3 @@
+basic_auth:
+  username_file: /etc/alertmanager/username
+  password_file: /etc/alertmanager/password
