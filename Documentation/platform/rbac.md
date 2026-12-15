@@ -187,13 +187,25 @@ As the Prometheus Operator works extensively with its `customresourcedefinitions
 
 The operator materializes Alertmanager, Prometheus and ThanosRuler objects as `statefulsets` therefore all changes to an Alertmanager or Prometheus object result in a change to the matching `statefulsets`, which means all actions must be permitted.
 
-Additionally as the Prometheus Operator generates configurations, it requires all actions on `configmaps` and `secrets`.
+To manage generated configurations, the Operator uses `get`, `list`, `watch`, `create`, `update` and `delete` on `configmaps` and `secrets`.
 
 When the Prometheus Operator performs version migrations from one version of Prometheus or Alertmanager to the other, it needs to `list pods` running an old version and `delete` those.
 
 The Prometheus Operator reconciles `services` called `prometheus-operated` and `alertmanager-operated`, which are used as governing `Service`s for the `StatefulSet`s. To perform this reconciliation it needs the permission to `get`, `create`, `update` and `delete` these `services`.
 
 As the kubelet is currently not self-hosted, the Prometheus Operator has a feature to synchronize the IPs of the kubelets into an `Endpoints` object, which requires access to `list` and `watch` of `nodes` (kubelets) and `create` and `update` for the `endpoints` resource.
+
+### Restricting the Operator to one namespace
+
+For example, to manage workloads only in the `monitoring` namespace, set `--namespaces=monitoring` and check that no resource-specific namespace flags override it.
+This limits what the Operator watches. To limit what its service account can do, configure the bindings separately:
+
+* Replace the example `ClusterRoleBinding` with a `RoleBinding` in `monitoring` that references the `prometheus-operator` `ClusterRole`. Use the service account's actual namespace in the binding's subject, even if the Operator runs elsewhere.
+* Grant the required cluster-scoped permissions separately with a dedicated `ClusterRole` and `ClusterRoleBinding`. A `RoleBinding` cannot grant access to cluster-scoped resources such as `namespaces`, `nodes` or `storageclasses`.
+* If you use `--kubelet-service` in another namespace, grant the permissions needed to manage the kubelet Service and its endpoints in that namespace separately.
+
+Kubernetes RBAC permissions are additive. Keeping the original cluster-wide binding would still grant access to Secrets in every namespace.
+Even within `monitoring`, these permissions cover all Secrets, including those the Operator did not create.
 
 ## Prometheus RBAC
 
