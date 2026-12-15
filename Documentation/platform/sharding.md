@@ -126,7 +126,7 @@ spec:
     whenScaled: Retain
 ```
 
-Retained shards continue running and can be queried via the Thanos sidecar and querier alongside the active shards. By default, the operator deletes them once the Prometheus retention time (`spec.retention`, `24h` if unset) has been reached. This can be overridden with the `retain.retentionPeriod` field:
+Retained shards continue running and can be queried via the Thanos sidecar and querier alongside the active shards. By default, the operator deletes them once the Prometheus retention time has been reached. This can be overridden with the `retain.retentionPeriod` field:
 
 ```yaml
 apiVersion: monitoring.coreos.com/v1
