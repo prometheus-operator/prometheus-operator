@@ -53,6 +53,10 @@ func TestMakeRulesConfigMaps(t *testing.T) {
 	t.Run("shouldDropKeepFiringForFieldForUnsupportedPrometheusVersion", shouldDropKeepFiringForFieldForUnsupportedPrometheusVersion)
 	t.Run("shouldDropGroupLabelsForUnsupportedPrometheusVersion", shouldDropGroupLabelsForUnsupportedPrometheusVersion)
 	t.Run("shouldAcceptRuleWithGroupLabels", shouldAcceptRuleWithGroupLabels)
+	t.Run("shouldAcceptRuleWithMetadataPrometheus", shouldAcceptRuleWithMetadataPrometheus)
+	t.Run("shouldLowercaseMetadataType", shouldLowercaseMetadataType)
+	t.Run("shouldDropMetadataForUnsupportedPrometheusVersion", shouldDropMetadataForUnsupportedPrometheusVersion)
+	t.Run("shouldRejectRuleWithMetadataOnAlertingRule", shouldRejectRuleWithMetadataOnAlertingRule)
 
 	// Thanos features
 	t.Run("shouldAcceptRuleWithValidPartialResponseStrategyValue", shouldAcceptRuleWithValidPartialResponseStrategyValue)
@@ -65,6 +69,7 @@ func TestMakeRulesConfigMaps(t *testing.T) {
 	t.Run("shouldDropQueryOffsetFieldForUnsupportedThanosVersion", shouldDropQueryOffsetFieldForUnsupportedThanosVersion)
 	t.Run("shouldDropGroupLabelsForUnsupportedThanosVersion", shouldDropGroupLabelsForUnsupportedThanosVersion)
 	t.Run("shouldAcceptRuleWithGroupLabelsThanos", shouldAcceptRuleWithGroupLabelsThanos)
+	t.Run("shouldDropMetadataForThanos", shouldDropMetadataForThanos)
 
 	// UTF-8 validation.
 	t.Run("UTF8Validation", TestUTF8Validation)
@@ -645,6 +650,139 @@ func shouldAcceptRuleWithGroupLabels(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, content, "key", "expected group labels to be present in PrometheusRule")
 	require.Contains(t, content, "value", "expected group labels to be present in PrometheusRule")
+}
+
+func shouldAcceptRuleWithMetadataPrometheus(t *testing.T) {
+	rules := &monitoringv1.PrometheusRule{
+		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
+			{
+				Name: "group",
+				Rules: []monitoringv1.Rule{
+					{
+						Record: "metric",
+						Expr:   intstr.FromString("vector(1)"),
+						Metadata: &monitoringv1.RuleMetadata{
+							Help: "Number of things.",
+							Type: "counter",
+							Unit: "seconds",
+						},
+					},
+				},
+			},
+		}},
+	}
+
+	promVersion, _ := semver.ParseTolerant(DefaultPrometheusVersion)
+	pr := newRuleSelectorForConfigGeneration(PrometheusFormat, promVersion)
+	content, err := pr.generateRulesConfiguration(rules)
+	require.NoError(t, err)
+	require.Contains(t, content, "metadata:", "expected `metadata` to be present in PrometheusRule")
+	require.Contains(t, content, "help: Number of things.", "expected `help` to be present in PrometheusRule")
+	require.Contains(t, content, "type: counter", "expected `type` to be present in PrometheusRule")
+	require.Contains(t, content, "unit: seconds", "expected `unit` to be present in PrometheusRule")
+}
+
+func shouldLowercaseMetadataType(t *testing.T) {
+	rules := &monitoringv1.PrometheusRule{
+		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
+			{
+				Name: "group",
+				Rules: []monitoringv1.Rule{
+					{
+						Record: "metric",
+						Expr:   intstr.FromString("vector(1)"),
+						Metadata: &monitoringv1.RuleMetadata{
+							Type: "GaugeHistogram",
+						},
+					},
+				},
+			},
+		}},
+	}
+
+	promVersion, _ := semver.ParseTolerant(DefaultPrometheusVersion)
+	pr := newRuleSelectorForConfigGeneration(PrometheusFormat, promVersion)
+	content, err := pr.generateRulesConfiguration(rules)
+	require.NoError(t, err)
+	require.Contains(t, content, "type: gaugehistogram", "expected `type` to be lowercased in PrometheusRule")
+}
+
+func shouldDropMetadataForUnsupportedPrometheusVersion(t *testing.T) {
+	rules := &monitoringv1.PrometheusRule{
+		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
+			{
+				Name: "group",
+				Rules: []monitoringv1.Rule{
+					{
+						Record: "metric",
+						Expr:   intstr.FromString("vector(1)"),
+						Metadata: &monitoringv1.RuleMetadata{
+							Help: "Number of things.",
+							Type: "counter",
+							Unit: "seconds",
+						},
+					},
+				},
+			},
+		}},
+	}
+
+	promVersion, _ := semver.ParseTolerant("v3.16.0")
+	pr := newRuleSelectorForConfigGeneration(PrometheusFormat, promVersion)
+	content, err := pr.generateRulesConfiguration(rules)
+	require.NoError(t, err)
+	require.NotContains(t, content, "metadata", "expected `metadata` not to be present in PrometheusRule")
+}
+
+func shouldDropMetadataForThanos(t *testing.T) {
+	rules := &monitoringv1.PrometheusRule{
+		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
+			{
+				Name: "group",
+				Rules: []monitoringv1.Rule{
+					{
+						Record: "metric",
+						Expr:   intstr.FromString("vector(1)"),
+						Metadata: &monitoringv1.RuleMetadata{
+							Help: "Number of things.",
+							Type: "counter",
+							Unit: "seconds",
+						},
+					},
+				},
+			},
+		}},
+	}
+
+	thanosVersion, _ := semver.ParseTolerant(DefaultThanosVersion)
+	pr := newRuleSelectorForConfigGeneration(ThanosFormat, thanosVersion)
+	content, err := pr.generateRulesConfiguration(rules)
+	require.NoError(t, err)
+	require.NotContains(t, content, "metadata", "expected `metadata` not to be present in PrometheusRule")
+}
+
+func shouldRejectRuleWithMetadataOnAlertingRule(t *testing.T) {
+	rules := &monitoringv1.PrometheusRule{
+		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
+			{
+				Name: "group",
+				Rules: []monitoringv1.Rule{
+					{
+						Alert: "alert",
+						Expr:  intstr.FromString("vector(1)"),
+						Metadata: &monitoringv1.RuleMetadata{
+							Help: "Number of things.",
+						},
+					},
+				},
+			},
+		}},
+	}
+
+	promVersion, _ := semver.ParseTolerant(DefaultPrometheusVersion)
+	pr := newRuleSelectorForConfigGeneration(PrometheusFormat, promVersion)
+	_, err := pr.generateRulesConfiguration(rules)
+	require.Error(t, err)
 }
 
 func TestUTF8Validation(t *testing.T) {
