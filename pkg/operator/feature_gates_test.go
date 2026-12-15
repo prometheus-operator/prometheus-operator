@@ -65,3 +65,15 @@ func TestUpdateFeatureGates(t *testing.T) {
 		})
 	}
 }
+
+func TestSilenceCRDFeatureGate(t *testing.T) {
+	cfg := DefaultConfig("100m", "100Mi")
+
+	require.False(t, cfg.Gates.Enabled(SilenceCRDFeature))
+
+	err := cfg.Gates.UpdateFeatureGates(map[string]bool{
+		"SilenceCRD": true,
+	})
+	require.NoError(t, err)
+	require.True(t, cfg.Gates.Enabled(SilenceCRDFeature))
+}
