@@ -28,6 +28,14 @@ import (
 )
 
 const (
+	// ConfigReloaderContainerName is the name of the config-reloader
+	// container.
+	ConfigReloaderContainerName = "config-reloader"
+
+	// InitConfigReloaderContainerName is the name of the config-reloader init
+	// container.
+	InitConfigReloaderContainerName = "init-config-reloader"
+
 	configReloaderPort     = 8080
 	initConfigReloaderPort = 8081
 
@@ -77,6 +85,7 @@ type ConfigReloader struct {
 	watchedDirectories []string
 	useSignal          bool
 	withNodeNameEnv    bool
+	containers         []corev1.Container
 }
 
 type ReloaderOption = func(*ConfigReloader)
@@ -222,14 +231,33 @@ func InzoneShard(isp *int32) ReloaderOption {
 	}
 }
 
-// CreateConfigReloader returns the definition of the config-reloader
-// container.
-func CreateConfigReloader(name string, options ...ReloaderOption) corev1.Container {
-	configReloader := ConfigReloader{name: name}
-	portName := "reloader-web"
+// EnvVarNamesFromContainer allows the config-reloader to use the environment
+// variables defined in the container from the list which has the same name as
+// the config-reloader container (e.g. a user-provided container override).
+// It has effect only when the RestrictEnvVars option of the container config
+// is enabled.
+// Environment variables defined via envFrom aren't included since their names
+// can't be determined without resolving the referenced resources.
+func EnvVarNamesFromContainer(containers []corev1.Container) ReloaderOption {
+	return func(c *ConfigReloader) {
+		c.containers = append(c.containers, containers...)
+	}
+}
 
+// CreateConfigReloader returns the definition of the config-reloader
+// container. The container is named "init-config-reloader" when the
+// InitContainer option is set, "config-reloader" otherwise.
+func CreateConfigReloader(options ...ReloaderOption) corev1.Container {
+	var configReloader ConfigReloader
 	for _, option := range options {
 		option(&configReloader)
+	}
+
+	configReloader.name = ConfigReloaderContainerName
+	portName := "reloader-web"
+	if configReloader.initContainer {
+		configReloader.name = InitConfigReloaderContainerName
+		portName = "reloader-init"
 	}
 
 	var (
@@ -255,7 +283,6 @@ func CreateConfigReloader(name string, options ...ReloaderOption) corev1.Contain
 	}
 
 	if configReloader.initContainer {
-		portName = "reloader-init"
 		args = append(args, fmt.Sprintf("--watch-interval=%d", 0))
 	}
 
@@ -361,11 +388,29 @@ func CreateConfigReloader(name string, options ...ReloaderOption) corev1.Contain
 		for _, envVar := range envVars {
 			allowedEnvVars = append(allowedEnvVars, envVar.Name)
 		}
+
+		// Add the environment variables defined in the container with the
+		// same name (e.g. a user-provided container override), skipping
+		// duplicates.
+		for _, container := range configReloader.containers {
+			if container.Name != configReloader.name {
+				continue
+			}
+
+			for _, envVar := range container.Env {
+				if envVar.Name == "" || slices.Contains(allowedEnvVars, envVar.Name) {
+					continue
+				}
+				allowedEnvVars = append(allowedEnvVars, envVar.Name)
+			}
+		}
+		slices.Sort(allowedEnvVars)
+
 		args = append(args, fmt.Sprintf("--allowed-environment-variables=%s", strings.Join(allowedEnvVars, ",")))
 	}
 
 	c := corev1.Container{
-		Name:                     name,
+		Name:                     configReloader.name,
 		Image:                    configReloader.config.Image,
 		ImagePullPolicy:          configReloader.imagePullPolicy,
 		TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,

@@ -40,7 +40,6 @@ func TestCreateConfigReloaderEnableProbes(t *testing.T) {
 	reloaderConfigCopy.EnableProbes = true
 	containerName := "config-reloader"
 	var container = CreateConfigReloader(
-		containerName,
 		ReloaderConfig(reloaderConfigCopy),
 		ReloaderURL(url.URL{
 			Scheme: "http",
@@ -73,14 +72,13 @@ func TestCreateInitConfigReloaderEnableProbes(t *testing.T) {
 	reloaderConfigCopy.EnableProbes = true
 	initContainerName := "init-config-reloader"
 	var container = CreateConfigReloader(
-		initContainerName,
+		InitContainer(),
 		ReloaderConfig(reloaderConfigCopy),
 		ReloaderURL(url.URL{
 			Scheme: "http",
 			Host:   "localhost:9093",
 			Path:   "/-/reload",
 		}),
-		InitContainer(),
 	)
 
 	if container.Name != "init-config-reloader" {
@@ -104,9 +102,8 @@ func TestCreateInitConfigReloader(t *testing.T) {
 	initContainerName := "init-config-reloader"
 	expectedImagePullPolicy := corev1.PullAlways
 	var container = CreateConfigReloader(
-		initContainerName,
-		ReloaderConfig(reloaderConfig),
 		InitContainer(),
+		ReloaderConfig(reloaderConfig),
 		ImagePullPolicy(corev1.PullAlways),
 	)
 
@@ -161,7 +158,6 @@ func TestCreateConfigReloader(t *testing.T) {
 	shard := int32(1)
 	expectedImagePullPolicy := corev1.PullAlways
 	var container = CreateConfigReloader(
-		containerName,
 		ReloaderConfig(reloaderConfig),
 		ReloaderURL(url.URL{
 			Scheme: "http",
@@ -239,7 +235,6 @@ func TestCreateConfigReloader(t *testing.T) {
 
 func TestCreateConfigReloaderForDaemonSet(t *testing.T) {
 	var container = CreateConfigReloader(
-		"config-reloader",
 		WithDaemonSetMode(),
 	)
 
@@ -266,7 +261,6 @@ func TestCreateConfigReloaderWithZone(t *testing.T) {
 	} {
 		t.Run(tc.zone, func(t *testing.T) {
 			container := CreateConfigReloader(
-				"config-reloader",
 				ReloaderConfig(reloaderConfig),
 				Zone(tc.zone),
 			)
@@ -302,7 +296,55 @@ func TestCreateConfigReloaderRestrictEnvVars(t *testing.T) {
 			name:            "restricted with daemonset mode",
 			restrictEnvVars: true,
 			options:         []ReloaderOption{WithDaemonSetMode()},
-			expectedArg:     "--allowed-environment-variables=POD_NAME,NODE_NAME,SHARD",
+			expectedArg:     "--allowed-environment-variables=NODE_NAME,POD_NAME,SHARD",
+		},
+		{
+			name:            "not restricted with container override",
+			restrictEnvVars: false,
+			options: []ReloaderOption{
+				EnvVarNamesFromContainer([]corev1.Container{
+					{Name: ConfigReloaderContainerName, Env: []corev1.EnvVar{{Name: "FOO"}}},
+				}),
+			},
+		},
+		{
+			name:            "restricted with container override",
+			restrictEnvVars: true,
+			options: []ReloaderOption{
+				EnvVarNamesFromContainer([]corev1.Container{
+					{Name: "other", Env: []corev1.EnvVar{{Name: "OTHER"}}},
+					{
+						Name: ConfigReloaderContainerName,
+						Env:  []corev1.EnvVar{{Name: "FOO"}, {Name: "POD_NAME"}, {Name: "BAR"}, {Name: "FOO"}},
+						EnvFrom: []corev1.EnvFromSource{
+							{ConfigMapRef: &corev1.ConfigMapEnvSource{LocalObjectReference: corev1.LocalObjectReference{Name: "cm"}}},
+						},
+					},
+				}),
+			},
+			expectedArg: "--allowed-environment-variables=BAR,FOO,POD_NAME",
+		},
+		{
+			name:            "restricted init container with override passed before InitContainer()",
+			restrictEnvVars: true,
+			options: []ReloaderOption{
+				EnvVarNamesFromContainer([]corev1.Container{
+					{Name: ConfigReloaderContainerName, Env: []corev1.EnvVar{{Name: "FOO"}}},
+					{Name: InitConfigReloaderContainerName, Env: []corev1.EnvVar{{Name: "BAR"}}},
+				}),
+				InitContainer(),
+			},
+			expectedArg: "--allowed-environment-variables=BAR,POD_NAME",
+		},
+		{
+			name:            "restricted with override of another reloader container",
+			restrictEnvVars: true,
+			options: []ReloaderOption{
+				EnvVarNamesFromContainer([]corev1.Container{
+					{Name: InitConfigReloaderContainerName, Env: []corev1.EnvVar{{Name: "FOO"}}},
+				}),
+			},
+			expectedArg: "--allowed-environment-variables=POD_NAME",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -310,7 +352,6 @@ func TestCreateConfigReloaderRestrictEnvVars(t *testing.T) {
 			reloaderConfigCopy.RestrictEnvVars = tc.restrictEnvVars
 
 			container := CreateConfigReloader(
-				"config-reloader",
 				append([]ReloaderOption{ReloaderConfig(reloaderConfigCopy)}, tc.options...)...,
 			)
 

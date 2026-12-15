@@ -4027,3 +4027,54 @@ func TestGoogleIAMCredentialsVolumes(t *testing.T) {
 		})
 	}
 }
+
+func TestConfigReloaderRestrictEnvVars(t *testing.T) {
+	p := monitoringv1.Prometheus{
+		Spec: monitoringv1.PrometheusSpec{
+			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+				Containers: []corev1.Container{
+					{
+						Name: operator.ConfigReloaderContainerName,
+						Env:  []corev1.EnvVar{{Name: "FOO", Value: "foo"}},
+					},
+				},
+				InitContainers: []corev1.Container{
+					{
+						Name: operator.InitConfigReloaderContainerName,
+						Env:  []corev1.EnvVar{{Name: "BAR", Value: "bar"}},
+					},
+				},
+			},
+		},
+	}
+
+	cg, err := prompkg.NewConfigGenerator(prompkg.NewLogger(), &p)
+	require.NoError(t, err)
+
+	config := defaultTestConfig
+	config.ReloaderConfig.RestrictEnvVars = true
+
+	sset, err := makeStatefulSet("test", &p, config, cg, nil, "", 0, &operator.ShardedSecret{})
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		containers  []corev1.Container
+		name        string
+		expectedArg string
+	}{
+		{
+			containers:  sset.Spec.Template.Spec.Containers,
+			name:        operator.ConfigReloaderContainerName,
+			expectedArg: "--allowed-environment-variables=FOO,POD_NAME,SHARD",
+		},
+		{
+			containers:  sset.Spec.Template.Spec.InitContainers,
+			name:        operator.InitConfigReloaderContainerName,
+			expectedArg: "--allowed-environment-variables=BAR,POD_NAME,SHARD",
+		},
+	} {
+		idx := slices.IndexFunc(tc.containers, func(c corev1.Container) bool { return c.Name == tc.name })
+		require.NotEqual(t, -1, idx, "container %q not found", tc.name)
+		require.Contains(t, tc.containers[idx].Args, tc.expectedArg)
+	}
+}
