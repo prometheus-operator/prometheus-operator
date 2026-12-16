@@ -80,7 +80,7 @@ spec:
 
 ### Topology-aware sharding
 
-> **Beta:** Topology-aware sharding requires the `PrometheusTopologySharding` feature gate to be enabled on the operator.
+> **Beta:** Topology-aware sharding requires the `PrometheusTopologySharding` feature gate (enabled by default).
 
 In multi-zone clusters, the default address-based sharding distributes targets without regard for their zone, which can generate costly cross-zone traffic. Topology-aware sharding pins each Prometheus shard to a specific zone so that it only scrapes targets local to that zone.
 
@@ -111,7 +111,7 @@ With this configuration and 4 shards across 2 zones, shards 0 and 2 are schedule
 
 ### Retaining shards
 
-> **Beta:** Shard retention requires the `PrometheusShardRetentionPolicy` feature gate to be enabled on the operator.
+> **Beta:** Shard retention requires the `PrometheusShardRetentionPolicy` feature gate (enabled by default).
 
 When scaling down the number of shards, the pods from the removed shards are deleted by default along with access to their historical data. To preserve scaled-down shards so their data remains queryable until the retention duration expires, set `.spec.shardRetentionPolicy.whenScaled` to `Retain`:
 
@@ -135,14 +135,14 @@ metadata:
   name: prometheus
 spec:
   shards: 2
-  retentionSize: 100Gi
+  retentionSize: 100GiB
   shardRetentionPolicy:
     whenScaled: Retain
     retain:
       retentionPeriod: 7d
 ```
 
-> **Note:** If the Prometheus resource uses size-based retention only (no retention time configured), retained shards are kept forever by default.
+> **Note:** If the Prometheus resource doesn't use time-based retention (`spec.retentionSize` or `spec.retentionPercentage` set without `spec.retention`), retained shards are kept forever by default.
 
 ## Example
 
