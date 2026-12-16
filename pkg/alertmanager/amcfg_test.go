@@ -11559,6 +11559,33 @@ func TestSanitizeMSTeamsV2Config(t *testing.T) {
 	}
 }
 
+func TestSanitizeSlackConfigURLs(t *testing.T) {
+	logger := newNopLogger(t)
+	version := semver.MustParse("0.30.0")
+
+	webhook := slackConfig{APIURL: "invalid-webhook-token"}
+	err := webhook.sanitize(version, logger)
+	require.ErrorContains(t, err, "invalid 'api_url'")
+	require.NotContains(t, err.Error(), webhook.APIURL)
+
+	app := slackConfig{AppURL: "invalid-app-url"}
+	err = app.sanitize(version, logger)
+	require.ErrorContains(t, err, "invalid 'app_url'")
+	require.NotContains(t, err.Error(), app.AppURL)
+
+	// Alertmanager provides template functions that text/template doesn't know.
+	const link = `https://example.com/{{ .CommonLabels.alertname | toLower }}`
+	config := slackConfig{
+		AppURL:    "https://slack.com/api/",
+		TitleLink: link,
+		IconURL:   link,
+		ImageURL:  link,
+		ThumbURL:  link,
+		Actions:   []slackAction{{URL: link}},
+	}
+	require.NoError(t, config.sanitize(version, logger))
+}
+
 func TestSanitizeSlackConfig(t *testing.T) {
 	logger := newNopLogger(t)
 
@@ -11610,7 +11637,7 @@ func TestSanitizeSlackConfig(t *testing.T) {
 					{
 						SlackConfigs: []*slackConfig{
 							{
-								APIURL:     "www.test.com",
+								APIURL:     "https://example.com",
 								APIURLFile: "/test",
 							},
 						},
