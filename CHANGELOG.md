@@ -1,3 +1,8 @@
+## UNRELEASED
+
+* [FEATURE] Add `--config-reloader-restrict-envvars` CLI argument to the Prometheus operator binary. When enabled, the operator provides to the config-reloader sidecar the list of environment variables which are allowed to be expanded, using the `$(<VAR>)` syntax, in the configuration files. The list is built from the environment variables injected by the operator + those added using strategic merge patch (variables injected from configmaps or secrets using `envFrom` aren't supported). It requires a version of the config-reloader image with support for the `--allowed-environment-variables` CLI argument. #9104
+* [FEATURE] Add the `--allowed-environment-variables` CLI argument to the configuration reloader binary. #9104
+
 ## 0.96.0 / 2026-12-14
 
 > [!NOTE]
