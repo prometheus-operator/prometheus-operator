@@ -15,6 +15,11 @@ description: Role-based access control for the Prometheus operator
 
 ## Prometheus Operator RBAC
 
+The Prometheus Operator can discover and reconcile resources in the `monitoring.coreos.com` API group across all namespaces or in a specific set of namespaces.
+You can also configure which namespaces the Operator watches for individual resource types.
+
+### Cluster-scoped Operator
+
 In order for the Prometheus Operator to work in an RBAC based authorization environment, a `ClusterRole` with access to all the resources the Operator requires for the Kubernetes API needs to be created. This section is intended to describe, why the specified rules are required.
 
 Here is a ready to use manifest of a `ClusterRole` that can be used to start the Prometheus Operator:
@@ -196,24 +201,19 @@ The Prometheus Operator reconciles `services` called `prometheus-operated` and `
 
 As the kubelet is currently not self-hosted, the Prometheus Operator has a feature to synchronize the IPs of the kubelets into an `Endpoints` object, which requires access to `list` and `watch` of `nodes` (kubelets) and `create` and `update` for the `endpoints` resource.
 
-### Restricting the Operator to one namespace
+### Namespace-scoped Operator
 
-The example manifests grant the Prometheus Operator access across the cluster.
-To manage workloads only in the `monitoring` namespace, limit both what the Operator watches and what its ServiceAccount can do.
-
+In this example, the Operator runs in the `monitoring` namespace and reconciles resources only in that namespace.
 Set `--namespaces=monitoring` to limit what the Operator watches.
-Leave `--prometheus-instance-namespaces`, `--alertmanager-instance-namespaces`, `--alertmanager-config-namespaces` and `--thanos-ruler-instance-namespaces` unset.
-Each of these flags takes precedence over `--namespaces` for its resources.
+This flag does not restrict the permissions of its ServiceAccount.
 
-Configure the ServiceAccount's permissions separately.
+1. Create the `prometheus-operator` ServiceAccount in `monitoring` and use it in the Operator's Deployment.
+2. Replace the Operator's `ClusterRoleBinding` in the [example](#example) with a `RoleBinding` in `monitoring` that binds the `prometheus-operator` ClusterRole shown above to that ServiceAccount.
+3. Use a separate `ClusterRole` and `ClusterRoleBinding` to grant the ServiceAccount `get` on `namespaces` with `resourceNames: ["monitoring"]`. This lets the Operator poll the `monitoring` namespace without listing or watching all namespaces.
+4. To let the Operator check that a referenced StorageClass exists, add a separate rule granting `get` on `storageclasses` to the ClusterRole from step 3.
 
-* Replace the example `ClusterRoleBinding` with a `RoleBinding` in `monitoring` that references the `prometheus-operator` `ClusterRole`. In the binding's subject, specify the namespace of the Operator's ServiceAccount, which can differ from `monitoring`.
-* A `RoleBinding` cannot grant access to cluster-scoped resources. Use a separate `ClusterRole` and `ClusterRoleBinding` to grant `get` on `namespaces` with `resourceNames: ["monitoring"]`. This lets the Operator poll that namespace without listing or watching all namespaces.
-* In that separate `ClusterRole`, grant `get` on `storageclasses` if you want the Operator to check that a referenced StorageClass exists. If you use `--kubelet-service`, include the example's `list` and `watch` permissions on `nodes`.
-* If `--kubelet-service` points to another namespace, grant permission to manage the Service and its Endpoints in that namespace. With `--kubelet-endpointslice`, grant `get`, `list`, `create`, `update` and `delete` on `endpointslices` in the `discovery.k8s.io` API group in the Service's namespace.
-
-Kubernetes RBAC permissions are additive. Keeping the original cluster-wide binding would still grant access to Secrets in every namespace.
-Even within `monitoring`, these permissions cover all Secrets, including those the Operator did not create.
+Kubernetes RBAC permissions are additive. If the ServiceAccount retains a cluster-wide binding to the `prometheus-operator` ClusterRole, it can still access Secrets in every namespace.
+With only the bindings above, the Operator can access all Secrets in `monitoring`, including those it did not create.
 
 ## Prometheus RBAC
 
