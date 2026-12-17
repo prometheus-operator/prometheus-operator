@@ -1,3 +1,7 @@
+## UNRELEASED
+
+* [CHANGE] Ignore the `bearerToken` field in remote-write configuration. The field is strongly discouraged for security reasons, users should adopt the `authorization` field instead. #xxx
+
 ## 0.96.0 / 2026-12-14
 
 > [!NOTE]

@@ -2577,8 +2577,7 @@ func (cg *ConfigGenerator) generateK8SSDConfig(
 
 		//nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
 		if apiserverConfig.BearerToken != "" {
-			cg.logger.Warn("'bearerToken' is deprecated, use 'authorization' instead.")
-			k8sSDConfig = append(k8sSDConfig, yaml.MapItem{Key: "bearer_token", Value: apiserverConfig.BearerToken})
+			cg.logger.Warn("'bearerToken' is deprecated and ignored, use 'authorization' instead.")
 		}
 
 		//nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.

@@ -27099,9 +27099,10 @@ spec:
                     type: object
                   bearerToken:
                     description: |-
-                      bearerToken is deprecated: this will be removed in a future release.
-                       *Warning: this field shouldn't be used because the token value appears
-                      in clear-text. Prefer using `authorization`.*
+                      bearerToken is deprecated and ignored. Use `authorization` instead.
+
+                      *Warning: this field shouldn't be used because the value is exposed
+                      as clear-text in the resource definition.*
                     type: string
                   bearerTokenFile:
                     description: |-
@@ -39931,9 +39932,10 @@ spec:
                     type: object
                   bearerToken:
                     description: |-
-                      bearerToken is deprecated: this will be removed in a future release.
-                       *Warning: this field shouldn't be used because the token value appears
-                      in clear-text. Prefer using `authorization`.*
+                      bearerToken is deprecated and ignored. Use `authorization` instead.
+
+                      *Warning: this field shouldn't be used because the value is exposed
+                      as clear-text in the resource definition.*
                     type: string
                   bearerTokenFile:
                     description: |-
