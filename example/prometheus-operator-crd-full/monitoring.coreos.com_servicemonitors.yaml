@@ -1117,6 +1117,8 @@ spec:
                 - PrometheusProto
                 - OpenMetricsText0.0.1
                 - OpenMetricsText1.0.0
+                - OpenMetricsText2.0.0
+                - OpenMetricsText2.0.0-rc
                 - PrometheusText0.0.4
                 - PrometheusText1.0.0
                 type: string
@@ -1245,13 +1247,17 @@ spec:
                     Supported values are:
                     * `OpenMetricsText0.0.1`
                     * `OpenMetricsText1.0.0`
+                    * `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)
+                    * `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)
                     * `PrometheusProto`
                     * `PrometheusText0.0.4`
-                    * `PrometheusText1.0.0`
+                    * `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)
                   enum:
                   - PrometheusProto
                   - OpenMetricsText0.0.1
                   - OpenMetricsText1.0.0
+                  - OpenMetricsText2.0.0
+                  - OpenMetricsText2.0.0-rc
                   - PrometheusText0.0.4
                   - PrometheusText1.0.0
                   type: string
