@@ -1101,6 +1101,16 @@ func TestK8SSDConfigGeneration(t *testing.T) {
 			role:   "endpoints",
 			golden: "K8SSDConfigGenerationTLSConfig.golden",
 		},
+		{
+			// The deprecated bearerToken field is ignored.
+			apiServerConfig: &monitoringv1.APIServerConfig{
+				Host:        "example.com",
+				BearerToken: "bearer_token",
+			},
+			store:  assets.NewTestStoreBuilder(),
+			role:   "endpoints",
+			golden: "K8SSDConfigGenerationBearerTokenIgnored.golden",
+		},
 	}
 
 	for _, tc := range testcases {
