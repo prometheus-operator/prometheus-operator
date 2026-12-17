@@ -38,18 +38,22 @@ const (
 // Supported values are:
 // * `OpenMetricsText0.0.1`
 // * `OpenMetricsText1.0.0`
+// * `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)
+// * `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)
 // * `PrometheusProto`
 // * `PrometheusText0.0.4`
-// * `PrometheusText1.0.0`
-// +kubebuilder:validation:Enum=PrometheusProto;OpenMetricsText0.0.1;OpenMetricsText1.0.0;PrometheusText0.0.4;PrometheusText1.0.0
+// * `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)
+// +kubebuilder:validation:Enum=PrometheusProto;OpenMetricsText0.0.1;OpenMetricsText1.0.0;OpenMetricsText2.0.0;OpenMetricsText2.0.0-rc;PrometheusText0.0.4;PrometheusText1.0.0
 type ScrapeProtocol string
 
 const (
-	PrometheusProto      ScrapeProtocol = "PrometheusProto"
-	PrometheusText0_0_4  ScrapeProtocol = "PrometheusText0.0.4"
-	PrometheusText1_0_0  ScrapeProtocol = "PrometheusText1.0.0"
-	OpenMetricsText0_0_1 ScrapeProtocol = "OpenMetricsText0.0.1"
-	OpenMetricsText1_0_0 ScrapeProtocol = "OpenMetricsText1.0.0"
+	PrometheusProto         ScrapeProtocol = "PrometheusProto"
+	PrometheusText0_0_4     ScrapeProtocol = "PrometheusText0.0.4"
+	PrometheusText1_0_0     ScrapeProtocol = "PrometheusText1.0.0"
+	OpenMetricsText0_0_1    ScrapeProtocol = "OpenMetricsText0.0.1"
+	OpenMetricsText1_0_0    ScrapeProtocol = "OpenMetricsText1.0.0"
+	OpenMetricsText2_0_0    ScrapeProtocol = "OpenMetricsText2.0.0"
+	OpenMetricsText2_0_0_rc ScrapeProtocol = "OpenMetricsText2.0.0-rc"
 )
 
 // RuntimeConfig configures the values for the process behavior.
