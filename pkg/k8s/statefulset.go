@@ -22,6 +22,7 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apivalidation "k8s.io/apimachinery/pkg/api/validation"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	clientappsv1 "k8s.io/client-go/kubernetes/typed/apps/v1"
@@ -101,16 +102,26 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 }
 
 // isImmutableFieldError returns true when the update was rejected because it
-// modifies an immutable field. In this case, the API server returns a
-// "FieldValueForbidden" cause on the "spec" field (see
-// ValidateStatefulSetUpdate() in Kubernetes).
+// modifies an immutable field. The shape of the error causes depends on the
+// API server version (see ValidateStatefulSetUpdate() in Kubernetes):
+//   - Kubernetes v1.37 and later return one "FieldValueInvalid" cause per
+//     immutable field (e.g. "spec.volumeClaimTemplates") carrying the
+//     "field is immutable" message (see ValidateImmutableField()).
+//   - Up to Kubernetes v1.36, a single "FieldValueForbidden" cause on the
+//     "spec" field.
 func isImmutableFieldError(sErr *apierrors.StatusError) bool {
 	if sErr.ErrStatus.Details == nil {
 		return false
 	}
 
 	for _, cause := range sErr.ErrStatus.Details.Causes {
-		if cause.Field == "spec" && cause.Type == metav1.CauseTypeForbidden {
+		if cause.Type == metav1.CauseTypeForbidden && cause.Field == "spec" {
+			return true
+		}
+
+		if cause.Type == metav1.CauseTypeFieldValueInvalid &&
+			strings.HasPrefix(cause.Field, "spec.") &&
+			strings.Contains(cause.Message, apivalidation.FieldImmutableErrorMsg) {
 			return true
 		}
 	}

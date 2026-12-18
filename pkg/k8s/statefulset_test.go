@@ -26,6 +26,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apivalidation "k8s.io/apimachinery/pkg/api/validation"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	k8sruntime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/validation/field"
@@ -269,9 +270,27 @@ func TestForceUpdateStatefulSet(t *testing.T) {
 			name: "update succeeds",
 		},
 		{
-			// Mirrors the error produced by ValidateStatefulSetUpdate() in
-			// Kubernetes: a FieldValueForbidden cause on the "spec" field.
+			// Mirrors the error produced by ValidateStatefulSetUpdate() since
+			// Kubernetes v1.37: one FieldValueInvalid cause per immutable field
+			// under "spec" (e.g. "spec.volumeClaimTemplates") carrying the
+			// "field is immutable" message.
 			name: "immutable field update deletes the statefulset",
+			updateErr: apierrors.NewInvalid(
+				appsv1.SchemeGroupVersion.WithKind("StatefulSet").GroupKind(),
+				"prometheus",
+				apivalidation.ValidateImmutableField(
+					[]corev1.PersistentVolumeClaim{{}},
+					[]corev1.PersistentVolumeClaim{},
+					field.NewPath("spec").Child("volumeClaimTemplates"),
+				),
+			),
+			expectDeleted: true,
+		},
+		{
+			// Mirrors the error produced by ValidateStatefulSetUpdate() up to
+			// Kubernetes v1.36: a single FieldValueForbidden cause on the
+			// "spec" field.
+			name: "immutable field update deletes the statefulset (pre-v1.37 API server)",
 			updateErr: apierrors.NewInvalid(
 				appsv1.SchemeGroupVersion.WithKind("StatefulSet").GroupKind(),
 				"prometheus",
@@ -305,6 +324,30 @@ func TestForceUpdateStatefulSet(t *testing.T) {
 				field.ErrorList{
 					field.Forbidden(field.NewPath("spec").Child("selector"), "field is immutable"),
 				},
+			),
+			expectErr: true,
+		},
+		{
+			name: "invalid spec field without immutable message keeps the statefulset",
+			updateErr: apierrors.NewInvalid(
+				appsv1.SchemeGroupVersion.WithKind("StatefulSet").GroupKind(),
+				"prometheus",
+				field.ErrorList{
+					field.Invalid(field.NewPath("spec").Child("replicas"), -1, "must be greater than or equal to 0"),
+				},
+			),
+			expectErr: true,
+		},
+		{
+			name: "immutable message on a metadata field keeps the statefulset",
+			updateErr: apierrors.NewInvalid(
+				appsv1.SchemeGroupVersion.WithKind("StatefulSet").GroupKind(),
+				"prometheus",
+				apivalidation.ValidateImmutableField(
+					"prometheus-renamed",
+					"prometheus",
+					field.NewPath("metadata").Child("name"),
+				),
 			),
 			expectErr: true,
 		},
