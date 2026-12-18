@@ -53592,6 +53592,12 @@ spec:
                   required:
                   - subscriptionID
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               basicAuth:
                 description: basicAuth defines information to use on every scrape
@@ -54454,6 +54460,12 @@ spec:
                   required:
                   - server
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               convertClassicHistogramsToNHCB:
                 description: |-
@@ -55088,6 +55100,10 @@ spec:
                           type: string
                       type: object
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of authorization or oauth2 can be configured
+                    rule: '!(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               dnsSDConfigs:
                 description: dnsSDConfigs defines a list of DNS service discovery
@@ -55868,6 +55884,12 @@ spec:
                   required:
                   - host
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               dockerSwarmSDConfigs:
                 description: dockerSwarmSDConfigs defines a list of Dockerswarm service
@@ -56602,6 +56624,12 @@ spec:
                   - host
                   - role
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               ec2SDConfigs:
                 description: ec2SDConfigs defines a list of EC2 service discovery
@@ -57651,6 +57679,12 @@ spec:
                   required:
                   - server
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               extraScrapeMetrics:
                 description: |-
@@ -58462,6 +58496,12 @@ spec:
                   required:
                   - role
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               honorLabels:
                 description: |-
@@ -59160,6 +59200,12 @@ spec:
                   required:
                   - url
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               ionosSDConfigs:
                 description: ionosSDConfigs defines a list of IONOS service discovery
@@ -60581,6 +60627,12 @@ spec:
                   required:
                   - role
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               kumaSDConfigs:
                 description: kumaSDConfigs defines a list of Kuma service discovery
@@ -61277,6 +61329,12 @@ spec:
                   required:
                   - server
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               labelLimit:
                 description: |-
@@ -62046,6 +62104,12 @@ spec:
                           type: string
                       type: object
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               linodeSDConfigs:
                 description: linodeSDConfigs defines a list of Linode service discovery
@@ -62684,6 +62748,10 @@ spec:
                           type: string
                       type: object
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of authorization or oauth2 can be configured
+                    rule: '!(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               metricRelabelings:
                 description: metricRelabelings defines the metricRelabelings to apply
@@ -63534,6 +63602,12 @@ spec:
                   required:
                   - server
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               oauth2:
                 description: oauth2 defines the configuration to use on every scrape
@@ -65050,6 +65124,12 @@ spec:
                   - query
                   - url
                   type: object
+                  x-kubernetes-validations:
+                  - message: at most one of basicAuth, authorization, or oauth2 can
+                      be configured
+                    rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                      && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
+                maxItems: 100
                 type: array
               relabelings:
                 description: |-
@@ -65757,8 +65837,8 @@ spec:
             type: object
             x-kubernetes-validations:
             - message: at most one of basicAuth, authorization, or oauth2 can be configured
-              rule: '[has(self.basicAuth), has(self.authorization), has(self.oauth2)].filter(x,
-                x).size() <= 1'
+              rule: '!(has(self.basicAuth) && has(self.authorization)) && !(has(self.basicAuth)
+                && has(self.oauth2)) && !(has(self.authorization) && has(self.oauth2))'
           status:
             description: |-
               status defines the status subresource. It is under active development and is updated only when the
