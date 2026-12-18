@@ -472,8 +472,8 @@ type jiraConfig struct {
 	SendResolved      *bool             `yaml:"send_resolved,omitempty"`
 	APIURL            string            `yaml:"api_url,omitempty"`
 	Project           string            `yaml:"project,omitempty"`
-	Summary           string            `yaml:"summary,omitempty"`
-	Description       string            `yaml:"description,omitempty"`
+	Summary           jiraFieldConfig   `yaml:"summary,omitempty"`
+	Description       jiraFieldConfig   `yaml:"description,omitempty"`
 	Labels            []string          `yaml:"labels,omitempty"`
 	Priority          string            `yaml:"priority,omitempty"`
 	IssueType         string            `yaml:"issue_type,omitempty"`
@@ -483,6 +483,36 @@ type jiraConfig struct {
 	ReopenDuration    model.Duration    `yaml:"reopen_duration,omitempty"`
 	Fields            map[string]any    `yaml:"fields,omitempty"`
 	APIType           string            `yaml:"api_type,omitempty"`
+}
+
+type jiraFieldConfig struct {
+	Template     string `yaml:"template,omitempty"`
+	EnableUpdate *bool  `yaml:"enable_update,omitempty"`
+}
+
+// UnmarshalYAML implements the yaml.Unmarshaler interface.
+// It accepts both the legacy string format and the object format.
+func (f *jiraFieldConfig) UnmarshalYAML(unmarshal func(any) error) error {
+	var s string
+	if err := unmarshal(&s); err == nil {
+		f.Template = s
+		return nil
+	}
+
+	type plain jiraFieldConfig
+	return unmarshal((*plain)(f))
+}
+
+// MarshalYAML implements the yaml.Marshaler interface.
+// It emits the legacy string format when `enable_update` isn't set, which
+// keeps the generated configuration compatible with Alertmanager < v0.30.0.
+func (f jiraFieldConfig) MarshalYAML() (any, error) {
+	if f.EnableUpdate == nil {
+		return f.Template, nil
+	}
+
+	type plain jiraFieldConfig
+	return plain(f), nil
 }
 
 type rocketchatAttachmentField struct {
