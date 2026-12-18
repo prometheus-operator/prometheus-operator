@@ -9066,6 +9066,16 @@ func TestSanitizeJiraConfig(t *testing.T) {
 	}
 }
 
+func TestSanitizeDiscordWebhookURL(t *testing.T) {
+	logger := newNopLogger(t)
+	version := semver.MustParse("0.28.0")
+
+	webhook := discordConfig{WebhookURL: "invalid-webhook-token"}
+	err := webhook.sanitize(version, logger)
+	require.ErrorContains(t, err, "invalid 'webhook_url'")
+	require.NotContains(t, err.Error(), webhook.WebhookURL)
+}
+
 func TestSanitizeDiscordConfig(t *testing.T) {
 	logger := newNopLogger(t)
 
