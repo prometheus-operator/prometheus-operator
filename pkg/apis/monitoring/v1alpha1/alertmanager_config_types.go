@@ -1216,6 +1216,12 @@ type TelegramConfig struct {
 	// httpConfig defines the HTTP client configuration for Telegram API requests.
 	// +optional
 	HTTPConfig *HTTPConfig `json:"httpConfig,omitempty"`
+	// timeout defines the maximum time to wait for a telegram request to complete,
+	// before failing the request. The default value is 0s (no timeout).
+	// NOTE: This will have no effect if set higher than the group_interval.
+	// It requires Alertmanager >= 0.35.0.
+	// +optional
+	Timeout *monitoringv1.NonEmptyDuration `json:"timeout,omitempty"`
 }
 
 // MSTeamsConfig configures notifications via Microsoft Teams.

@@ -24,6 +24,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/blang/semver/v4"
 	"github.com/prometheus/alertmanager/config"
@@ -1478,6 +1479,13 @@ func (cb *ConfigBuilder) convertTelegramConfig(ctx context.Context, in monitorin
 
 	if in.APIURL != nil {
 		out.APIUrl = string(*in.APIURL)
+	}
+	if in.Timeout != nil {
+		t, err := time.ParseDuration(string(*in.Timeout))
+		if err != nil {
+			return nil, fmt.Errorf("timeout: %w", err)
+		}
+		out.Timeout = &t
 	}
 
 	httpConfig, err := cb.convertHTTPConfig(ctx, in.HTTPConfig, crKey)

@@ -1958,6 +1958,11 @@ func checkTelegramConfigs(
 			return unsupportedCRFieldErr("botTokenFile", amVersion, version26)
 		}
 
+		version35 := semver.MustParse("0.35.0")
+		if amVersion.LT(version35) && config.Timeout != nil {
+			return unsupportedCRFieldErr("timeout", amVersion, version35)
+		}
+
 		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
 			return err
 		}

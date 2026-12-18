@@ -95,6 +95,21 @@ func TestAlertmanagerConfigConversion(t *testing.T) {
 			},
 		},
 		{
+			name: "telegram with timeout",
+			v1beta1Spec: AlertmanagerConfigSpec{
+				Receivers: []Receiver{{
+					Name:            "telegram",
+					TelegramConfigs: []TelegramConfig{{Timeout: new(monitoringv1.NonEmptyDuration("10s"))}},
+				}},
+			},
+			v1alpha1Spec: v1alpha1.AlertmanagerConfigSpec{
+				Receivers: []v1alpha1.Receiver{{
+					Name:            "telegram",
+					TelegramConfigs: []v1alpha1.TelegramConfig{{Timeout: new(monitoringv1.NonEmptyDuration("10s"))}},
+				}},
+			},
+		},
+		{
 			name: "all receiver types with optional fields unset",
 			v1beta1Spec: AlertmanagerConfigSpec{
 				Receivers: []Receiver{{

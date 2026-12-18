@@ -17,6 +17,7 @@
 package v1alpha1
 
 import (
+	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
 	v1 "k8s.io/api/core/v1"
 )
@@ -61,6 +62,11 @@ type TelegramConfigApplyConfiguration struct {
 	ParseMode *string `json:"parseMode,omitempty"`
 	// httpConfig defines the HTTP client configuration for Telegram API requests.
 	HTTPConfig *HTTPConfigApplyConfiguration `json:"httpConfig,omitempty"`
+	// timeout defines the maximum time to wait for a telegram request to complete,
+	// before failing the request. The default value is 0s (no timeout).
+	// NOTE: This will have no effect if set higher than the group_interval.
+	// It requires Alertmanager >= 0.35.0.
+	Timeout *monitoringv1.NonEmptyDuration `json:"timeout,omitempty"`
 }
 
 // TelegramConfigApplyConfiguration constructs a declarative configuration of the TelegramConfig type for use with
@@ -146,5 +152,13 @@ func (b *TelegramConfigApplyConfiguration) WithParseMode(value string) *Telegram
 // If called multiple times, the HTTPConfig field is set to the value of the last call.
 func (b *TelegramConfigApplyConfiguration) WithHTTPConfig(value *HTTPConfigApplyConfiguration) *TelegramConfigApplyConfiguration {
 	b.HTTPConfig = value
+	return b
+}
+
+// WithTimeout sets the Timeout field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the Timeout field is set to the value of the last call.
+func (b *TelegramConfigApplyConfiguration) WithTimeout(value monitoringv1.NonEmptyDuration) *TelegramConfigApplyConfiguration {
+	b.Timeout = &value
 	return b
 }
