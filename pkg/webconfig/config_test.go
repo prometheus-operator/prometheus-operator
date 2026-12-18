@@ -181,7 +181,7 @@ func TestCreateOrUpdateWebConfigSecret(t *testing.T) {
 	for _, tt := range tc {
 		t.Run(tt.name, func(t *testing.T) {
 			secretName := "test-secret"
-			config, err := webconfig.New("/web_certs_path_prefix", secretName, tt.webConfigFileFields)
+			config, err := webconfig.New("/web_certs_path_prefix", secretName, tt.webConfigFileFields, false)
 			require.NoError(t, err)
 
 			var (
@@ -197,6 +197,42 @@ func TestCreateOrUpdateWebConfigSecret(t *testing.T) {
 			golden.Assert(t, string(secret.Data["web-config.yaml"]), tt.golden)
 		})
 	}
+}
+
+func TestProbeClientConfigSecret(t *testing.T) {
+	fields := monitoringv1.WebConfigFileFields{
+		TLSConfig: &monitoringv1.WebTLSConfig{
+			Cert: monitoringv1.SecretOrConfigMap{
+				Secret: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "test-secret"},
+					Key:                  "tls.crt",
+				},
+			},
+			KeySecret: corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "test-secret"},
+				Key:                  "tls.key",
+			},
+		},
+	}
+	config, err := webconfig.New("/etc/prometheus/web_config", "test-secret", fields, false)
+	require.NoError(t, err)
+
+	secretClient := fake.NewSimpleClientset().CoreV1().Secrets("default")
+	err = config.CreateOrUpdateWebConfigSecret(context.Background(), secretClient, &corev1.Secret{})
+	require.NoError(t, err)
+	secret, err := secretClient.Get(context.Background(), "test-secret", metav1.GetOptions{})
+	require.NoError(t, err)
+	require.NotContains(t, secret.Data, webconfig.ProbeClientConfigFile)
+
+	config, err = webconfig.New("/etc/prometheus/web_config", "test-secret", fields, true)
+	require.NoError(t, err)
+
+	err = config.CreateOrUpdateWebConfigSecret(context.Background(), secretClient, &corev1.Secret{})
+	require.NoError(t, err)
+
+	secret, err = secretClient.Get(context.Background(), "test-secret", metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, "tls_config:\n  insecure_skip_verify: true\n", string(secret.Data[webconfig.ProbeClientConfigFile]))
 }
 
 func TestGetMountParameters(t *testing.T) {
@@ -353,7 +389,7 @@ func TestGetMountParameters(t *testing.T) {
 
 	for _, tt := range ts {
 		t.Run("", func(t *testing.T) {
-			tlsAssets, err := webconfig.New("/etc/prometheus/web_config", "web-config", tt.webConfigFileFields)
+			tlsAssets, err := webconfig.New("/etc/prometheus/web_config", "web-config", tt.webConfigFileFields, false)
 			require.NoError(t, err)
 
 			_, volumes, mounts, err := tlsAssets.GetMountParameters()

@@ -730,7 +730,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			fields = a.Spec.Web.WebConfigFileFields
 		}
 
-		webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(a.Name), fields)
+		webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(a.Name), fields, false)
 		if err != nil {
 			return nil, err
 		}
