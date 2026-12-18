@@ -148,6 +148,7 @@ func TestMergeMetadata_UpdateStatefulSet(t *testing.T) {
 		expectedAnnotations map[string]string
 		modifiedLabels      map[string]string
 		modifiedAnnotations map[string]string
+		annotationsToRemove []string
 	}{
 		{
 			name: "no change",
@@ -190,6 +191,13 @@ func TestMergeMetadata_UpdateStatefulSet(t *testing.T) {
 				"app.kubernetes.io/name": "overridden-value",
 			},
 		},
+		{
+			name:                "remove an explicitly retired annotation",
+			expectedLabels:      map[string]string{"app.kubernetes.io/name": "kube-state-metrics"},
+			expectedAnnotations: map[string]string{"app.kubernetes.io/name": "kube-state-metrics"},
+			modifiedAnnotations: map[string]string{"prometheus-operator-input-hash": "old"},
+			annotationsToRemove: []string{"prometheus-operator-input-hash"},
+		},
 	}
 
 	namespace := "ns-1"
@@ -213,7 +221,7 @@ func TestMergeMetadata_UpdateStatefulSet(t *testing.T) {
 			_, err := ssetClient.Update(context.Background(), modifiedSset, metav1.UpdateOptions{})
 			require.NoError(t, err)
 
-			err = updateStatefulSet(context.Background(), ssetClient, sset)
+			err = updateStatefulSet(context.Background(), ssetClient, sset, tc.annotationsToRemove...)
 			require.NoError(t, err)
 
 			updatedSset, err := ssetClient.Get(context.Background(), "prometheus", metav1.GetOptions{})
