@@ -23,6 +23,7 @@ import (
 	"github.com/stretchr/testify/require"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
@@ -264,6 +265,52 @@ func TestStatefulSetDNSPolicyAndDNSConfig(t *testing.T) {
 		k8sOption := sset.Spec.Template.Spec.DNSConfig.Options[i]
 		require.Equal(t, option.Name, k8sOption.Name, "expected option names to match")
 		require.Equal(t, option.Value, k8sOption.Value, "expected option values to match")
+	}
+}
+
+func TestConfigOutVolumeSizeLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		make func(monitoringv1alpha1.PrometheusAgent) (*corev1.PodSpec, error)
+	}{
+		{
+			name: "statefulset",
+			make: func(p monitoringv1alpha1.PrometheusAgent) (*corev1.PodSpec, error) {
+				sset, err := makeStatefulSetFromPrometheus(p)
+				if err != nil {
+					return nil, err
+				}
+				return &sset.Spec.Template.Spec, nil
+			},
+		},
+		{
+			name: "daemonset",
+			make: func(p monitoringv1alpha1.PrometheusAgent) (*corev1.PodSpec, error) {
+				ds, err := makeDaemonSetFromPrometheus(p)
+				if err != nil {
+					return nil, err
+				}
+				return &ds.Spec.Template.Spec, nil
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			spec, err := tc.make(monitoringv1alpha1.PrometheusAgent{})
+			require.NoError(t, err)
+
+			var configOut *corev1.Volume
+			for i, v := range spec.Volumes {
+				if v.Name == "config-out" {
+					configOut = &spec.Volumes[i]
+				}
+			}
+
+			require.NotNil(t, configOut, "config-out volume not found")
+			require.NotNil(t, configOut.EmptyDir)
+			require.Equal(t, corev1.StorageMediumMemory, configOut.EmptyDir.Medium)
+			require.NotNil(t, configOut.EmptyDir.SizeLimit)
+			require.Equal(t, resource.MustParse("100Mi"), *configOut.EmptyDir.SizeLimit)
+		})
 	}
 }
 

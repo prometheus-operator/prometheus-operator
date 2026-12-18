@@ -361,7 +361,8 @@ func TestStatefulSetVolumeInitial(t *testing.T) {
 							Name: "config-out",
 							VolumeSource: corev1.VolumeSource{
 								EmptyDir: &corev1.EmptyDirVolumeSource{
-									Medium: corev1.StorageMediumMemory,
+									Medium:    corev1.StorageMediumMemory,
+									SizeLimit: new(resource.MustParse("100Mi")),
 								},
 							},
 						},
