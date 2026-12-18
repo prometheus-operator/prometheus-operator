@@ -16,6 +16,7 @@ package prometheus
 
 import (
 	"context"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -698,6 +699,10 @@ func (rs *ResourceSelector) checkScrapeConfig(ctx context.Context, sc *monitorin
 		return fmt.Errorf("ionosSDConfigs: %w", err)
 	}
 
+	if err := rs.validateOCISDConfigs(ctx, sc); err != nil {
+		return fmt.Errorf("OCISDConfigs: %w", err)
+	}
+
 	return nil
 }
 
@@ -1337,6 +1342,56 @@ func (rs *ResourceSelector) validateScalewaySDConfigs(ctx context.Context, sc *m
 		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
+	}
+
+	return nil
+}
+
+func (rs *ResourceSelector) validateOCISDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {
+	if len(sc.Spec.OCISDConfigs) > 0 && rs.version.LT(semver.MustParse("3.14.0")) {
+		return fmt.Errorf("OCI SD configuration is only supported for Prometheus version >= 3.14.0")
+	}
+
+	for i, config := range sc.Spec.OCISDConfigs {
+		switch ptr.Deref(config.AuthenticationMethod, monitoringv1alpha1.OCIAuthenticationMethodAPIKey) {
+		case monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal:
+			// Prometheus rejects API key fields with instance principal auth.
+			if config.Tenancy != nil || config.User != nil || config.Fingerprint != nil || config.PrivateKey != nil || config.PrivateKeyPassphrase != nil {
+				return fmt.Errorf("[%d]: tenancy, user, fingerprint, privateKey and privateKeyPassphrase must not be set with the InstancePrincipal authentication method", i)
+			}
+
+		default:
+			if ptr.Deref(config.Tenancy, "") == "" || ptr.Deref(config.User, "") == "" || ptr.Deref(config.Fingerprint, "") == "" || config.PrivateKey == nil {
+				return fmt.Errorf("[%d]: tenancy, user, fingerprint and privateKey are required with the APIKey authentication method", i)
+			}
+
+			if err := rs.store.AddSecretKeyAsFile(ctx, sc.GetNamespace(), config.PrivateKey, validatePEMBlock); err != nil {
+				return fmt.Errorf("[%d]: privateKey: %w", i, err)
+			}
+
+			if config.PrivateKeyPassphrase != nil {
+				if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.PrivateKeyPassphrase); err != nil {
+					return fmt.Errorf("[%d]: privateKeyPassphrase: %w", i, err)
+				}
+			}
+		}
+
+		if err := addProxyConfigToStore(ctx, config.ProxyConfig, rs.store, sc.GetNamespace()); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+
+		if err := rs.store.AddSafeTLSConfig(ctx, sc.GetNamespace(), config.TLSConfig); err != nil {
+			return fmt.Errorf("[%d]: %w", i, err)
+		}
+	}
+
+	return nil
+}
+
+// validatePEMBlock doesn't parse the key since it may be encrypted.
+func validatePEMBlock(value string) error {
+	if block, _ := pem.Decode([]byte(value)); block == nil {
+		return errors.New("failed to decode PEM block")
 	}
 
 	return nil

@@ -163,8 +163,24 @@ func (s *StoreBuilder) AddTLSConfig(ctx context.Context, ns string, tlsConfig *m
 	return s.addTLSAssets(ctx, ns, tlsConfig.SafeTLSConfig)
 }
 
-// TLSAssets returns a map of TLS assets (certificates and keys) which have
-// been added to the store by AddTLSConfig() and AddSafeTLSConfig().
+// AddSecretKeyAsFile adds the Secret key to the TLS assets mounted in the
+// Prometheus pod, for settings that Prometheus only accepts as a file path.
+func (s *StoreBuilder) AddSecretKeyAsFile(ctx context.Context, ns string, sel *corev1.SecretKeySelector, validators ...func(string) error) error {
+	if sel == nil {
+		return nil
+	}
+
+	if _, err := s.GetSecretKey(ctx, ns, *sel, validators...); err != nil {
+		return err
+	}
+
+	s.tlsAssetKeys[tlsAssetKeyFromSecretSelector(ns, sel)] = struct{}{}
+
+	return nil
+}
+
+// TLSAssets returns a map of assets which have been added to the store by
+// AddTLSConfig(), AddSafeTLSConfig() and AddSecretKeyAsFile().
 func (s *StoreBuilder) TLSAssets() map[string][]byte {
 	m := make(map[string][]byte, len(s.tlsAssetKeys))
 
