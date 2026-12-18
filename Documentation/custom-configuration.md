@@ -1,6 +1,6 @@
 <br>
 <div class="alert alert-info" role="alert">
-    <i class="fa fa-exclamation-triangle"></i><b> Note:</b> Starting with v0.39.0, Prometheus Operator requires use of Kubernetes v1.16.x and up.
+    <i class="fa fa-exclamation-triangle"></i><b> Note:</b> Starting with v0.84.0, Prometheus Operator requires use of Kubernetes v1.25.x and up.
 </div>
 
 **Deprecation Warning:** The *custom configuration* option of the Prometheus Operator will be deprecated in favor of the [*additional scrape config*](additional-scrape-config.md) option.
