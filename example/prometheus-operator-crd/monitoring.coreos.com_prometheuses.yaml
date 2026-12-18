@@ -5942,6 +5942,10 @@ spec:
                 - info
                 - warn
                 - error
+                - Debug
+                - Info
+                - Warn
+                - Error
                 type: string
               maximumStartupDurationSeconds:
                 description: |-
@@ -11081,6 +11085,10 @@ spec:
                     - info
                     - warn
                     - error
+                    - Debug
+                    - Info
+                    - Warn
+                    - Error
                     type: string
                   minTime:
                     description: |-
