@@ -64,6 +64,12 @@ spec:
                         type: string
                       type: array
                       x-kubernetes-list-type: atomic
+                    name:
+                      description: |-
+                        name is an optional name for the inhibition rule.
+                        It requires Alertmanager >= 0.30.0.
+                      minLength: 1
+                      type: string
                     sourceMatch:
                       description: |-
                         sourceMatch defines matchers for which one or more alerts have to exist for the inhibition
@@ -12630,6 +12636,12 @@ spec:
                       items:
                         type: string
                       type: array
+                    name:
+                      description: |-
+                        name is an optional name for the inhibition rule.
+                        It requires Alertmanager >= 0.30.0.
+                      minLength: 1
+                      type: string
                     sourceMatch:
                       description: |-
                         sourceMatch defines matchers for which one or more alerts have to exist for the inhibition
