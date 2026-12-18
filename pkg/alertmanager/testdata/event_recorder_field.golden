@@ -1,0 +1,44 @@
+route:
+  receiver: "null"
+receivers:
+- name: "null"
+event_recorder:
+  file_outputs:
+  - name: audit-file
+    path: /var/log/alertmanager/events.jsonl
+  webhook_outputs:
+  - name: audit-webhook
+    url: http://example.com/events
+    http_config:
+      basic_auth:
+        username: user
+        password: secret-pass
+      tls_config:
+        ca: inline-ca
+    timeout: 10s
+    workers: 4
+    max_retries: 3
+    retry_backoff: 500ms
+    batch: true
+    batch_max_events: 50
+    batch_max_bytes: 524288
+    batch_flush_interval: 250ms
+  kafka_outputs:
+  - name: audit-kafka
+    brokers:
+    - kafka:9092
+    topic: alertmanager-events
+    client_id: alertmanager
+    format: json
+    acks: all
+    compression: gzip
+    buffer_size: 2048
+    tls_config:
+      ca: inline-ca
+      server_name: kafka.example.com
+      insecure_skip_verify: false
+      min_version: TLS12
+      max_version: TLS13
+  stdout_outputs:
+  - name: stdout
+templates: []
