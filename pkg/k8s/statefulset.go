@@ -22,6 +22,7 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apivalidation "k8s.io/apimachinery/pkg/api/validation"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	clientappsv1 "k8s.io/client-go/kubernetes/typed/apps/v1"
@@ -80,6 +81,14 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 		return fmt.Errorf("failed to update StatefulSet: %w", err)
 	}
 
+	// A 422 status code can also result from admission plugins (e.g.
+	// ValidatingAdmissionPolicy) or webhooks rejecting the update. Only
+	// delete the StatefulSet when the error is caused by the modification of
+	// an immutable field.
+	if !isImmutableFieldError(sErr) {
+		return fmt.Errorf("failed to update StatefulSet: %w", err)
+	}
+
 	// Gather the reason(s) why the update failed.
 	failMsg := make([]string, len(sErr.ErrStatus.Details.Causes))
 	for i, cause := range sErr.ErrStatus.Details.Causes {
@@ -90,6 +99,30 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 	}
 
 	return ssetClient.Delete(ctx, sset.GetName(), metav1.DeleteOptions{PropagationPolicy: new(metav1.DeletePropagationForeground)})
+}
+
+// isImmutableFieldError returns true when the update was rejected because it
+// modifies an immutable field. The cause shape is version-dependent:
+// "FieldValueForbidden" on "spec" through Kubernetes v1.36, and one
+// "FieldValueInvalid" cause per immutable field from v1.37 onwards.
+func isImmutableFieldError(sErr *apierrors.StatusError) bool {
+	if sErr.ErrStatus.Details == nil {
+		return false
+	}
+
+	for _, cause := range sErr.ErrStatus.Details.Causes {
+		if cause.Type == metav1.CauseTypeForbidden && cause.Field == "spec" {
+			return true
+		}
+
+		if cause.Type == metav1.CauseTypeFieldValueInvalid &&
+			strings.HasPrefix(cause.Field, "spec.") &&
+			strings.Contains(cause.Message, apivalidation.FieldImmutableErrorMsg) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // updateStatefulSet updates a StatefulSet resource preserving custom labels and annotations from the current resource.
