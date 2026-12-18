@@ -15,6 +15,11 @@ description: Role-based access control for the Prometheus operator
 
 ## Prometheus Operator RBAC
 
+The Prometheus Operator can discover and reconcile resources in the `monitoring.coreos.com` API group across all namespaces or in a specific set of namespaces.
+You can also configure which namespaces the Operator watches for individual resource types.
+
+### Cluster-scoped Operator
+
 In order for the Prometheus Operator to work in an RBAC based authorization environment, a `ClusterRole` with access to all the resources the Operator requires for the Kubernetes API needs to be created. This section is intended to describe, why the specified rules are required.
 
 Here is a ready to use manifest of a `ClusterRole` that can be used to start the Prometheus Operator:
@@ -187,13 +192,28 @@ As the Prometheus Operator works extensively with its `customresourcedefinitions
 
 The operator materializes Alertmanager, Prometheus and ThanosRuler objects as `statefulsets` therefore all changes to an Alertmanager or Prometheus object result in a change to the matching `statefulsets`, which means all actions must be permitted.
 
-Additionally as the Prometheus Operator generates configurations, it requires all actions on `configmaps` and `secrets`.
+The Prometheus Operator uses `get`, `list`, `watch`, `create`, `update` and `delete` on `configmaps` and `secrets`.
+It manages the configuration it generates and reads Secrets and ConfigMaps that custom resources reference, such as credentials and TLS certificates.
 
 When the Prometheus Operator performs version migrations from one version of Prometheus or Alertmanager to the other, it needs to `list pods` running an old version and `delete` those.
 
 The Prometheus Operator reconciles `services` called `prometheus-operated` and `alertmanager-operated`, which are used as governing `Service`s for the `StatefulSet`s. To perform this reconciliation it needs the permission to `get`, `create`, `update` and `delete` these `services`.
 
 As the kubelet is currently not self-hosted, the Prometheus Operator has a feature to synchronize the IPs of the kubelets into an `Endpoints` object, which requires access to `list` and `watch` of `nodes` (kubelets) and `create` and `update` for the `endpoints` resource.
+
+### Namespace-scoped Operator
+
+In this example, the Operator runs in the `monitoring` namespace and reconciles resources only in that namespace.
+Set `--namespaces=monitoring` to limit what the Operator watches.
+This flag does not restrict the permissions of its ServiceAccount.
+
+1. Create the `prometheus-operator` ServiceAccount in `monitoring` and use it in the Operator's Deployment.
+2. Replace the Operator's `ClusterRoleBinding` in the [example](#example) with a `RoleBinding` in `monitoring` that binds the `prometheus-operator` ClusterRole shown above to that ServiceAccount.
+3. Use a separate `ClusterRole` and `ClusterRoleBinding` to grant the ServiceAccount `get` on `namespaces` with `resourceNames: ["monitoring"]`. This lets the Operator poll the `monitoring` namespace without listing or watching all namespaces.
+4. To let the Operator check that a referenced StorageClass exists, add a separate rule granting `get` on `storageclasses` to the ClusterRole from step 3.
+
+Kubernetes RBAC permissions are additive. If the ServiceAccount retains a cluster-wide binding to the `prometheus-operator` ClusterRole, it can still access Secrets in every namespace.
+With only the bindings above, the Operator can access all Secrets in `monitoring`, including those it did not create.
 
 ## Prometheus RBAC
 
