@@ -342,7 +342,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 
 		if !limits.MaxPerSilenceBytes.IsEmpty() {
 			vBytes, _ := units.ParseBase2Bytes(string(*limits.MaxPerSilenceBytes))
-			amArgs = append(amArgs, monitoringv1.Argument{Name: "silences.max-per-silence-bytes", Value: fmt.Sprintf("%d", int64(vBytes))})
+			amArgs = append(amArgs, monitoringv1.Argument{Name: "silences.max-silence-size-bytes", Value: fmt.Sprintf("%d", int64(vBytes))})
 		}
 	}
 

@@ -6888,7 +6888,7 @@ ByteSize
 <td>
 <em>(Optional)</em>
 <p>maxPerSilenceBytes defines the maximum size of an individual silence as stored on disk. This corresponds to the Alertmanager&rsquo;s
-<code>--silences.max-per-silence-bytes</code> flag.
+<code>--silences.max-silence-size-bytes</code> flag.
 It requires Alertmanager &gt;= v0.28.0.</p>
 </td>
 </tr>
