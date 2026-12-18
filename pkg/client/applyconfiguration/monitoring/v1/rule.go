@@ -44,6 +44,12 @@ type RuleApplyConfiguration struct {
 	// annotations defines annotations to add to each alert.
 	// Only valid for alerting rules.
 	Annotations map[string]string `json:"annotations,omitempty"`
+	// metadata defines the metric metadata for the recorded time series.
+	// Only valid for recording rules.
+	//
+	// It requires Prometheus >= 3.17.0.
+	// It is not supported for ThanosRuler.
+	Metadata *RuleMetadataApplyConfiguration `json:"metadata,omitempty"`
 }
 
 // RuleApplyConfiguration constructs a declarative configuration of the Rule type for use with
@@ -117,5 +123,13 @@ func (b *RuleApplyConfiguration) WithAnnotations(entries map[string]string) *Rul
 	for k, v := range entries {
 		b.Annotations[k] = v
 	}
+	return b
+}
+
+// WithMetadata sets the Metadata field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the Metadata field is set to the value of the last call.
+func (b *RuleApplyConfiguration) WithMetadata(value *RuleMetadataApplyConfiguration) *RuleApplyConfiguration {
+	b.Metadata = value
 	return b
 }

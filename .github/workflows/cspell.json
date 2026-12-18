@@ -84,6 +84,9 @@
     "Opstrace",
     "Oreon",
     "oreonit",
+    "Simafri",
+    "Gatus",
+    "Velero",
     "Owais",
     "PKCS",
     "Pasquier",
@@ -212,6 +215,7 @@
     "fpetkovski",
     "fsnotify",
     "funcs",
+    "gaugehistogram",
     "genproto",
     "giantswarm",
     "gofmt",
@@ -317,6 +321,7 @@
     "portworx",
     "preconfigured",
     "privs",
+    "prom",
     "promagent",
     "prometheus",
     "prometheusagent",
@@ -375,6 +380,7 @@
     "smarthost",
     "smon",
     "standardising",
+    "stateset",
     "statefulset",
     "statefulsets",
     "storageclass",
@@ -436,7 +442,9 @@
     "Ekudomsuk",
     "AWSHTTP",
     "nodev",
+    "noreply",
     "nosuid",
+    "prerelease",
     "distroless"
   ]
 }

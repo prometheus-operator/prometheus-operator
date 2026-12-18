@@ -2048,6 +2048,17 @@ type QueueConfig struct {
 	//
 	// +optional
 	SampleAgeLimit *Duration `json:"sampleAgeLimit,omitempty"`
+	// shardByLabels defines an optional list of label names used to assign
+	// series to shards instead of hashing by internal series reference ID.
+	// Series sharing the same values for these labels are grouped together,
+	// improving batch locality and Remote Write 2.0 symbol-table deduplication.
+	//
+	// It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+	//
+	// +kubebuilder:validation:items:MinLength=1
+	// +listType=set
+	// +optional
+	ShardByLabels []LabelName `json:"shardByLabels,omitempty"`
 }
 
 // Sigv4 defines AWS's Signature Verification 4 signing process to

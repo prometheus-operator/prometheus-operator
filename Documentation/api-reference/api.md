@@ -13320,7 +13320,7 @@ string
 <h3 id="monitoring.coreos.com/v1.LabelName">LabelName
 (<code>string</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.RelabelConfig">RelabelConfig</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.QueueConfig">QueueConfig</a>, <a href="#monitoring.coreos.com/v1.RelabelConfig">RelabelConfig</a>)
 </p>
 <div>
 <p>LabelName is a valid Prometheus label name.
@@ -18386,6 +18386,24 @@ Duration
 It requires Prometheus &gt;= v2.50.0 or Thanos &gt;= v0.32.0.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>shardByLabels</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.LabelName">
+[]LabelName
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>shardByLabels defines an optional list of label names used to assign
+series to shards instead of hashing by internal series reference ID.
+Series sharing the same values for these labels are grouped together,
+improving batch locality and Remote Write 2.0 symbol-table deduplication.</p>
+<p>It requires Prometheus &gt;= v3.17.0. Currently not supported by Thanos.</p>
+</td>
+</tr>
 </tbody>
 </table>
 <h3 id="monitoring.coreos.com/v1.RelabelConfig">RelabelConfig
@@ -19456,6 +19474,23 @@ map[string]string
 Only valid for alerting rules.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>metadata</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.RuleMetadata">
+RuleMetadata
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>metadata defines the metric metadata for the recorded time series.
+Only valid for recording rules.</p>
+<p>It requires Prometheus &gt;= 3.17.0.
+It is not supported for ThanosRuler.</p>
+</td>
+</tr>
 </tbody>
 </table>
 <h3 id="monitoring.coreos.com/v1.RuleGroup">RuleGroup
@@ -19570,6 +19605,60 @@ int
 <p>limit defines the number of alerts an alerting rule and series a recording
 rule can produce.
 Limit is supported starting with Prometheus &gt;= 2.31 and Thanos Ruler &gt;= 0.24.</p>
+</td>
+</tr>
+</tbody>
+</table>
+<h3 id="monitoring.coreos.com/v1.RuleMetadata">RuleMetadata
+</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.Rule">Rule</a>)
+</p>
+<div>
+<p>RuleMetadata defines the metric metadata for the time series produced by a recording rule.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>help</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>help defines the help text of the recorded time series.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>type</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>type defines the metric type of the recorded time series.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>unit</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>unit defines the unit of the recorded time series.</p>
 </td>
 </tr>
 </tbody>

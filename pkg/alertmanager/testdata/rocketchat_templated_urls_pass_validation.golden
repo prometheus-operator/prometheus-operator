@@ -10,6 +10,4 @@ receivers:
     actions:
     - url: '{{ .CommonAnnotations.action }}'
       image_url: '{{ .CommonAnnotations.actionImage }}'
-      is_webview: false
-      msg_in_chat_window: false
 templates: []
