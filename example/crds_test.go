@@ -54,6 +54,47 @@ func TestPrintAllFull(t *testing.T) {
 	}
 }
 
+// TestEphemeralVolumeClaimTemplateMetadata checks that the generated CRDs keep
+// the labels and annotations of the volumeClaimTemplate metadata of ephemeral
+// volumes. Without them, the API server prunes (or rejects) the fields.
+// See https://github.com/prometheus-operator/prometheus-operator/issues/7709.
+func TestEphemeralVolumeClaimTemplateMetadata(t *testing.T) {
+	for name, printFn := range map[string]func(io.Writer) error{
+		"PrintAll":     PrintAll,
+		"PrintAllFull": PrintAllFull,
+	} {
+		t.Run(name, func(t *testing.T) {
+			var buf bytes.Buffer
+			require.NoError(t, printFn(&buf))
+
+			found := map[string]struct{}{}
+			for _, crd := range parseCRDs(t, buf.Bytes()) {
+				switch crd.Spec.Names.Kind {
+				case "Alertmanager", "Prometheus", "PrometheusAgent", "ThanosRuler":
+				default:
+					continue
+				}
+				found[crd.Spec.Names.Kind] = struct{}{}
+
+				for _, version := range crd.Spec.Versions {
+					spec := version.Schema.OpenAPIV3Schema.Properties["spec"]
+					metadata := spec.Properties["volumes"].
+						Items.Schema.
+						Properties["ephemeral"].
+						Properties["volumeClaimTemplate"].
+						Properties["metadata"]
+
+					for _, field := range []string{"labels", "annotations"} {
+						require.Contains(t, metadata.Properties, field, "%s/%s: spec.volumes[].ephemeral.volumeClaimTemplate.metadata.%s is missing", crd.Spec.Names.Kind, version.Name, field)
+					}
+				}
+			}
+
+			require.Len(t, found, 4, "expected to check the Alertmanager, Prometheus, PrometheusAgent and ThanosRuler CRDs")
+		})
+	}
+}
+
 // parseCRDs parses multi-document YAML into CRD objects.
 func parseCRDs(t *testing.T, data []byte) []apiextensionsv1.CustomResourceDefinition {
 	t.Helper()
