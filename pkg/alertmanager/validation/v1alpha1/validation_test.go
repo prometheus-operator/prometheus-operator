@@ -15,11 +15,14 @@
 package v1alpha1
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 
+	"github.com/prometheus-operator/prometheus-operator/pkg/alertmanager/validation"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
 )
@@ -124,6 +127,91 @@ func TestValidateMSTeamsV2ConfigsRequireWebhookURL(t *testing.T) {
 			}
 			if !tc.expectErr && err != nil {
 				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}
+
+func TestValidateAlertmanagerConfigFieldErrors(t *testing.T) {
+	testCases := []struct {
+		name          string
+		in            *monitoringv1alpha1.AlertmanagerConfig
+		expectedField string
+	}{
+		{
+			name: "duplicate receiver name",
+			in: &monitoringv1alpha1.AlertmanagerConfig{
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1alpha1.Receiver{
+						{Name: "primary"},
+						{Name: "primary"},
+					},
+				},
+			},
+			expectedField: "spec.receivers[1].name",
+		},
+		{
+			name: "victorops apiUrl",
+			in: &monitoringv1alpha1.AlertmanagerConfig{
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1alpha1.Receiver{
+						{
+							Name: "vo",
+							VictorOpsConfigs: []monitoringv1alpha1.VictorOpsConfig{
+								{
+									RoutingKey: "rk",
+									APIURL:     new(monitoringv1alpha1.URL("not-a-url")),
+								},
+							},
+						},
+					},
+				},
+			},
+			expectedField: "spec.receivers[0].victoropsConfigs[0].apiUrl",
+		},
+		{
+			name: "nested child route matcher",
+			in: &monitoringv1alpha1.AlertmanagerConfig{
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1alpha1.Receiver{
+						{Name: "root"},
+					},
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "root",
+						Routes: []apiextensionsv1.JSON{
+							{Raw: []byte(`{"receiver":"root","matchers":[{"name":"","value":"x","matchType":"="}]}`)},
+						},
+					},
+				},
+			},
+			expectedField: "spec.route.routes[0].matchers[0]",
+		},
+		{
+			name: "root route muteTimeIntervals",
+			in: &monitoringv1alpha1.AlertmanagerConfig{
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1alpha1.Receiver{
+						{Name: "root"},
+					},
+					Route: &monitoringv1alpha1.Route{
+						Receiver:          "root",
+						MuteTimeIntervals: []string{"off-hours"},
+					},
+				},
+			},
+			expectedField: "spec.route.muteTimeIntervals[0]",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := ValidateAlertmanagerConfig(tc.in)
+			var fieldErr *validation.FieldError
+			if !errors.As(err, &fieldErr) {
+				t.Fatalf("expected FieldError, got %T: %v", err, err)
+			}
+			if fieldErr.Field != tc.expectedField {
+				t.Fatalf("expected field %q, got %q", tc.expectedField, fieldErr.Field)
 			}
 		})
 	}

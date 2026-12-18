@@ -15,10 +15,12 @@
 package v1beta1
 
 import (
+	"errors"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
 
+	"github.com/prometheus-operator/prometheus-operator/pkg/alertmanager/validation"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1beta1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1beta1"
 )
@@ -2080,6 +2082,74 @@ func TestValidateRocketchatAlertmanagerConfig(t *testing.T) {
 					return
 				}
 				t.Errorf("got error but expected none -%s", err.Error())
+			}
+		})
+	}
+}
+
+func TestValidateAlertmanagerConfigFieldErrors(t *testing.T) {
+	testCases := []struct {
+		name          string
+		in            *monitoringv1beta1.AlertmanagerConfig
+		expectedField string
+	}{
+		{
+			name: "duplicate timeInterval name",
+			in: &monitoringv1beta1.AlertmanagerConfig{
+				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+					TimeIntervals: []monitoringv1beta1.TimeInterval{
+						{Name: "off-hours"},
+						{Name: "off-hours"},
+					},
+				},
+			},
+			expectedField: "spec.timeIntervals[1].name",
+		},
+		{
+			name: "rocketchat action url",
+			in: &monitoringv1beta1.AlertmanagerConfig{
+				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1beta1.Receiver{
+						{
+							Name: "rc",
+							RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
+								{
+									Actions: []monitoringv1beta1.RocketChatActionConfig{
+										{URL: new("{{ .labels.url")},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectedField: "spec.receivers[0].rocketchatConfigs[0].actions[0].url",
+		},
+		{
+			name: "route missing receiver",
+			in: &monitoringv1beta1.AlertmanagerConfig{
+				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1beta1.Receiver{
+						{Name: "root"},
+					},
+					Route: &monitoringv1beta1.Route{
+						Receiver: "unknown",
+					},
+				},
+			},
+			expectedField: "spec.route.receiver",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := ValidateAlertmanagerConfig(tc.in)
+			var fieldErr *validation.FieldError
+			if !errors.As(err, &fieldErr) {
+				t.Fatalf("expected FieldError, got %T: %v", err, err)
+			}
+			if fieldErr.Field != tc.expectedField {
+				t.Fatalf("expected field %q, got %q", tc.expectedField, fieldErr.Field)
 			}
 		})
 	}

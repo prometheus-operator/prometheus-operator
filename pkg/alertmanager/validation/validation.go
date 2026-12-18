@@ -25,6 +25,99 @@ import (
 	"k8s.io/utils/ptr"
 )
 
+// FieldError associates a JSON field path with a validation error while
+// preserving the wrapped error message.
+type FieldError struct {
+	Field string
+	Err   error
+}
+
+// Error returns the wrapped validation error message.
+func (e *FieldError) Error() string {
+	return e.Err.Error()
+}
+
+// Unwrap returns the wrapped error.
+func (e *FieldError) Unwrap() error {
+	return e.Err
+}
+
+// WrapWithField attaches or prepends a JSON field path segment to err.
+// It returns nil if err is nil.
+func WrapWithField(prefix string, err error) error {
+	if err == nil || prefix == "" {
+		return err
+	}
+
+	var fieldErr *FieldError
+	if errors.As(err, &fieldErr) && fieldErr.Field != "" {
+		return &FieldError{
+			Field: prefix + "." + fieldErr.Field,
+			Err:   err,
+		}
+	}
+
+	return &FieldError{
+		Field: prefix,
+		Err:   err,
+	}
+}
+
+// ValidateConfigSlice validates each configuration item in configs and wraps
+// any error with the zero-indexed JSON array path and item context.
+func ValidateConfigSlice[T any](field string, configs []T, validate func(T) error) error {
+	for i, conf := range configs {
+		if err := validate(conf); err != nil {
+			return WrapWithField(
+				fmt.Sprintf("%s[%d]", field, i),
+				fmt.Errorf("'%s'[%d]: %w", field, i, err),
+			)
+		}
+	}
+
+	return nil
+}
+
+// ValidateHTTPConfig validates an HTTPConfig block via validateFn and annotates
+// any error with the "httpConfig" field path.
+func ValidateHTTPConfig(validateFn func() error) error {
+	if err := validateFn(); err != nil {
+		return WrapWithField("httpConfig", fmt.Errorf("'httpConfig': %w", err))
+	}
+
+	return nil
+}
+
+// ValidateURLFieldPtr validates url as a plain URL pointer and annotates any
+// error with field.
+func ValidateURLFieldPtr(field string, url *string) error {
+	if err := ValidateURLPtr(url); err != nil {
+		return WrapWithField(field, fmt.Errorf("invalid '%s': %w", field, err))
+	}
+
+	return nil
+}
+
+// ValidateTemplateURLFieldPtr validates url as a template or secret URL pointer
+// and annotates any error with field.
+func ValidateTemplateURLFieldPtr(field string, url *string) error {
+	if err := ValidateTemplateURLPtr(url); err != nil {
+		return WrapWithField(field, fmt.Errorf("invalid '%s': %w", field, err))
+	}
+
+	return nil
+}
+
+// ValidateTemplateURLField validates url as a template or secret URL string and
+// annotates any error with field.
+func ValidateTemplateURLField(field, url string) error {
+	if err := ValidateTemplateURL(url); err != nil {
+		return WrapWithField(field, fmt.Errorf("invalid '%s': %w", field, err))
+	}
+
+	return nil
+}
+
 // NotEmpty is a validator that returns an error if the provided value is empty.
 func NotEmpty(value string) error {
 	if value == "" {
