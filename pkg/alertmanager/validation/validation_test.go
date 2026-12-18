@@ -141,13 +141,17 @@ func TestValidateTemplateURL(t *testing.T) {
 			name: "template with field access",
 			url:  `{{ .CommonAnnotations.client }}`,
 		},
-		// URL templates are parsed with a bare text/template, matching
-		// Alertmanager's own load-time parse which rejects templates calling
-		// Alertmanager functions (see
-		// https://github.com/prometheus/alertmanager/issues/5777).
 		{
 			name: "template with toUpper",
 			url:  `https://example.com/{{ .CommonLabels.namespace | toUpper }}`,
+		},
+		{
+			name: "template with match",
+			url:  `{{ if match "^env-" .CommonLabels.namespace }}https://example.com{{ end }}`,
+		},
+		{
+			name: "template with unknown function",
+			url:  `https://example.com/{{ .CommonLabels.namespace | nosuchfunc }}`,
 			err:  true,
 		},
 	} {

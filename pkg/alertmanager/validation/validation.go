@@ -22,6 +22,7 @@ import (
 	"text/template"
 
 	"github.com/prometheus/alertmanager/config/common"
+	amtemplate "github.com/prometheus/alertmanager/template"
 	"k8s.io/utils/ptr"
 )
 
@@ -71,7 +72,7 @@ func ValidateTemplateURLPtr(url *string) error {
 // definition is valid.
 func ValidateTemplateURL(url string) error {
 	if strings.Contains(url, "{{") {
-		_, err := template.New("").Parse(url)
+		_, err := template.New("").Funcs(template.FuncMap(amtemplate.DefaultFuncs)).Parse(url)
 		if err != nil {
 			return err
 		}
