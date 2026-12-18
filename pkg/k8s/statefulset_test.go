@@ -16,15 +16,21 @@ package k8s
 
 import (
 	"context"
+	"errors"
 	"maps"
+	"net/http"
 	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	k8sruntime "k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/util/validation/field"
 	"k8s.io/client-go/kubernetes/fake"
+	clienttesting "k8s.io/client-go/testing"
 )
 
 func TestPropagateKubectlTemplateAnnotations(t *testing.T) {
@@ -224,6 +230,131 @@ func TestMergeMetadata_UpdateStatefulSet(t *testing.T) {
 			}
 			if !reflect.DeepEqual(tc.expectedLabels, updatedSset.Labels) {
 				t.Errorf("expected labels %q, got %q", tc.expectedLabels, updatedSset.Labels)
+			}
+		})
+	}
+}
+
+func TestForceUpdateStatefulSet(t *testing.T) {
+	ctx := context.Background()
+	namespace := "ns-1"
+
+	// Mirrors the error produced by ValidatingAdmissionPolicy denials (see
+	// kubernetes.io/apiserver/pkg/admission/plugin/policy/validating): a 422
+	// Invalid status with cause(s) carrying only a message.
+	admissionRejection := &apierrors.StatusError{ErrStatus: metav1.Status{
+		Status:  metav1.StatusFailure,
+		Code:    http.StatusUnprocessableEntity,
+		Reason:  metav1.StatusReasonInvalid,
+		Message: `StatefulSet.apps "prometheus" is invalid: ValidatingAdmissionPolicy 'require-memory-limits' with binding 'require-memory-limits' denied request: every container must set a memory limit`,
+		Details: &metav1.StatusDetails{
+			Group: "apps",
+			Kind:  "StatefulSet",
+			Name:  "prometheus",
+			Causes: []metav1.StatusCause{
+				{
+					Message: "ValidatingAdmissionPolicy 'require-memory-limits' with binding 'require-memory-limits' denied request: every container must set a memory limit",
+				},
+			},
+		},
+	}}
+
+	testCases := []struct {
+		name          string
+		updateErr     error
+		expectErr     bool
+		expectDeleted bool
+	}{
+		{
+			name: "update succeeds",
+		},
+		{
+			// Mirrors the error produced by ValidateStatefulSetUpdate() in
+			// Kubernetes: a FieldValueForbidden cause on the "spec" field.
+			name: "immutable field update deletes the statefulset",
+			updateErr: apierrors.NewInvalid(
+				appsv1.SchemeGroupVersion.WithKind("StatefulSet").GroupKind(),
+				"prometheus",
+				field.ErrorList{
+					field.Forbidden(field.NewPath("spec"), "updates to statefulset spec for fields other than 'replicas', 'ordinals', 'template', 'updateStrategy', 'revisionHistoryLimit', 'persistentVolumeClaimRetentionPolicy' and 'minReadySeconds' are forbidden"),
+				},
+			),
+			expectDeleted: true,
+		},
+		{
+			name:          "admission policy rejection keeps the statefulset",
+			updateErr:     admissionRejection,
+			expectErr:     true,
+			expectDeleted: false,
+		},
+		{
+			name: "invalid error without details keeps the statefulset",
+			updateErr: &apierrors.StatusError{ErrStatus: metav1.Status{
+				Status:  metav1.StatusFailure,
+				Code:    http.StatusUnprocessableEntity,
+				Reason:  metav1.StatusReasonInvalid,
+				Message: `StatefulSet.apps "prometheus" is invalid`,
+			}},
+			expectErr: true,
+		},
+		{
+			name: "forbidden cause on another field keeps the statefulset",
+			updateErr: apierrors.NewInvalid(
+				appsv1.SchemeGroupVersion.WithKind("StatefulSet").GroupKind(),
+				"prometheus",
+				field.ErrorList{
+					field.Forbidden(field.NewPath("spec").Child("selector"), "field is immutable"),
+				},
+			),
+			expectErr: true,
+		},
+		{
+			name: "forbidden error keeps the statefulset",
+			updateErr: apierrors.NewForbidden(
+				appsv1.Resource("statefulsets"),
+				"prometheus",
+				errors.New("denied by the API server"),
+			),
+			expectErr: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			sset := &appsv1.StatefulSet{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "prometheus",
+					Namespace: namespace,
+				},
+			}
+
+			clientSet := fake.NewClientset(sset)
+			if tc.updateErr != nil {
+				clientSet.Fake.PrependReactor("update", "statefulsets", func(_ clienttesting.Action) (bool, k8sruntime.Object, error) {
+					return true, nil, tc.updateErr
+				})
+			}
+
+			ssetClient := clientSet.AppsV1().StatefulSets(namespace)
+
+			var deleteReason string
+			err := ForceUpdateStatefulSet(ctx, ssetClient, sset, func(reason string) {
+				deleteReason = reason
+			})
+
+			if tc.expectErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+
+			_, err = ssetClient.Get(ctx, "prometheus", metav1.GetOptions{})
+			if tc.expectDeleted {
+				require.True(t, apierrors.IsNotFound(err))
+				require.NotEmpty(t, deleteReason)
+			} else {
+				require.NoError(t, err)
+				require.Empty(t, deleteReason)
 			}
 		})
 	}

@@ -80,6 +80,14 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 		return fmt.Errorf("failed to update StatefulSet: %w", err)
 	}
 
+	// A 422 status code can also result from admission plugins (e.g.
+	// ValidatingAdmissionPolicy) or webhooks rejecting the update. Only
+	// delete the StatefulSet when the error is caused by the modification of
+	// an immutable field.
+	if !isImmutableFieldError(sErr) {
+		return fmt.Errorf("failed to update StatefulSet: %w", err)
+	}
+
 	// Gather the reason(s) why the update failed.
 	failMsg := make([]string, len(sErr.ErrStatus.Details.Causes))
 	for i, cause := range sErr.ErrStatus.Details.Causes {
@@ -90,6 +98,24 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 	}
 
 	return ssetClient.Delete(ctx, sset.GetName(), metav1.DeleteOptions{PropagationPolicy: new(metav1.DeletePropagationForeground)})
+}
+
+// isImmutableFieldError returns true when the update was rejected because it
+// modifies an immutable field. In this case, the API server returns a
+// "FieldValueForbidden" cause on the "spec" field (see
+// ValidateStatefulSetUpdate() in Kubernetes).
+func isImmutableFieldError(sErr *apierrors.StatusError) bool {
+	if sErr.ErrStatus.Details == nil {
+		return false
+	}
+
+	for _, cause := range sErr.ErrStatus.Details.Causes {
+		if cause.Field == "spec" && cause.Type == metav1.CauseTypeForbidden {
+			return true
+		}
+	}
+
+	return false
 }
 
 // updateStatefulSet updates a StatefulSet resource preserving custom labels and annotations from the current resource.
