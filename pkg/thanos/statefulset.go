@@ -423,8 +423,8 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 		additionalContainers = append(
 			additionalContainers,
 			operator.CreateConfigReloader(
-				"config-reloader",
 				operator.ReloaderConfig(config.ReloaderConfig),
+				operator.EnvVarNamesFromContainer(tr.Spec.Containers),
 				operator.WebConfigFile(configReloaderWebConfigFile),
 				operator.ReloaderURL(url.URL{
 					Scheme: thanosrulerURIScheme,
