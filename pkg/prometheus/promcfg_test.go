@@ -308,6 +308,55 @@ func TestGlobalSettings(t *testing.T) {
 			Golden: "valid_global_config_with_unsupported_scrape_protocols.golden",
 		},
 		{
+			Scenario:           "valid global config with openmetrics 2.0 scrape protocols",
+			Version:            "v3.17.0",
+			ScrapeInterval:     "30s",
+			EvaluationInterval: "30s",
+			ScrapeProtocols: []monitoringv1.ScrapeProtocol{
+				monitoringv1.OpenMetricsText2_0_0,
+				monitoringv1.OpenMetricsText2_0_0_rc,
+				monitoringv1.OpenMetricsText1_0_0,
+				monitoringv1.PrometheusText0_0_4,
+			},
+			Golden: "valid_global_config_with_openmetrics2_scrape_protocols.golden",
+		},
+		{
+			Scenario:           "valid global config with openmetrics 2.0-rc scrape protocol dropped on v3.15",
+			Version:            "v3.15.0",
+			ScrapeInterval:     "30s",
+			EvaluationInterval: "30s",
+			ScrapeProtocols: []monitoringv1.ScrapeProtocol{
+				monitoringv1.OpenMetricsText2_0_0_rc,
+				monitoringv1.OpenMetricsText2_0_0,
+				monitoringv1.PrometheusText0_0_4,
+			},
+			Golden: "valid_global_config_with_openmetrics2_rc_unsupported_scrape_protocols.golden",
+		},
+		{
+			Scenario:           "valid global config with openmetrics 2.0 scrape protocol on v3.15 release candidate",
+			Version:            "v3.15.0-rc.0",
+			ScrapeInterval:     "30s",
+			EvaluationInterval: "30s",
+			ScrapeProtocols: []monitoringv1.ScrapeProtocol{
+				monitoringv1.OpenMetricsText2_0_0_rc,
+				monitoringv1.OpenMetricsText2_0_0,
+				monitoringv1.PrometheusText0_0_4,
+			},
+			Golden: "valid_global_config_with_openmetrics2_scrape_protocols_on_rc.golden",
+		},
+		{
+			Scenario:           "valid global config with unsupported openmetrics 2.0 scrape protocols",
+			Version:            "v3.14.0",
+			ScrapeInterval:     "30s",
+			EvaluationInterval: "30s",
+			ScrapeProtocols: []monitoringv1.ScrapeProtocol{
+				monitoringv1.OpenMetricsText2_0_0,
+				monitoringv1.OpenMetricsText2_0_0_rc,
+				monitoringv1.OpenMetricsText1_0_0,
+			},
+			Golden: "valid_global_config_with_unsupported_openmetrics2_scrape_protocols.golden",
+		},
+		{
 			Scenario:           "valid global config without rule query offset if prometheus version less required",
 			Version:            "v2.52.0",
 			ScrapeInterval:     "30s",
@@ -2472,6 +2521,18 @@ func TestSettingScrapeFallbackProtocolInServiceMonitor(t *testing.T) {
 			version:                "v3.0.0",
 			fallbackScrapeProtocol: new(monitoringv1.OpenMetricsText0_0_1),
 			golden:                 "SettingScrapeFallbackProtocolInServiceMonitor_NewVersion.golden",
+		},
+		{
+			name:                   "setting OpenMetricsText2.0.0 FallbackScrapeProtocol in ServiceMonitor with unsupported prometheus version",
+			version:                "v3.14.0",
+			fallbackScrapeProtocol: new(monitoringv1.OpenMetricsText2_0_0),
+			golden:                 "SettingScrapeFallbackProtocolInServiceMonitor_OpenMetrics2OldVersion.golden",
+		},
+		{
+			name:                   "setting OpenMetricsText2.0.0-rc FallbackScrapeProtocol in ServiceMonitor with supported prometheus version",
+			version:                "v3.17.0",
+			fallbackScrapeProtocol: new(monitoringv1.OpenMetricsText2_0_0_rc),
+			golden:                 "SettingScrapeFallbackProtocolInServiceMonitor_OpenMetrics2NewVersion.golden",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

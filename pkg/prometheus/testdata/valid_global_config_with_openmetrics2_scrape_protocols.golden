@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 30s
+  scrape_protocols:
+  - OpenMetricsText2.0.0
+  - OpenMetricsText2.0.0-rc
+  - OpenMetricsText1.0.0
+  - PrometheusText0.0.4
+  external_labels:
+    prometheus: test/example
+    prometheus_replica: $(POD_NAME)
+  evaluation_interval: 30s
+scrape_configs: []
+storage:
+  tsdb:
+    retention:
+      time: 24h
