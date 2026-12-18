@@ -102,13 +102,9 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 }
 
 // isImmutableFieldError returns true when the update was rejected because it
-// modifies an immutable field. The shape of the error causes depends on the
-// API server version (see ValidateStatefulSetUpdate() in Kubernetes):
-//   - Kubernetes v1.37 and later return one "FieldValueInvalid" cause per
-//     immutable field (e.g. "spec.volumeClaimTemplates") carrying the
-//     "field is immutable" message (see ValidateImmutableField()).
-//   - Up to Kubernetes v1.36, a single "FieldValueForbidden" cause on the
-//     "spec" field.
+// modifies an immutable field. The cause shape is version-dependent:
+// "FieldValueForbidden" on "spec" through Kubernetes v1.36, and one
+// "FieldValueInvalid" cause per immutable field from v1.37 onwards.
 func isImmutableFieldError(sErr *apierrors.StatusError) bool {
 	if sErr.ErrStatus.Details == nil {
 		return false
