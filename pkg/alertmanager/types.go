@@ -403,6 +403,7 @@ type telegramConfig struct {
 	DisableNotifications bool              `yaml:"disable_notifications,omitempty"`
 	ParseMode            string            `yaml:"parse_mode,omitempty"`
 	HTTPConfig           *httpClientConfig `yaml:"http_config,omitempty"`
+	Timeout              *model.Duration   `yaml:"timeout,omitempty"`
 }
 
 type discordConfig struct {
@@ -495,10 +496,10 @@ type rocketchatAttachmentAction struct {
 	Text               string `yaml:"text,omitempty"`
 	URL                string `yaml:"url,omitempty"`
 	ImageURL           string `yaml:"image_url,omitempty"`
-	IsWebView          bool   `yaml:"is_webview"`
+	IsWebView          bool   `yaml:"is_webview,omitempty"`
 	WebviewHeightRatio string `yaml:"webview_height_ratio,omitempty"`
 	Msg                string `yaml:"msg,omitempty"`
-	MsgInChatWindow    bool   `yaml:"msg_in_chat_window"`
+	MsgInChatWindow    bool   `yaml:"msg_in_chat_window,omitempty"`
 	MsgProcessingType  string `yaml:"msg_processing_type,omitempty"`
 }
 
@@ -597,6 +598,7 @@ type incidentioConfig struct {
 	AlertSourceTokenFile string            `yaml:"alert_source_token_file,omitempty"`
 	MaxAlerts            *int32            `yaml:"max_alerts,omitempty"`
 	Timeout              *model.Duration   `yaml:"timeout,omitempty"`
+	Metadata             map[string]string `yaml:"metadata,omitempty"`
 }
 
 type timeInterval config.TimeInterval

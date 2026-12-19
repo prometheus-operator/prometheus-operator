@@ -28,7 +28,6 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
@@ -1796,7 +1795,7 @@ func TestStatefulSetDNSPolicyAndDNSConfig(t *testing.T) {
 	sset, err := makeStatefulSet(nil, &monitoringv1.Alertmanager{
 		ObjectMeta: metav1.ObjectMeta{},
 		Spec: monitoringv1.AlertmanagerSpec{
-			DNSPolicy: ptr.To(monitoringv1.DNSClusterFirst),
+			DNSPolicy: new(monitoringv1.DNSClusterFirst),
 			DNSConfig: &monitoringv1.PodDNSConfig{
 				Nameservers: []string{"8.8.8.8"},
 				Searches:    []string{"custom.search"},
@@ -1882,11 +1881,11 @@ func TestStatefulSetPodManagementPolicy(t *testing.T) {
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.ParallelPodManagement),
+			podManagementPolicy: new(monitoringv1.ParallelPodManagement),
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.OrderedReadyPodManagement),
+			podManagementPolicy: new(monitoringv1.OrderedReadyPodManagement),
 			exp:                 appsv1.OrderedReadyPodManagement,
 		},
 	} {
@@ -1911,7 +1910,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 		{
 			updateStrategy: nil,
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{
@@ -1919,7 +1919,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 				Type: monitoringv1.RollingUpdateStatefulSetStrategyType,
 			},
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{

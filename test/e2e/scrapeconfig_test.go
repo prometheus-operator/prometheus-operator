@@ -24,7 +24,6 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -110,7 +109,7 @@ func testScrapeConfigCreation(t *testing.T) {
 							"demo.do.prometheus.io",
 						},
 						RefreshInterval: &fiveMins,
-						Type:            ptr.To(monitoringv1alpha1.DNSRecordType("A")),
+						Type:            new(monitoringv1alpha1.DNSRecordType("A")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -123,7 +122,7 @@ func testScrapeConfigCreation(t *testing.T) {
 					{
 						Names:           []string{""},
 						RefreshInterval: &fiveMins,
-						Type:            ptr.To(monitoringv1alpha1.DNSRecordType("A")),
+						Type:            new(monitoringv1alpha1.DNSRecordType("A")),
 						Port:            new(int32(9100)),
 					},
 				},
@@ -458,7 +457,7 @@ func testScrapeConfigKubernetesNodeRole(t *testing.T) {
 	createMutualTLSSecret(t, secretName, ns)
 
 	sc := framework.MakeBasicScrapeConfig(ns, "scrape-config")
-	sc.Spec.Scheme = ptr.To(monitoringv1.SchemeHTTPS)
+	sc.Spec.Scheme = new(monitoringv1.SchemeHTTPS)
 	sc.Spec.Authorization = &monitoringv1.SafeAuthorization{
 		Credentials: &corev1.SecretKeySelector{
 			LocalObjectReference: corev1.LocalObjectReference{
@@ -543,7 +542,7 @@ func testScrapeConfigDNSSDConfig(t *testing.T) {
 	sc.Spec.DNSSDConfigs = []monitoringv1alpha1.DNSSDConfig{
 		{
 			Names: []string{"node.demo.do.prometheus.io"},
-			Type:  ptr.To(monitoringv1alpha1.DNSRecordType("A")),
+			Type:  new(monitoringv1alpha1.DNSRecordType("A")),
 			Port:  new(int32(9100)),
 		},
 	}
@@ -890,7 +889,7 @@ var ConsulSDTestCases = []scrapeCRDTestCase{
 			ConsulSDConfigs: []monitoringv1alpha1.ConsulSDConfig{
 				{
 					Server: "valid-server",
-					Scheme: ptr.To(monitoringv1.SchemeHTTP),
+					Scheme: new(monitoringv1.SchemeHTTP),
 				},
 			},
 		},
@@ -902,7 +901,7 @@ var ConsulSDTestCases = []scrapeCRDTestCase{
 			ConsulSDConfigs: []monitoringv1alpha1.ConsulSDConfig{
 				{
 					Server: "valid-server",
-					Scheme: ptr.To(monitoringv1.SchemeHTTPS),
+					Scheme: new(monitoringv1.SchemeHTTPS),
 				},
 			},
 		},
@@ -914,7 +913,7 @@ var ConsulSDTestCases = []scrapeCRDTestCase{
 			ConsulSDConfigs: []monitoringv1alpha1.ConsulSDConfig{
 				{
 					Server: "valid-server",
-					Scheme: ptr.To(monitoringv1.Scheme("")),
+					Scheme: new(monitoringv1.Scheme("")),
 				},
 			},
 		},
@@ -1471,7 +1470,7 @@ var DNSSDTestCases = []scrapeCRDTestCase{
 			DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 				{
 					Names: []string{"test1"},
-					Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeA),
+					Type:  new(monitoringv1alpha1.DNSRecordTypeA),
 				},
 			},
 		},
@@ -1483,7 +1482,7 @@ var DNSSDTestCases = []scrapeCRDTestCase{
 			DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 				{
 					Names: []string{"test1"},
-					Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeAAAA),
+					Type:  new(monitoringv1alpha1.DNSRecordTypeAAAA),
 				},
 			},
 		},
@@ -1495,7 +1494,7 @@ var DNSSDTestCases = []scrapeCRDTestCase{
 			DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 				{
 					Names: []string{"test1"},
-					Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeMX),
+					Type:  new(monitoringv1alpha1.DNSRecordTypeMX),
 				},
 			},
 		},
@@ -1507,7 +1506,7 @@ var DNSSDTestCases = []scrapeCRDTestCase{
 			DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 				{
 					Names: []string{"test1"},
-					Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeNS),
+					Type:  new(monitoringv1alpha1.DNSRecordTypeNS),
 				},
 			},
 		},
@@ -1519,7 +1518,7 @@ var DNSSDTestCases = []scrapeCRDTestCase{
 			DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 				{
 					Names: []string{"test1"},
-					Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeSRV),
+					Type:  new(monitoringv1alpha1.DNSRecordTypeSRV),
 				},
 			},
 		},
@@ -1531,7 +1530,7 @@ var DNSSDTestCases = []scrapeCRDTestCase{
 			DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 				{
 					Names: []string{"test1"},
-					Type:  ptr.To(monitoringv1alpha1.DNSRecordType("WRONG")),
+					Type:  new(monitoringv1alpha1.DNSRecordType("WRONG")),
 				},
 			},
 		},
@@ -1567,7 +1566,7 @@ var DNSSDTestCases = []scrapeCRDTestCase{
 			DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 				{
 					Names:           []string{"test1"},
-					RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+					RefreshInterval: new(monitoringv1.Duration("30s")),
 				},
 			},
 		},
@@ -1579,7 +1578,7 @@ var DNSSDTestCases = []scrapeCRDTestCase{
 			DNSSDConfigs: []monitoringv1alpha1.DNSSDConfig{
 				{
 					Names:           []string{"test1"},
-					RefreshInterval: ptr.To(monitoringv1.Duration("30g")),
+					RefreshInterval: new(monitoringv1.Duration("30g")),
 				},
 			},
 		},
@@ -1770,21 +1769,21 @@ var ScrapeConfigCRDTestCases = []scrapeCRDTestCase{
 	{
 		name: "Scheme: Invalid Value",
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
-			Scheme: ptr.To(monitoringv1.Scheme("FTP")),
+			Scheme: new(monitoringv1.Scheme("FTP")),
 		},
 		expectedError: true,
 	},
 	{
 		name: "Scheme: Valid Value HTTP",
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
-			Scheme: ptr.To(monitoringv1.SchemeHTTP),
+			Scheme: new(monitoringv1.SchemeHTTP),
 		},
 		expectedError: false,
 	},
 	{
 		name: "Scheme: Valid Value HTTPS",
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
-			Scheme: ptr.To(monitoringv1.SchemeHTTPS),
+			Scheme: new(monitoringv1.SchemeHTTPS),
 		},
 		expectedError: false,
 	},
@@ -1882,14 +1881,14 @@ var ScrapeConfigCRDTestCases = []scrapeCRDTestCase{
 	{
 		name: "FallbackScrapeProtocol: Valid Value",
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
-			FallbackScrapeProtocol: ptr.To(monitoringv1.OpenMetricsText0_0_1),
+			FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText0_0_1),
 		},
 		expectedError: false,
 	},
 	{
 		name: "FallbackScrapeProtocol: Invalid Protocol",
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
-			FallbackScrapeProtocol: ptr.To(monitoringv1.ScrapeProtocol("InvalidProtocol")),
+			FallbackScrapeProtocol: new(monitoringv1.ScrapeProtocol("InvalidProtocol")),
 		},
 		expectedError: true,
 	},
@@ -2103,7 +2102,7 @@ var DigitalOceanSDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			DigitalOceanSDConfigs: []monitoringv1alpha1.DigitalOceanSDConfig{
 				{
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -2114,7 +2113,7 @@ var DigitalOceanSDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			DigitalOceanSDConfigs: []monitoringv1alpha1.DigitalOceanSDConfig{
 				{
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -2346,7 +2345,7 @@ var GCESDTestCases = []scrapeCRDTestCase{
 				{
 					Project:         "devops-dev",
 					Zone:            "us-west-1",
-					RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+					RefreshInterval: new(monitoringv1.Duration("30s")),
 				},
 			},
 		},
@@ -2357,7 +2356,7 @@ var GCESDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			GCESDConfigs: []monitoringv1alpha1.GCESDConfig{
 				{
-					RefreshInterval: ptr.To(monitoringv1.Duration("30g")),
+					RefreshInterval: new(monitoringv1.Duration("30g")),
 				},
 			},
 		},
@@ -2455,7 +2454,7 @@ var AzureSDTestCases = []scrapeCRDTestCase{
 			AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 				{
 					Environment:          new("AzurePublicCloud"),
-					AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+					AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 				},
 			},
 		},
@@ -2534,7 +2533,7 @@ var AzureSDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 				{
-					AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
+					AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
 					SubscriptionID:       "11111111-1111-1111-1111-111111111111",
 				},
 			},
@@ -2546,7 +2545,7 @@ var AzureSDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 				{
-					AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+					AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 					SubscriptionID:       "11111111-1111-1111-1111-111111111111",
 				},
 			},
@@ -2558,7 +2557,7 @@ var AzureSDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 				{
-					AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeOAuth),
+					AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeOAuth),
 					TenantID:             new("22222222-2222-2222-2222-222222222222"),
 					ClientID:             new("33333333-3333-3333-3333-333333333333"),
 					SubscriptionID:       "11111111-1111-1111-1111-111111111111",
@@ -2578,7 +2577,7 @@ var AzureSDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 				{
-					AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeOAuth),
+					AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeOAuth),
 					TenantID:             new(""),
 					SubscriptionID:       "11111111-1111-1111-1111-111111111111",
 				},
@@ -2591,7 +2590,7 @@ var AzureSDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 				{
-					AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeOAuth),
+					AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeOAuth),
 					ClientID:             new(""),
 					SubscriptionID:       "11111111-1111-1111-1111-111111111111",
 				},
@@ -2605,7 +2604,7 @@ var AzureSDTestCases = []scrapeCRDTestCase{
 			AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 				{
 					SubscriptionID:  "11111111-1111-1111-1111-111111111111",
-					RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+					RefreshInterval: new(monitoringv1.Duration("30s")),
 				},
 			},
 		},
@@ -2617,7 +2616,7 @@ var AzureSDTestCases = []scrapeCRDTestCase{
 			AzureSDConfigs: []monitoringv1alpha1.AzureSDConfig{
 				{
 					SubscriptionID:  "11111111-1111-1111-1111-111111111111",
-					RefreshInterval: ptr.To(monitoringv1.Duration("30g")),
+					RefreshInterval: new(monitoringv1.Duration("30g")),
 				},
 			},
 		},
@@ -2660,7 +2659,7 @@ var OVHCloudSDTestCases = []scrapeCRDTestCase{
 					ConsumerKey:       corev1.SecretKeySelector{Key: "valid-consumer-key"},
 					Service:           monitoringv1alpha1.OVHServiceDedicatedServer,
 					Endpoint:          new("https://api.ovh.com/endpoint"),
-					RefreshInterval:   ptr.To(monitoringv1.Duration("30s")),
+					RefreshInterval:   new(monitoringv1.Duration("30s")),
 				},
 			},
 		},
@@ -2814,7 +2813,7 @@ var OVHCloudSDTestCases = []scrapeCRDTestCase{
 					ApplicationSecret: corev1.SecretKeySelector{Key: "valid-secret-key"},
 					ConsumerKey:       corev1.SecretKeySelector{Key: "valid-consumer-key"},
 					Service:           monitoringv1alpha1.OVHServiceVPS,
-					RefreshInterval:   ptr.To(monitoringv1.Duration("")),
+					RefreshInterval:   new(monitoringv1.Duration("")),
 				},
 			},
 		},
@@ -2829,7 +2828,7 @@ var OVHCloudSDTestCases = []scrapeCRDTestCase{
 					ApplicationSecret: corev1.SecretKeySelector{Key: "valid-secret-key"},
 					ConsumerKey:       corev1.SecretKeySelector{Key: "valid-consumer-key"},
 					Service:           monitoringv1alpha1.OVHServiceVPS,
-					RefreshInterval:   ptr.To(monitoringv1.Duration("30s")),
+					RefreshInterval:   new(monitoringv1.Duration("30s")),
 				},
 			},
 		},
@@ -2948,7 +2947,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:             monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:           "default",
-					IdentityEndpoint: ptr.To(monitoringv1alpha1.URL("http://example.com")),
+					IdentityEndpoint: new(monitoringv1alpha1.URL("http://example.com")),
 				},
 			},
 		},
@@ -2961,7 +2960,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:             monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:           "default",
-					IdentityEndpoint: ptr.To(monitoringv1alpha1.URL("https://example.com")),
+					IdentityEndpoint: new(monitoringv1alpha1.URL("https://example.com")),
 				},
 			},
 		},
@@ -2974,7 +2973,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:             monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:           "default",
-					IdentityEndpoint: ptr.To(monitoringv1alpha1.URL("ftp://example.com")),
+					IdentityEndpoint: new(monitoringv1alpha1.URL("ftp://example.com")),
 				},
 			},
 		},
@@ -2987,7 +2986,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:             monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:           "default",
-					IdentityEndpoint: ptr.To(monitoringv1alpha1.URL("")),
+					IdentityEndpoint: new(monitoringv1alpha1.URL("")),
 				},
 			},
 		},
@@ -3234,7 +3233,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:            monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:          "default",
-					RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+					RefreshInterval: new(monitoringv1.Duration("30s")),
 				},
 			},
 		},
@@ -3247,7 +3246,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:            monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:          "default",
-					RefreshInterval: ptr.To(monitoringv1.Duration("30g")),
+					RefreshInterval: new(monitoringv1.Duration("30g")),
 				},
 			},
 		},
@@ -3299,7 +3298,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:         monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:       "default",
-					Availability: ptr.To(monitoringv1alpha1.OpenStackAvailabilityPublic),
+					Availability: new(monitoringv1alpha1.OpenStackAvailabilityPublic),
 				},
 			},
 		},
@@ -3312,7 +3311,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:         monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:       "default",
-					Availability: ptr.To(monitoringv1alpha1.OpenStackAvailabilityAdmin),
+					Availability: new(monitoringv1alpha1.OpenStackAvailabilityAdmin),
 				},
 			},
 		},
@@ -3325,7 +3324,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:         monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:       "default",
-					Availability: ptr.To(monitoringv1alpha1.OpenStackAvailabilityInternal),
+					Availability: new(monitoringv1alpha1.OpenStackAvailabilityInternal),
 				},
 			},
 		},
@@ -3338,7 +3337,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:         monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:       "default",
-					Availability: ptr.To(monitoringv1alpha1.OpenStackAvailability("private")),
+					Availability: new(monitoringv1alpha1.OpenStackAvailability("private")),
 				},
 			},
 		},
@@ -3351,7 +3350,7 @@ var OpenStackSDTestCases = []scrapeCRDTestCase{
 				{
 					Role:         monitoringv1alpha1.OpenStackRoleHypervisor,
 					Region:       "default",
-					Availability: ptr.To(monitoringv1alpha1.OpenStackAvailability("")),
+					Availability: new(monitoringv1alpha1.OpenStackAvailability("")),
 				},
 			},
 		},
@@ -3432,7 +3431,7 @@ var KumaSDTestCases = []scrapeCRDTestCase{
 			KumaSDConfigs: []monitoringv1alpha1.KumaSDConfig{
 				{
 					Server:          "http://example.com",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -3444,7 +3443,7 @@ var KumaSDTestCases = []scrapeCRDTestCase{
 			KumaSDConfigs: []monitoringv1alpha1.KumaSDConfig{
 				{
 					Server:          "http://example.com",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -3456,7 +3455,7 @@ var KumaSDTestCases = []scrapeCRDTestCase{
 			KumaSDConfigs: []monitoringv1alpha1.KumaSDConfig{
 				{
 					Server:       "http://example.com",
-					FetchTimeout: ptr.To(monitoringv1.Duration("60g")),
+					FetchTimeout: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -3468,7 +3467,7 @@ var KumaSDTestCases = []scrapeCRDTestCase{
 			KumaSDConfigs: []monitoringv1alpha1.KumaSDConfig{
 				{
 					Server:       "http://example.com",
-					FetchTimeout: ptr.To(monitoringv1.Duration("60s")),
+					FetchTimeout: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -3725,7 +3724,7 @@ var ScalewaySDTestCases = []scrapeCRDTestCase{
 						},
 						Key: "key.pem",
 					},
-					ApiURL: ptr.To(monitoringv1alpha1.URL("https://api.scaleway.com")),
+					ApiURL: new(monitoringv1alpha1.URL("https://api.scaleway.com")),
 				},
 			},
 		},
@@ -3745,7 +3744,7 @@ var ScalewaySDTestCases = []scrapeCRDTestCase{
 						},
 						Key: "key.pem",
 					},
-					ApiURL: ptr.To(monitoringv1alpha1.URL("ftp://example.com")),
+					ApiURL: new(monitoringv1alpha1.URL("ftp://example.com")),
 				},
 			},
 		},
@@ -3965,7 +3964,7 @@ var ScalewaySDTestCases = []scrapeCRDTestCase{
 						},
 						Key: "key.pem",
 					},
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -3985,7 +3984,7 @@ var ScalewaySDTestCases = []scrapeCRDTestCase{
 						},
 						Key: "key.pem",
 					},
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -4173,7 +4172,7 @@ var DockerSDTestCases = []scrapeCRDTestCase{
 			DockerSDConfigs: []monitoringv1alpha1.DockerSDConfig{
 				{
 					Host:            "unix:///var/run/docker.sock",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -4185,7 +4184,7 @@ var DockerSDTestCases = []scrapeCRDTestCase{
 			DockerSDConfigs: []monitoringv1alpha1.DockerSDConfig{
 				{
 					Host:            "unix:///var/run/docker.sock",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -4358,7 +4357,7 @@ var DockerSwarmSDTestCases = []scrapeCRDTestCase{
 				{
 					Host:            "tcp://localhost",
 					Role:            "Services",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -4371,7 +4370,7 @@ var DockerSwarmSDTestCases = []scrapeCRDTestCase{
 				{
 					Host:            "tcp://localhost",
 					Role:            "Services",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -4532,7 +4531,7 @@ var HetznerSDTestCases = []scrapeCRDTestCase{
 			HetznerSDConfigs: []monitoringv1alpha1.HetznerSDConfig{
 				{
 					Role:            "Hcloud",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -4544,7 +4543,7 @@ var HetznerSDTestCases = []scrapeCRDTestCase{
 			HetznerSDConfigs: []monitoringv1alpha1.HetznerSDConfig{
 				{
 					Role:            "Hcloud",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -4637,7 +4636,7 @@ var LinodeSDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			LinodeSDConfigs: []monitoringv1alpha1.LinodeSDConfig{
 				{
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -4648,7 +4647,7 @@ var LinodeSDTestCases = []scrapeCRDTestCase{
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			LinodeSDConfigs: []monitoringv1alpha1.LinodeSDConfig{
 				{
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -4788,7 +4787,7 @@ var NomadSDTestCases = []scrapeCRDTestCase{
 			NomadSDConfigs: []monitoringv1alpha1.NomadSDConfig{
 				{
 					Server:          "http://localhost:4646",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -4800,7 +4799,7 @@ var NomadSDTestCases = []scrapeCRDTestCase{
 			NomadSDConfigs: []monitoringv1alpha1.NomadSDConfig{
 				{
 					Server:          "http://localhost:4646",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -4996,7 +4995,7 @@ var PuppetDBSDTestCases = []scrapeCRDTestCase{
 				{
 					URL:             "https://puppetdb.example.com",
 					Query:           "nodes { certname = \"macbook-pro.local\" }",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -5009,7 +5008,7 @@ var PuppetDBSDTestCases = []scrapeCRDTestCase{
 				{
 					URL:             "https://puppetdb.example.com",
 					Query:           "nodes { certname = \"macbook-pro.local\" }",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},
@@ -5183,7 +5182,7 @@ var EurekaSDTestCases = []scrapeCRDTestCase{
 			EurekaSDConfigs: []monitoringv1alpha1.EurekaSDConfig{
 				{
 					Server:          "http://localhost:8761/eureka",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60s")),
+					RefreshInterval: new(monitoringv1.Duration("60s")),
 				},
 			},
 		},
@@ -5195,7 +5194,7 @@ var EurekaSDTestCases = []scrapeCRDTestCase{
 			EurekaSDConfigs: []monitoringv1alpha1.EurekaSDConfig{
 				{
 					Server:          "http://localhost:8761/eureka",
-					RefreshInterval: ptr.To(monitoringv1.Duration("60g")),
+					RefreshInterval: new(monitoringv1.Duration("60g")),
 				},
 			},
 		},

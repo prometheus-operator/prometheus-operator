@@ -114,6 +114,8 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &monitoringv1.GlobalWebexConfigApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("GlobalWeChatConfig"):
 		return &monitoringv1.GlobalWeChatConfigApplyConfiguration{}
+	case v1.SchemeGroupVersion.WithKind("GoogleIAM"):
+		return &monitoringv1.GoogleIAMApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("GRPCServerTLSConfig"):
 		return &monitoringv1.GRPCServerTLSConfigApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("HostAlias"):
@@ -202,6 +204,8 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &monitoringv1.RuleApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("RuleGroup"):
 		return &monitoringv1.RuleGroupApplyConfiguration{}
+	case v1.SchemeGroupVersion.WithKind("RuleMetadata"):
+		return &monitoringv1.RuleMetadataApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("Rules"):
 		return &monitoringv1.RulesApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("RulesAlert"):

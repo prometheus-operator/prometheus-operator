@@ -122,54 +122,37 @@ func TestValidateSecretUrl(t *testing.T) {
 	}
 }
 
-func TestValidateLabelValueTemplate(t *testing.T) {
+func TestValidateTemplateURL(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		tmpl string
+		url  string
 		err  bool
 	}{
 		{
-			name: "empty string",
-			tmpl: "",
+			name: "plain URL",
+			url:  "https://example.com",
 		},
 		{
-			name: "plain string without template",
-			tmpl: "critical",
-		},
-		{
-			name: "valid template expression",
-			tmpl: "{{ .Labels.severity }}",
-		},
-		{
-			name: "valid template with mixed text",
-			tmpl: "prefix-{{ .Labels.env }}-suffix",
-		},
-		{
-			name: "valid template with multiple expressions",
-			tmpl: "{{ .Labels.team }}/{{ .Labels.env }}",
-		},
-		{
-			name: "valid template accessing nested fields",
-			tmpl: "{{ .CommonAnnotations.summary }}",
-		},
-		{
-			name: "invalid template - unclosed action",
-			tmpl: "{{ .Labels.severity",
+			name: "invalid URL",
+			url:  "not-a-valid-url",
 			err:  true,
 		},
 		{
-			name: "invalid template - bad function",
-			tmpl: "{{ nonexistentFunc .Labels.severity }}",
-			err:  true,
+			name: "template with field access",
+			url:  `{{ .CommonAnnotations.client }}`,
 		},
+		// URL templates are parsed with a bare text/template, matching
+		// Alertmanager's own load-time parse which rejects templates calling
+		// Alertmanager functions (see
+		// https://github.com/prometheus/alertmanager/issues/5777).
 		{
-			name: "invalid template - unclosed action at end",
-			tmpl: "text {{ .Labels.foo",
+			name: "template with toUpper",
+			url:  `https://example.com/{{ .CommonLabels.namespace | toUpper }}`,
 			err:  true,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := ValidateLabelValueTemplate(tc.tmpl)
+			err := ValidateTemplateURL(tc.url)
 			if tc.err {
 				if err == nil {
 					t.Fatal("expected error but got none")

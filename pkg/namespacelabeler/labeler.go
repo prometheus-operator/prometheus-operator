@@ -96,7 +96,9 @@ func (l *Labeler) IsExcluded(prometheusTypeMeta metav1.TypeMeta, prometheusObjec
 
 // EnforceNamespaceLabel - adds(or modifies) namespace label to promRule labels with specified namespace
 // and also adds namespace label to all the metrics used in promRule.
-func (l *Labeler) EnforceNamespaceLabel(rule *monitoringv1.PrometheusRule) error {
+// The PromQL expressions are parsed with the provided parser which should be
+// configured with the same options as the parser validating the rules.
+func (l *Labeler) EnforceNamespaceLabel(rule *monitoringv1.PrometheusRule, p parser.Parser) error {
 	if l.enforcedNsLabel == "" || l.IsExcluded(rule.TypeMeta, rule.ObjectMeta) {
 		return nil
 	}
@@ -112,7 +114,7 @@ func (l *Labeler) EnforceNamespaceLabel(rule *monitoringv1.PrometheusRule) error
 			rule.Spec.Groups[gi].Rules[ri].Labels[l.enforcedNsLabel] = rule.Namespace
 
 			expr := r.Expr.String()
-			parsedExpr, err := parser.NewParser(parser.Options{}).ParseExpr(expr)
+			parsedExpr, err := p.ParseExpr(expr)
 			if err != nil {
 				return fmt.Errorf("failed to parse promql expression: %w", err)
 			}

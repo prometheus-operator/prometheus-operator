@@ -22,10 +22,13 @@ import (
 )
 
 // UpdateStrategyForStatefulSet converts a monitoring update strategy to a statefulset update strategy.
+// Setting RollingUpdate to an empty value instead of nil is intentional as it
+// prevents a possible race in the statefulset controller.
 func UpdateStrategyForStatefulSet(updateStrategy *monitoringv1.StatefulSetUpdateStrategy) appsv1.StatefulSetUpdateStrategy {
 	if updateStrategy == nil {
 		return appsv1.StatefulSetUpdateStrategy{
-			Type: appsv1.RollingUpdateStatefulSetStrategyType,
+			Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+			RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 		}
 	}
 
@@ -36,6 +39,9 @@ func UpdateStrategyForStatefulSet(updateStrategy *monitoringv1.StatefulSetUpdate
 		converted.RollingUpdate = &appsv1.RollingUpdateStatefulSetStrategy{
 			MaxUnavailable: updateStrategy.RollingUpdate.MaxUnavailable,
 		}
+	}
+	if converted.Type == appsv1.RollingUpdateStatefulSetStrategyType && converted.RollingUpdate == nil {
+		converted.RollingUpdate = &appsv1.RollingUpdateStatefulSetStrategy{}
 	}
 
 	return converted

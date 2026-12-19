@@ -18,7 +18,6 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1beta1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1beta1"
@@ -203,7 +202,7 @@ func TestValidateAlertmanagerConfig(t *testing.T) {
 							},
 							WeChatConfigs: []monitoringv1beta1.WeChatConfig{
 								{
-									APIURL: ptr.To(monitoringv1beta1.URL("https://test.com")),
+									APIURL: new(monitoringv1beta1.URL("https://test.com")),
 								},
 							},
 							EmailConfigs: []monitoringv1beta1.EmailConfig{
@@ -333,7 +332,7 @@ func opsGenieTestCases() []amcfgTestCase {
 			name: "validate opsgenie config - url validation failed",
 			in: opsgenieBaseConfig(
 				monitoringv1beta1.OpsGenieConfig{
-					APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+					APIURL: new(monitoringv1beta1.URL("http://%><invalid.com")),
 				},
 			),
 			expectErr: true,
@@ -342,7 +341,7 @@ func opsGenieTestCases() []amcfgTestCase {
 			name: "validate opsgenie config - url validation success",
 			in: opsgenieBaseConfig(
 				monitoringv1beta1.OpsGenieConfig{
-					APIURL: ptr.To(monitoringv1beta1.URL("https://www.test.com")),
+					APIURL: new(monitoringv1beta1.URL("https://www.test.com")),
 				},
 			),
 			expectErr: false,
@@ -673,7 +672,7 @@ func wechatTestCases() []amcfgTestCase {
 			name: "Test fail to validate wechat config - invalid URL",
 			in: wechatBaseConfig(
 				monitoringv1beta1.WeChatConfig{
-					APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+					APIURL: new(monitoringv1beta1.URL("http://%><invalid.com")),
 				},
 			),
 			expectErr: true,
@@ -1018,7 +1017,7 @@ func telegramTestCases() []amcfgTestCase {
 			name: "Test fail to validate telegram config - invalid apiURL",
 			in: telegramBaseConfig(
 				monitoringv1beta1.TelegramConfig{
-					APIURL:   ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+					APIURL:   new(monitoringv1beta1.URL("http://%><invalid.com")),
 					BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
 					ChatID:   12345,
 				},
@@ -1029,7 +1028,7 @@ func telegramTestCases() []amcfgTestCase {
 			name: "Test happy path telegram config - botToken specified",
 			in: telegramBaseConfig(
 				monitoringv1beta1.TelegramConfig{
-					APIURL:   ptr.To(monitoringv1beta1.URL("https://api.telegram.org")),
+					APIURL:   new(monitoringv1beta1.URL("https://api.telegram.org")),
 					BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
 					ChatID:   12345,
 				},
@@ -1070,7 +1069,7 @@ func rocketChatTestCases() []amcfgTestCase {
 			name: "Test validate on rocketchat config - valid URLs",
 			in: rocketChatBaseConfig(
 				monitoringv1beta1.RocketChatConfig{
-					APIURL:   ptr.To(monitoringv1beta1.URL("http://rocketchat.api.url")),
+					APIURL:   new(monitoringv1beta1.URL("http://rocketchat.api.url")),
 					IconURL:  new("{{ .labels.url }}"),
 					ImageURL: new("{{ .labels.url }}"),
 					ThumbURL: new("{{ .labels.url }}"),
@@ -1087,7 +1086,7 @@ func rocketChatTestCases() []amcfgTestCase {
 			name: "Test validate on rocketchat config - invalid API URL",
 			in: rocketChatBaseConfig(
 				monitoringv1beta1.RocketChatConfig{
-					APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+					APIURL: new(monitoringv1beta1.URL("http://%><invalid.com")),
 				},
 			),
 			expectErr: true,
@@ -1177,7 +1176,7 @@ func TestValidateRouteLabels(t *testing.T) {
 			expectErr: false,
 		},
 		{
-			name: "route with invalid template label - unclosed action",
+			name: "route with unclosed template label accepted (rendered by Alertmanager at runtime)",
 			in: &monitoringv1beta1.AlertmanagerConfig{
 				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
 					Receivers: []monitoringv1beta1.Receiver{
@@ -1191,7 +1190,7 @@ func TestValidateRouteLabels(t *testing.T) {
 					},
 				},
 			},
-			expectErr: true,
+			expectErr: false,
 		},
 		{
 			name: "route with no labels",
