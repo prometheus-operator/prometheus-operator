@@ -155,3 +155,67 @@ func TestUniqueVolumeNameCollision(t *testing.T) {
 
 	require.NotEqual(t, fooSanitized, barSanitized, "expected sanitized volume name of %q and %q to be different but got %q", foo, bar, fooSanitized)
 }
+
+func TestDNS1123Label(t *testing.T) {
+	cases := []struct {
+		name     string
+		prefix   string
+		input    string
+		expected string
+		wantErr  bool
+	}{
+		{
+			name:     "short name with prefix",
+			prefix:   "secret",
+			input:    "my-secret",
+			expected: "secret-my-secret",
+		},
+		{
+			name:     "truncation landing on hyphen with prefix",
+			prefix:   "secret",
+			input:    strings.Repeat("a", 55) + "-tail",
+			expected: "secret-" + strings.Repeat("a", 55),
+		},
+		{
+			name:     "truncation landing on hyphen without prefix",
+			input:    strings.Repeat("a", 62) + "-extra",
+			expected: strings.Repeat("a", 62),
+		},
+		{
+			name:     "truncation landing on multiple hyphens",
+			input:    strings.Repeat("a", 60) + "---extra",
+			expected: strings.Repeat("a", 60),
+		},
+		{
+			name:     "truncation landing on dot sanitized to hyphen",
+			input:    strings.Repeat("a", 62) + ".domain",
+			expected: strings.Repeat("a", 62),
+		},
+		{
+			name:    "only invalid characters",
+			input:   "@$!!",
+			wantErr: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rn := NewResourceNamerWithPrefix(tc.prefix)
+			got, err := rn.DNS1123Label(tc.input)
+			if tc.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.expected, got)
+			require.Empty(t, validation.IsDNS1123Label(got))
+		})
+	}
+}
+
+func TestHashSuffix(t *testing.T) {
+	require.Equal(t, "-00000000", hashSuffix(0))
+	require.Equal(t, "-00001234", hashSuffix(0x1234))
+	require.Equal(t, "-12345678", hashSuffix(0x0123456789abcdef))
+	require.Equal(t, "-4cfd3574", hashSuffix(0x4cfd357400000000))
+}
