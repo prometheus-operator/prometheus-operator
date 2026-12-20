@@ -48,7 +48,10 @@ func New(enforcedNsLabel string, excludeConfig []monitoringv1.ObjectReference, p
 	}
 
 	if len(excludeConfig) == 0 {
-		return &Labeler{enforcedNsLabel: enforcedNsLabel}
+		return &Labeler{
+			enforcedNsLabel:       enforcedNsLabel,
+			prometheusRuleLabeler: prometheusRuleLabeler,
+		}
 	}
 
 	objectsExcludeList := make(map[namespaceGroupKind][]string)
@@ -105,7 +108,7 @@ func (l *Labeler) EnforceNamespaceLabel(rule *monitoringv1.PrometheusRule, p par
 
 	for gi, group := range rule.Spec.Groups {
 		if l.prometheusRuleLabeler {
-			group.PartialResponseStrategy = ""
+			rule.Spec.Groups[gi].PartialResponseStrategy = ""
 		}
 		for ri, r := range group.Rules {
 			if len(rule.Spec.Groups[gi].Rules[ri].Labels) == 0 {
