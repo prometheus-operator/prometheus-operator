@@ -118,7 +118,8 @@ func (s *StoreBuilder) addTLSAssets(ctx context.Context, ns string, tlsConfig mo
 		s.tlsAssetKeys[tlsAssetKeyFromSelector(ns, tlsConfig.CA)] = struct{}{}
 	}
 
-	if cert != "" && key != "" {
+	switch {
+	case cert != "" && key != "":
 		_, err = tls.X509KeyPair([]byte(cert), []byte(key))
 		if err != nil {
 			return fmt.Errorf(
@@ -129,6 +130,24 @@ func (s *StoreBuilder) addTLSAssets(ctx context.Context, ns string, tlsConfig mo
 		}
 
 		s.tlsAssetKeys[tlsAssetKeyFromSelector(ns, tlsConfig.Cert)] = struct{}{}
+		s.tlsAssetKeys[tlsAssetKeyFromSecretSelector(ns, tlsConfig.KeySecret)] = struct{}{}
+	case cert != "":
+		block, _ := pem.Decode([]byte(cert))
+		if block == nil {
+			return fmt.Errorf("cert %s: failed to decode PEM block", tlsConfig.Cert.String())
+		}
+
+		if _, err = x509.ParseCertificate(block.Bytes); err != nil {
+			return fmt.Errorf("cert %s: failed to parse certificate: %w", tlsConfig.Cert.String(), err)
+		}
+
+		s.tlsAssetKeys[tlsAssetKeyFromSelector(ns, tlsConfig.Cert)] = struct{}{}
+	case key != "":
+		block, _ := pem.Decode([]byte(key))
+		if block == nil {
+			return fmt.Errorf("key <%s/%s>: failed to decode PEM block", tlsConfig.KeySecret.Name, tlsConfig.KeySecret.Key)
+		}
+
 		s.tlsAssetKeys[tlsAssetKeyFromSecretSelector(ns, tlsConfig.KeySecret)] = struct{}{}
 	}
 
