@@ -764,7 +764,7 @@ func TestMakeStatefulSetSpecMaxPerSilenceBytes(t *testing.T) {
 			require.NoError(t, err)
 
 			args := ss.Template.Spec.Containers[0].Args
-			got := slices.ContainsFunc(args, containsString("--silences.max-per-silence-bytes=5242880"))
+			got := slices.ContainsFunc(args, containsString("--silences.max-silence-size-bytes=5242880"))
 			require.Equal(t, ts.expectMaxPerSilenceBytesArg, got, "expected alertmanager args %v silences.max-silences to be %v but is %v", args, ts.expectMaxPerSilenceBytesArg, got)
 		})
 	}
