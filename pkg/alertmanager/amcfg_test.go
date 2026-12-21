@@ -2219,6 +2219,50 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 			},
 			wantErr: true,
 		},
+		{
+			name:      "valid global config with named inhibit rule",
+			amVersion: &version31,
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "global-config",
+					Namespace: "mynamespace",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1alpha1.Receiver{
+						{
+							Name: "null",
+						},
+					},
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "null",
+					},
+					InhibitRules: []monitoringv1alpha1.InhibitRule{
+						{
+							Name: new("my-inhibit-rule"),
+							SourceMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:      "alertname",
+									MatchType: monitoringv1alpha1.MatchEqual,
+									Value:     "NodeNotReady",
+								},
+							},
+							TargetMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:      "alertname",
+									MatchType: monitoringv1alpha1.MatchEqual,
+									Value:     "TargetDown",
+								},
+							},
+							Equal: []string{"node"},
+						},
+					},
+				},
+			},
+			matcherStrategy: monitoringv1.AlertmanagerConfigMatcherStrategy{
+				Type: "OnNamespace",
+			},
+			golden: "valid_global_config_with_named_inhibit_rule.golden",
+		},
 	}
 	for _, tt := range tests {
 		if tt.amVersion == nil {
@@ -2981,6 +3025,46 @@ func TestGenerateConfig(t *testing.T) {
 				},
 			},
 			golden: "skeleton_base,_CR_with_inhibition_rules_only.golden",
+		},
+		{
+			name:      "skeleton base, CR with named inhibition rule",
+			amVersion: &version31,
+			kclient:   fake.NewClientset(),
+			baseConfig: alertmanagerConfig{
+				Route:     &route{Receiver: "null"},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						InhibitRules: []monitoringv1alpha1.InhibitRule{
+							{
+								Name: new("my-inhibit-rule"),
+								SourceMatch: []monitoringv1alpha1.Matcher{
+									{
+										Name:      "alertname",
+										MatchType: monitoringv1alpha1.MatchEqual,
+										Value:     "NodeNotReady",
+									},
+								},
+								TargetMatch: []monitoringv1alpha1.Matcher{
+									{
+										Name:      "alertname",
+										MatchType: monitoringv1alpha1.MatchEqual,
+										Value:     "TargetDown",
+									},
+								},
+								Equal: []string{"node"},
+							},
+						},
+					},
+				},
+			},
+			golden: "skeleton_base,_CR_with_named_inhibition_rule.golden",
 		},
 		{
 			name:    "base with subroute - deprecated matching pattern, simple CR",

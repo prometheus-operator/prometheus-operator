@@ -2048,6 +2048,13 @@ func checkInhibitRules(amc *monitoringv1alpha1.AlertmanagerConfig, version semve
 	matchersV2Allowed := version.GTE(semver.MustParse("0.22.0"))
 
 	for i, rule := range amc.Spec.InhibitRules {
+		if rule.Name != nil && !version.GTE(semver.MustParse("0.30.0")) {
+			return fmt.Errorf(
+				"'name' set in inhibitRule[%d] in config %s but supported in Alertmanager >= 0.30.0 only - current %s",
+				i, amc.Name, version.String(),
+			)
+		}
+
 		if !matchersV2Allowed {
 			// check if rule has provided invalid syntax and error if true
 			if checkIsV2Matcher(rule.SourceMatch, rule.TargetMatch) {

@@ -386,6 +386,66 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 		{
 			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
 				ObjectMeta: metav1.ObjectMeta{
+					Name:      "inhibit-rule-with-name-unsupported-version",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					InhibitRules: []monitoringv1alpha1.InhibitRule{
+						{
+							Name: new("my-inhibit-rule"),
+							SourceMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:  "alertname",
+									Value: "NodeNotReady",
+								},
+							},
+							TargetMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:  "alertname",
+									Value: "TargetDown",
+								},
+							},
+							Equal: []string{"node"},
+						},
+					},
+				},
+			},
+			version: &version29,
+			ok:      false,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "inhibit-rule-with-name-supported-version",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					InhibitRules: []monitoringv1alpha1.InhibitRule{
+						{
+							Name: new("my-inhibit-rule"),
+							SourceMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:  "alertname",
+									Value: "NodeNotReady",
+								},
+							},
+							TargetMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:  "alertname",
+									Value: "TargetDown",
+								},
+							},
+							Equal: []string{"node"},
+						},
+					},
+				},
+			},
+			version: &version30,
+			ok:      true,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
 					Name:      "missing-receiver",
 					Namespace: "ns1",
 				},

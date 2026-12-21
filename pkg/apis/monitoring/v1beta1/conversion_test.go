@@ -95,6 +95,25 @@ func TestAlertmanagerConfigConversion(t *testing.T) {
 			},
 		},
 		{
+			name: "inhibit rule with name",
+			v1beta1Spec: AlertmanagerConfigSpec{
+				InhibitRules: []InhibitRule{{
+					Name:        new("my-inhibit-rule"),
+					SourceMatch: []Matcher{{Name: "alertname", Value: "NodeNotReady", MatchType: MatchEqual}},
+					TargetMatch: []Matcher{{Name: "alertname", Value: "TargetDown", MatchType: MatchEqual}},
+					Equal:       []string{"node"},
+				}},
+			},
+			v1alpha1Spec: v1alpha1.AlertmanagerConfigSpec{
+				InhibitRules: []v1alpha1.InhibitRule{{
+					Name:        new("my-inhibit-rule"),
+					SourceMatch: []v1alpha1.Matcher{{Name: "alertname", Value: "NodeNotReady", MatchType: v1alpha1.MatchEqual}},
+					TargetMatch: []v1alpha1.Matcher{{Name: "alertname", Value: "TargetDown", MatchType: v1alpha1.MatchEqual}},
+					Equal:       []string{"node"},
+				}},
+			},
+		},
+		{
 			name: "all receiver types with optional fields unset",
 			v1beta1Spec: AlertmanagerConfigSpec{
 				Receivers: []Receiver{{
