@@ -489,6 +489,21 @@ func (cg *ConfigGenerator) addExtraScrapeMetrics(cfg yaml.MapSlice, extraScrapeM
 	return cg.WithMinimumVersion("3.10.0").AppendMapItem(cfg, "extra_scrape_metrics", *extraScrapeMetrics)
 }
 
+// scrapeProtocolMinVersion returns the minimum Prometheus version supporting
+// the scrape protocol, or an empty string when there's no specific requirement.
+func scrapeProtocolMinVersion(sp monitoringv1.ScrapeProtocol) string {
+	switch sp {
+	case monitoringv1.PrometheusText1_0_0:
+		return "3.0.0"
+	case monitoringv1.OpenMetricsText2_0_0:
+		return "3.15.0"
+	case monitoringv1.OpenMetricsText2_0_0_rc:
+		return "3.17.0"
+	default:
+		return ""
+	}
+}
+
 // addScrapeProtocols adds the scrape_protocols field into the configuration.
 func (cg *ConfigGenerator) addScrapeProtocols(cfg yaml.MapSlice, scrapeProtocols []monitoringv1.ScrapeProtocol) yaml.MapSlice {
 	if len(scrapeProtocols) == 0 {
@@ -497,9 +512,8 @@ func (cg *ConfigGenerator) addScrapeProtocols(cfg yaml.MapSlice, scrapeProtocols
 
 	sps := make([]string, 0, len(scrapeProtocols))
 	for _, sp := range scrapeProtocols {
-		// PrometheusText1.0.0 requires Prometheus v3.0.0 at least.
-		if sp == monitoringv1.PrometheusText1_0_0 && !cg.WithMinimumVersion("3.0.0-rc.0").IsCompatible() {
-			cg.Warn(fmt.Sprintf("scrapeProtocol=%s", monitoringv1.PrometheusText1_0_0))
+		if v := scrapeProtocolMinVersion(sp); v != "" && !cg.WithMinimumVersion(v).IsCompatible() {
+			cg.Warn(fmt.Sprintf("scrapeProtocol=%s", sp))
 			continue
 		}
 
@@ -515,7 +529,12 @@ func (cg *ConfigGenerator) addFallbackScrapeProtocol(cfg yaml.MapSlice, fallback
 		return cfg
 	}
 
-	return cg.WithMinimumVersion("3.0.0").AppendMapItem(cfg, "fallback_scrape_protocol", fallbackScrapeProtocol)
+	cg = cg.WithMinimumVersion("3.0.0")
+	if v := scrapeProtocolMinVersion(*fallbackScrapeProtocol); v != "" {
+		cg = cg.WithMinimumVersion(v)
+	}
+
+	return cg.AppendMapItem(cfg, "fallback_scrape_protocol", fallbackScrapeProtocol)
 }
 
 // AddHonorLabels adds the honor_labels field into scrape configurations.

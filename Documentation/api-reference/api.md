@@ -20121,9 +20121,11 @@ precedence over the scrape class configuration.</p>
 Supported values are:
 * <code>OpenMetricsText0.0.1</code>
 * <code>OpenMetricsText1.0.0</code>
+* <code>OpenMetricsText2.0.0</code> (requires Prometheus &gt;= v3.15.0)
+* <code>OpenMetricsText2.0.0-rc</code> (requires Prometheus &gt;= v3.17.0)
 * <code>PrometheusProto</code>
 * <code>PrometheusText0.0.4</code>
-* <code>PrometheusText1.0.0</code></p>
+* <code>PrometheusText1.0.0</code> (requires Prometheus &gt;= v3.0.0)</p>
 </div>
 <table>
 <thead>
@@ -20135,6 +20137,10 @@ Supported values are:
 <tbody><tr><td><p>&#34;OpenMetricsText0.0.1&#34;</p></td>
 <td></td>
 </tr><tr><td><p>&#34;OpenMetricsText1.0.0&#34;</p></td>
+<td></td>
+</tr><tr><td><p>&#34;OpenMetricsText2.0.0&#34;</p></td>
+<td></td>
+</tr><tr><td><p>&#34;OpenMetricsText2.0.0-rc&#34;</p></td>
 <td></td>
 </tr><tr><td><p>&#34;PrometheusProto&#34;</p></td>
 <td></td>
