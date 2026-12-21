@@ -468,3 +468,77 @@ func TestEnforceNamespaceLabelWithParserOptions(t *testing.T) {
 		})
 	}
 }
+
+func TestEnforceNamespaceLabelPartialResponseStrategy(t *testing.T) {
+	newRule := func() *monitoringv1.PrometheusRule {
+		return &monitoringv1.PrometheusRule{
+			ObjectMeta: metav1.ObjectMeta{Name: "foo", Namespace: "bar"},
+			TypeMeta: metav1.TypeMeta{
+				Kind:       monitoringv1.PrometheusRuleKind,
+				APIVersion: monitoringv1.SchemeGroupVersion.String(),
+			},
+			Spec: monitoringv1.PrometheusRuleSpec{
+				Groups: []monitoringv1.RuleGroup{
+					{
+						Name:                    "group-1",
+						PartialResponseStrategy: "abort",
+						Rules:                   []monitoringv1.Rule{{Alert: "HighLoad", Expr: intstr.FromString("up")}},
+					},
+					{
+						Name:                    "group-2",
+						PartialResponseStrategy: "warn",
+						Rules:                   []monitoringv1.Rule{{Record: "job:up", Expr: intstr.FromString("up")}},
+					},
+				},
+			},
+		}
+	}
+
+	nonMatchingExclude := []monitoringv1.ObjectReference{{
+		Namespace: "other",
+		Group:     monitoring.GroupName,
+		Resource:  monitoringv1.PrometheusRuleName,
+	}}
+
+	for _, tc := range []struct {
+		name                  string
+		excludeConfig         []monitoringv1.ObjectReference
+		prometheusRuleLabeler bool
+		wantStrategies        []string
+	}{
+		{
+			name:                  "prometheus labeler without exclude list clears partialResponseStrategy",
+			excludeConfig:         nil,
+			prometheusRuleLabeler: true,
+			wantStrategies:        []string{"", ""},
+		},
+		{
+			name:                  "prometheus labeler with non-matching exclude list clears partialResponseStrategy",
+			excludeConfig:         nonMatchingExclude,
+			prometheusRuleLabeler: true,
+			wantStrategies:        []string{"", ""},
+		},
+		{
+			name:                  "thanos labeler without exclude list preserves partialResponseStrategy",
+			excludeConfig:         nil,
+			prometheusRuleLabeler: false,
+			wantStrategies:        []string{"abort", "warn"},
+		},
+		{
+			name:                  "thanos labeler with non-matching exclude list preserves partialResponseStrategy",
+			excludeConfig:         nonMatchingExclude,
+			prometheusRuleLabeler: false,
+			wantStrategies:        []string{"abort", "warn"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := New("namespace", tc.excludeConfig, tc.prometheusRuleLabeler)
+			rule := newRule()
+
+			require.NoError(t, l.EnforceNamespaceLabel(rule, parser.NewParser(parser.Options{})))
+			for i, want := range tc.wantStrategies {
+				require.Equal(t, want, rule.Spec.Groups[i].PartialResponseStrategy, "group %d", i)
+			}
+		})
+	}
+}
