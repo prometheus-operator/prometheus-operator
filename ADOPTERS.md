@@ -199,6 +199,18 @@ Details:
 - Deploys full K8s stack (as a distro) or managed Kubernetes (currently only AKS supported)
 - Deployed by Kinvolk for its own hosted infrastructure (including Flatcar Container Linux update server), as well as by Kinvolk customers and community users
 
+## Log'in Line
+
+[loginline.com](https://www.loginline.com/en)
+
+Environments: AWS, Google Cloud, Scaleway, OVHcloud
+
+Uses [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus): No (we use the kube-prometheus-stack Helm chart)
+
+Details:
+- Log'in Line is a DevOps team based in Bordeaux, France, running managed Kubernetes for startups and SMBs
+- Our in-house monitoring Helm chart is built on kube-prometheus-stack and deployed on the client clusters we operate
+
 ## Lunar
 
 [lunar.app](https://www.lunar.app/)
