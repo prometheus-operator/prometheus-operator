@@ -245,6 +245,11 @@ type ScrapeConfigSpec struct {
 	// ionosSDConfigs defines a list of IONOS service discovery configurations.
 	// +optional
 	IonosSDConfigs []IonosSDConfig `json:"ionosSDConfigs,omitempty"`
+	// ociSDConfigs defines a list of Oracle Cloud Infrastructure (OCI) compute instance service discovery configurations.
+	//
+	// It requires Prometheus >= v3.14.0.
+	// +optional
+	OCISDConfigs []OCISDConfig `json:"ociSDConfigs,omitempty"`
 	// relabelings defines how to rewrite the target's labels before scraping.
 	// Prometheus Operator automatically adds relabelings for a few standard Kubernetes fields.
 	// The original scrape job's name is available via the `__tmp_prometheus_job_name` label.
@@ -1583,4 +1588,87 @@ type IonosSDConfig struct {
 	// oauth2 defines the configuration to use on every scrape request.
 	// +optional
 	OAuth2 *v1.OAuth2 `json:"oauth2,omitempty"`
+}
+
+// OCIAuthenticationMethod defines the method used to authenticate against the OCI API.
+// +kubebuilder:validation:Enum=APIKey;InstancePrincipal
+type OCIAuthenticationMethod string
+
+const (
+	// OCIAuthenticationMethodAPIKey authenticates with an OCI user, the fingerprint of its API signing key and the private key.
+	OCIAuthenticationMethodAPIKey OCIAuthenticationMethod = "APIKey"
+	// OCIAuthenticationMethodInstancePrincipal authenticates with the identity of the OCI compute instance that Prometheus runs on.
+	OCIAuthenticationMethodInstancePrincipal OCIAuthenticationMethod = "InstancePrincipal"
+)
+
+// OCISDConfig allows retrieving scrape targets from Oracle Cloud Infrastructure (OCI) compute instances.
+// See https://prometheus.io/docs/prometheus/latest/configuration/configuration/#oci_sd_config
+// +k8s:openapi-gen=true
+// +kubebuilder:validation:XValidation:rule="(has(self.authenticationMethod) && self.authenticationMethod == 'InstancePrincipal') || (has(self.tenancy) && has(self.user) && has(self.fingerprint) && has(self.privateKey))",message="tenancy, user, fingerprint and privateKey are required with the APIKey authentication method"
+// +kubebuilder:validation:XValidation:rule="!has(self.authenticationMethod) || self.authenticationMethod != 'InstancePrincipal' || !(has(self.tenancy) || has(self.user) || has(self.fingerprint) || has(self.privateKey) || has(self.privateKeyPassphrase))",message="tenancy, user, fingerprint, privateKey and privateKeyPassphrase must not be set with the InstancePrincipal authentication method"
+type OCISDConfig struct {
+	// authenticationMethod defines the method used to authenticate against the OCI API.
+	//
+	// `APIKey` (default) requires `tenancy`, `user`, `fingerprint` and `privateKey`.
+	//
+	// `InstancePrincipal` uses the identity of the compute instance running Prometheus.
+	// On OKE, this is the worker node identity, shared by all pods on the node.
+	// +optional
+	AuthenticationMethod *OCIAuthenticationMethod `json:"authenticationMethod,omitempty"`
+	// region defines the OCI region identifier, for example `us-ashburn-1`.
+	// +kubebuilder:validation:MinLength=1
+	// +required
+	Region string `json:"region"`
+	// tenancy defines the OCID of the tenancy to discover instances in.
+	// Only used with the `APIKey` authentication method.
+	// +kubebuilder:validation:MinLength=1
+	// +optional
+	Tenancy *string `json:"tenancy,omitempty"`
+	// user defines the OCID of the user that owns the API signing key.
+	// Only used with the `APIKey` authentication method.
+	// +kubebuilder:validation:MinLength=1
+	// +optional
+	User *string `json:"user,omitempty"`
+	// fingerprint defines the fingerprint of the API signing key.
+	// Only used with the `APIKey` authentication method.
+	// +kubebuilder:validation:MinLength=1
+	// +optional
+	Fingerprint *string `json:"fingerprint,omitempty"`
+	// privateKey defines the Secret key containing the PEM-encoded private API signing key.
+	// Only used with the `APIKey` authentication method.
+	// +optional
+	PrivateKey *corev1.SecretKeySelector `json:"privateKey,omitempty"`
+	// privateKeyPassphrase defines the Secret key containing the passphrase of an encrypted private key.
+	// Only used with the `APIKey` authentication method.
+	// +optional
+	PrivateKeyPassphrase *corev1.SecretKeySelector `json:"privateKeyPassphrase,omitempty"`
+	// compartments defines an explicit list of compartment OCIDs to scan.
+	// When empty, Prometheus discovers every active compartment reachable from the tenancy root.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:items:MinLength=1
+	// +listType=set
+	// +optional
+	Compartments []string `json:"compartments,omitempty"`
+	// port defines the port to scrape metrics from.
+	// If not set, Prometheus uses its default value (80).
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=65535
+	// +optional
+	Port *int32 `json:"port,omitempty"`
+	// refreshInterval defines the time after which the instances are refreshed.
+	// If not set, Prometheus uses its default value.
+	// +optional
+	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	// ProxyConfig allows customizing the proxy behaviour for this scrape config.
+	// +optional
+	v1.ProxyConfig `json:",inline"`
+	// tlsConfig defines the TLS configuration to connect to the OCI API.
+	// +optional
+	TLSConfig *v1.SafeTLSConfig `json:"tlsConfig,omitempty"`
+	// followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
+	// +optional
+	FollowRedirects *bool `json:"followRedirects,omitempty"` // nolint:kubeapilinter
+	// enableHTTP2 defines whether to enable HTTP2.
+	// +optional
+	EnableHTTP2 *bool `json:"enableHTTP2,omitempty"` // nolint:kubeapilinter
 }

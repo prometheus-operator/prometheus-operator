@@ -609,6 +609,9 @@ func testScrapeConfigCRDValidations(t *testing.T) {
 	t.Run("IonosSD", func(t *testing.T) {
 		runScrapeConfigCRDValidation(t, IonosSDTestCases)
 	})
+	t.Run("OCISD", func(t *testing.T) {
+		runScrapeConfigCRDValidation(t, OCISDTestCases)
+	})
 	t.Run("LightSailSD", func(t *testing.T) {
 		runScrapeConfigCRDValidation(t, LightSailSDTestCases)
 	})
@@ -5195,6 +5198,153 @@ var EurekaSDTestCases = []scrapeCRDTestCase{
 				{
 					Server:          "http://localhost:8761/eureka",
 					RefreshInterval: new(monitoringv1.Duration("60g")),
+				},
+			},
+		},
+		expectedError: true,
+	},
+}
+
+var OCISDTestCases = []scrapeCRDTestCase{
+	{
+		name: "Valid API key",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					Region:      "us-ashburn-1",
+					Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+					User:        new("ocid1.user.oc1..bbbb"),
+					Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+					PrivateKey: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "oci"},
+						Key:                  "private-key",
+					},
+				},
+			},
+		},
+		expectedError: false,
+	},
+	{
+		name: "Valid API key with explicit authentication method",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethodAPIKey),
+					Region:               "us-ashburn-1",
+					Tenancy:              new("ocid1.tenancy.oc1..aaaa"),
+					User:                 new("ocid1.user.oc1..bbbb"),
+					Fingerprint:          new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+					PrivateKey: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "oci"},
+						Key:                  "private-key",
+					},
+				},
+			},
+		},
+		expectedError: false,
+	},
+	{
+		name: "Invalid API key without private key",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					Region:      "us-ashburn-1",
+					Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+					User:        new("ocid1.user.oc1..bbbb"),
+					Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+				},
+			},
+		},
+		expectedError: true,
+	},
+	{
+		name: "Invalid missing region",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+					User:        new("ocid1.user.oc1..bbbb"),
+					Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+					PrivateKey: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "oci"},
+						Key:                  "private-key",
+					},
+				},
+			},
+		},
+		expectedError: true,
+	},
+	{
+		name: "Valid instance principal",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal),
+					Region:               "us-ashburn-1",
+				},
+			},
+		},
+		expectedError: false,
+	},
+	{
+		name: "Invalid instance principal with tenancy",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal),
+					Region:               "us-ashburn-1",
+					Tenancy:              new("ocid1.tenancy.oc1..aaaa"),
+				},
+			},
+		},
+		expectedError: true,
+	},
+	{
+		name: "Invalid authentication method",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethod("UserPrincipal")),
+					Region:               "us-ashburn-1",
+				},
+			},
+		},
+		expectedError: true,
+	},
+	{
+		name: "Invalid empty compartment",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal),
+					Region:               "us-ashburn-1",
+					Compartments:         []string{""},
+				},
+			},
+		},
+		expectedError: true,
+	},
+	{
+		name: "Invalid duplicate compartments",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal),
+					Region:               "us-ashburn-1",
+					Compartments:         []string{"ocid1.compartment.oc1..cccc", "ocid1.compartment.oc1..cccc"},
+				},
+			},
+		},
+		expectedError: true,
+	},
+	{
+		name: "Invalid port number exceeding the maximum value",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+				{
+					AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal),
+					Region:               "us-ashburn-1",
+					Port:                 new(int32(65536)),
 				},
 			},
 		},

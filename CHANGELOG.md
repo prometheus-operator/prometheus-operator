@@ -1,3 +1,7 @@
+## UNRELEASED
+
+* [FEATURE] Add `ociSDConfigs` field to the `ScrapeConfig` CRD to discover Oracle Cloud Infrastructure (OCI) compute instances. It requires Prometheus >= v3.14.0.
+
 ## 0.96.0 / 2026-12-14
 
 > [!NOTE]

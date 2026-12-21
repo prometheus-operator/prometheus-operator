@@ -15497,3 +15497,92 @@ func TestAddRemoteWriteToStoreGoogleIAM(t *testing.T) {
 		})
 	}
 }
+
+func TestScrapeConfigSpecConfigWithOCISD(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		scSpec monitoringv1alpha1.ScrapeConfigSpec
+		golden string
+	}{
+		{
+			name: "api_key",
+			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
+				OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+					{
+						Region:      "me-jeddah-1",
+						Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+						User:        new("ocid1.user.oc1..bbbb"),
+						Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+						PrivateKey: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "oci"},
+							Key:                  "private-key",
+						},
+						PrivateKeyPassphrase: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "oci"},
+							Key:                  "passphrase",
+						},
+						Compartments:    []string{"ocid1.compartment.oc1..cccc", "ocid1.compartment.oc1..dddd"},
+						Port:            new(int32(9100)),
+						RefreshInterval: (*monitoringv1.Duration)(new("5m")),
+						FollowRedirects: new(true),
+						EnableHTTP2:     new(false),
+					},
+				},
+			},
+			golden: "ScrapeConfigSpecConfig_OCISD_APIKey.golden",
+		},
+		{
+			name: "instance_principal",
+			scSpec: monitoringv1alpha1.ScrapeConfigSpec{
+				OCISDConfigs: []monitoringv1alpha1.OCISDConfig{
+					{
+						AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal),
+						Region:               "me-riyadh-1",
+					},
+				},
+			},
+			golden: "ScrapeConfigSpecConfig_OCISD_InstancePrincipal.golden",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := assets.NewTestStoreBuilder(
+				&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "oci",
+						Namespace: "default",
+					},
+					Data: map[string][]byte{
+						"private-key": []byte("-----BEGIN PRIVATE KEY-----\n-----END PRIVATE KEY-----\n"),
+						"passphrase":  []byte("passphrase"),
+					},
+				},
+			)
+
+			scs := map[string]*monitoringv1alpha1.ScrapeConfig{
+				"sc": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "testscrapeconfig1",
+						Namespace: "default",
+					},
+					Spec: tc.scSpec,
+				},
+			}
+
+			p := defaultPrometheus()
+			cg := mustNewConfigGenerator(t, p)
+			cfg, err := cg.GenerateServerConfiguration(
+				p,
+				ConfigResources{
+					ScrapeConfigs: scs,
+				},
+				store,
+				nil,
+				nil,
+				nil,
+				nil,
+			)
+			require.NoError(t, err)
+			golden.Assert(t, string(cfg), tc.golden)
+		})
+	}
+}

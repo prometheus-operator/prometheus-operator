@@ -4965,6 +4965,185 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			promVersion: "2.36.0",
 			valid:       true,
 		},
+		{
+			scenario: "OCI SD config with API key",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						Region:      "us-ashburn-1",
+						Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+						User:        new("ocid1.user.oc1..bbbb"),
+						Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+						PrivateKey: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key",
+						},
+					},
+				}
+			},
+			valid: true,
+		},
+		{
+			scenario: "OCI SD config with API key and passphrase",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						Region:      "us-ashburn-1",
+						Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+						User:        new("ocid1.user.oc1..bbbb"),
+						Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+						PrivateKey: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key",
+						},
+						PrivateKeyPassphrase: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key1",
+						},
+					},
+				}
+			},
+			valid: true,
+		},
+		{
+			scenario: "OCI SD config with private key that is not PEM",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						Region:      "us-ashburn-1",
+						Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+						User:        new("ocid1.user.oc1..bbbb"),
+						Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+						PrivateKey: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key1",
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "OCI SD config with missing private key Secret key",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						Region:      "us-ashburn-1",
+						Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+						User:        new("ocid1.user.oc1..bbbb"),
+						Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+						PrivateKey: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "missing",
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "OCI SD config with missing passphrase Secret key",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						Region:      "us-ashburn-1",
+						Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+						User:        new("ocid1.user.oc1..bbbb"),
+						Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+						PrivateKey: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key",
+						},
+						PrivateKeyPassphrase: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "missing",
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "OCI SD config in unsupported Prometheus version",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						Region:      "us-ashburn-1",
+						Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+						User:        new("ocid1.user.oc1..bbbb"),
+						Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+						PrivateKey: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key",
+						},
+					},
+				}
+			},
+			promVersion: "3.13.0",
+			valid:       false,
+		},
+		{
+			scenario: "OCI SD config in minimum supported Prometheus version",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						Region:      "us-ashburn-1",
+						Tenancy:     new("ocid1.tenancy.oc1..aaaa"),
+						User:        new("ocid1.user.oc1..bbbb"),
+						Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+						PrivateKey: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key",
+						},
+					},
+				}
+			},
+			promVersion: "3.14.0",
+			valid:       true,
+		},
+		{
+			scenario: "OCI SD config with API key and missing tenancy",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						Region:      "us-ashburn-1",
+						User:        new("ocid1.user.oc1..bbbb"),
+						Fingerprint: new("aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"),
+						PrivateKey: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key",
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "OCI SD config with instance principal",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal),
+						Region:               "us-ashburn-1",
+						Compartments:         []string{"ocid1.compartment.oc1..cccc"},
+					},
+				}
+			},
+			valid: true,
+		},
+		{
+			scenario: "OCI SD config with instance principal and API key fields",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.OCISDConfigs = []monitoringv1alpha1.OCISDConfig{
+					{
+						AuthenticationMethod: new(monitoringv1alpha1.OCIAuthenticationMethodInstancePrincipal),
+						Region:               "us-ashburn-1",
+						Tenancy:              new("ocid1.tenancy.oc1..aaaa"),
+					},
+				}
+			},
+			valid: false,
+		},
 	} {
 		t.Run(tc.scenario, func(t *testing.T) {
 			cs := fake.NewClientset(

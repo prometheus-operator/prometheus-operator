@@ -445,6 +445,10 @@
     "noreply",
     "nosuid",
     "prerelease",
-    "distroless"
+    "distroless",
+    "OCID",
+    "OCIDs",
+    "OCISD",
+    "ashburn"
   ]
 }
