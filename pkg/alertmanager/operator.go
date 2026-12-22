@@ -2027,7 +2027,7 @@ func checkTelegramConfigs(
 		}
 
 		if config.BotToken != nil {
-			if _, err := store.GetSecretKey(ctx, namespace, *config.BotToken); err != nil {
+			if _, err := store.GetSecretKey(ctx, namespace, *config.BotToken, validation.NotEmpty); err != nil {
 				return fmt.Errorf("botToken: %w", err)
 			}
 		}
