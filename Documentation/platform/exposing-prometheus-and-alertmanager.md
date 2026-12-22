@@ -11,11 +11,6 @@ draft: false
 description: Guide to exposing Prometheus and Alertmanager in Kubernetes using NodePort, ClusterIP, or Ingress for external access.
 ---
 
-<br>
-<div class="alert alert-info" role="alert">
-    <i class="fa fa-exclamation-triangle"></i><b> Note:</b> Starting with v0.84.0, Prometheus Operator requires use of Kubernetes v1.25.x and up.
-</div>
-
 # Exposing Prometheus and Alertmanager
 
 The Prometheus Operator takes care of operating Prometheus and Alertmanagers clusters. Kubernetes provides several ways to expose these clusters to the outside world. This document outlines best practices and caveats for exposing Prometheus and Alertmanager clusters.
