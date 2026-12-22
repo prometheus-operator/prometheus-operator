@@ -3171,6 +3171,12 @@ func (dc *discordConfig) sanitize(amVersion semver.Version, logger *slog.Logger)
 		dc.AvatarURL = ""
 	}
 
+	if dc.WebhookURL != "" {
+		if err := validation.ValidateSecretURL(dc.WebhookURL); err != nil {
+			return fmt.Errorf("invalid 'webhook_url': %w", err)
+		}
+	}
+
 	return dc.HTTPConfig.sanitize(amVersion, logger)
 }
 
