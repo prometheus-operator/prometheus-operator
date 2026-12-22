@@ -16,6 +16,7 @@ package admission
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -23,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/prometheus/common/model"
+	"github.com/prometheus/prometheus/model/rulefmt"
 	"github.com/prometheus/prometheus/promql/parser"
 	v1 "k8s.io/api/admission/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -31,6 +33,7 @@ import (
 	kscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/conversion"
 
+	validation "github.com/prometheus-operator/prometheus-operator/pkg/alertmanager/validation"
 	validationv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/alertmanager/validation/v1alpha1"
 	validationv1beta1 "github.com/prometheus-operator/prometheus-operator/pkg/alertmanager/validation/v1beta1"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
@@ -120,7 +123,7 @@ func (a *Admission) serveConvert(w http.ResponseWriter, r *http.Request) {
 	a.wh.ServeHTTP(w, r)
 }
 
-func toAdmissionResponseFailure(message, resource string, errors []error) *v1.AdmissionResponse {
+func toAdmissionResponseFailure(message, resource string, errs []error) *v1.AdmissionResponse {
 	r := &v1.AdmissionResponse{
 		Result: &metav1.Status{
 			Details: &metav1.StatusDetails{
@@ -131,12 +134,70 @@ func toAdmissionResponseFailure(message, resource string, errors []error) *v1.Ad
 	r.Result.Code = http.StatusUnprocessableEntity
 	r.Result.Message = message
 
-	for _, err := range errors {
+	for _, err := range errs {
 		r.Result.Details.Name = resource
-		r.Result.Details.Causes = append(r.Result.Details.Causes, metav1.StatusCause{Message: err.Error()})
+		r.Result.Details.Causes = append(r.Result.Details.Causes, metav1.StatusCause{
+			Message: err.Error(),
+			Field:   extractErrorField(err),
+		})
 	}
 
 	return r
+}
+
+func extractErrorField(err error) string {
+	if fieldErr, ok := errors.AsType[*validation.FieldError](err); ok {
+		return fieldErr.Field
+	}
+
+	if unmarshalTypeErr, ok := errors.AsType[*json.UnmarshalTypeError](err); ok {
+		return unmarshalTypeErr.Field
+	}
+
+	return ""
+}
+
+func promRuleErrorField(spec monitoringv1.PrometheusRuleSpec, err error) string {
+	if _, ok := errors.AsType[*promoperator.RuleSizeLimitError](err); ok {
+		return "spec"
+	}
+
+	var ruleErr *rulefmt.Error
+	if !errors.As(err, &ruleErr) || ruleErr.Rule < 1 {
+		return ""
+	}
+
+	ruleIdx := ruleErr.Rule - 1
+	var groupMatches []int
+	for gi, g := range spec.Groups {
+		if g.Name == ruleErr.Group && ruleIdx < len(g.Rules) {
+			groupMatches = append(groupMatches, gi)
+		}
+	}
+
+	if len(groupMatches) == 1 {
+		return fmt.Sprintf("spec.groups[%d].rules[%d]", groupMatches[0], ruleIdx)
+	}
+
+	if len(groupMatches) > 1 {
+		var exactMatches []int
+		for _, gi := range groupMatches {
+			rule := spec.Groups[gi].Rules[ruleIdx]
+			ruleName := rule.Alert
+			if ruleName == "" {
+				ruleName = rule.Record
+			}
+			if ruleName == ruleErr.RuleName {
+				exactMatches = append(exactMatches, gi)
+			}
+		}
+		if len(exactMatches) == 1 {
+			return fmt.Sprintf("spec.groups[%d].rules[%d]", exactMatches[0], ruleIdx)
+		}
+		return "spec.groups"
+	}
+
+	return ""
 }
 
 func (a *Admission) serveAdmission(w http.ResponseWriter, r *http.Request, admit admitFunc) {
@@ -212,6 +273,9 @@ func (a *Admission) mutatePrometheusRules(ar v1.AdmissionReview) *v1.AdmissionRe
 	patches, err := generatePatchesForNonStringLabelsAnnotations(rule.Spec.Raw)
 	if err != nil {
 		a.logger.Info(errUnmarshalRules, "err", err)
+		if field := extractErrorField(err); field != "" {
+			err = validation.WrapWithField("spec."+field, err)
+		}
 		return toAdmissionResponseFailure(errUnmarshalRules, prometheusRuleResource, []error{err})
 	}
 
@@ -243,15 +307,18 @@ func (a *Admission) validatePrometheusRules(ar v1.AdmissionReview) *v1.Admission
 		return toAdmissionResponseFailure(errUnmarshalRules, prometheusRuleResource, []error{err})
 	}
 
-	errors := promoperator.ValidateRule(promRule.Spec, a.validationScheme, a.parserOptions)
-	if len(errors) != 0 {
+	validationErrs := promoperator.ValidateRule(promRule.Spec, a.validationScheme, a.parserOptions)
+	if len(validationErrs) != 0 {
 		const m = "Invalid rule"
 		a.logger.Debug(m, "content", promRule.Spec)
-		for _, err := range errors {
+		for i, err := range validationErrs {
 			a.logger.Info(m, "err", err)
+			if field := promRuleErrorField(promRule.Spec, err); field != "" {
+				validationErrs[i] = validation.WrapWithField(field, err)
+			}
 		}
 
-		return toAdmissionResponseFailure("Rules are not valid", prometheusRuleResource, errors)
+		return toAdmissionResponseFailure("Rules are not valid", prometheusRuleResource, validationErrs)
 	}
 
 	return &v1.AdmissionResponse{Allowed: true}

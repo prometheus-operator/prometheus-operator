@@ -33,29 +33,35 @@ import (
 func ValidateAlertmanagerConfig(amc *monitoringv1alpha1.AlertmanagerConfig) error {
 	receivers, err := validateReceivers(amc.Spec.Receivers)
 	if err != nil {
-		return err
+		return validation.WrapWithField("spec", err)
 	}
 
 	muteTimeIntervals, err := validateMuteTimeIntervals(amc.Spec.MuteTimeIntervals)
 	if err != nil {
-		return err
+		return validation.WrapWithField("spec", err)
 	}
 
-	return validateRoute(amc.Spec.Route, receivers, muteTimeIntervals, true)
+	return validation.WrapWithField("spec.route", validateRoute(amc.Spec.Route, receivers, muteTimeIntervals, true))
 }
 
 func validateReceivers(receivers []monitoringv1alpha1.Receiver) (map[string]struct{}, error) {
 	var err error
 	receiverNames := make(map[string]struct{})
 
-	for _, receiver := range receivers {
+	for i, receiver := range receivers {
 		if _, found := receiverNames[receiver.Name]; found {
-			return nil, fmt.Errorf("%q receiver is not unique", receiver.Name)
+			return nil, validation.WrapWithField(
+				fmt.Sprintf("receivers[%d].name", i),
+				fmt.Errorf("%q receiver is not unique", receiver.Name),
+			)
 		}
 		receiverNames[receiver.Name] = struct{}{}
 
 		receiverValidationFailedFormat := func(err error) (map[string]struct{}, error) {
-			return nil, fmt.Errorf("failed to validate receiver %q: %w", receiver.Name, err)
+			return nil, validation.WrapWithField(
+				fmt.Sprintf("receivers[%d]", i),
+				fmt.Errorf("failed to validate receiver %q: %w", receiver.Name, err),
+			)
 		}
 
 		if err := validateOpsGenieConfigs(receiver.OpsGenieConfigs); err != nil {
@@ -123,14 +129,14 @@ func validateReceivers(receivers []monitoringv1alpha1.Receiver) (map[string]stru
 }
 
 func validatePagerDutyConfigs(configs []monitoringv1alpha1.PagerDutyConfig) error {
-	v := func(conf monitoringv1alpha1.PagerDutyConfig) error {
-		if err := validation.ValidateURLPtr((*string)(conf.URL)); err != nil {
-			return fmt.Errorf("invalid 'url': %w", err)
+	return validation.ValidateConfigSlice("pagerdutyConfigs", configs, func(conf monitoringv1alpha1.PagerDutyConfig) error {
+		if err := validation.ValidateURLFieldPtr("url", (*string)(conf.URL)); err != nil {
+			return err
 		}
 
 		if conf.ClientURL != nil && *conf.ClientURL != "" {
-			if err := validation.ValidateTemplateURL(*conf.ClientURL); err != nil {
-				return fmt.Errorf("invalid 'clientURL': %w", err)
+			if err := validation.ValidateTemplateURLField("clientURL", *conf.ClientURL); err != nil {
+				return err
 			}
 		}
 
@@ -141,7 +147,10 @@ func validatePagerDutyConfigs(configs []monitoringv1alpha1.PagerDutyConfig) erro
 		for j, lc := range conf.PagerDutyLinkConfigs {
 			if lc.Href != nil && *lc.Href != "" {
 				if err := validation.ValidateTemplateURL(*lc.Href); err != nil {
-					return fmt.Errorf("'pagerDutyLinkConfigs'[%d]: invalid 'href': %w", j, err)
+					return validation.WrapWithField(
+						fmt.Sprintf("pagerDutyLinkConfigs[%d].href", j),
+						fmt.Errorf("'pagerDutyLinkConfigs'[%d]: invalid 'href': %w", j, err),
+					)
 				}
 			}
 		}
@@ -149,220 +158,137 @@ func validatePagerDutyConfigs(configs []monitoringv1alpha1.PagerDutyConfig) erro
 		for j, ic := range conf.PagerDutyImageConfigs {
 			if ic.Href != nil && *ic.Href != "" {
 				if err := validation.ValidateTemplateURL(*ic.Href); err != nil {
-					return fmt.Errorf("'pagerDutyImageConfigs'[%d]: invalid 'href': %w", j, err)
+					return validation.WrapWithField(
+						fmt.Sprintf("pagerDutyImageConfigs[%d].href", j),
+						fmt.Errorf("'pagerDutyImageConfigs'[%d]: invalid 'href': %w", j, err),
+					)
 				}
 			}
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'pagerdutyConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateOpsGenieConfigs(configs []monitoringv1alpha1.OpsGenieConfig) error {
-	v := func(conf monitoringv1alpha1.OpsGenieConfig) error {
+	return validation.ValidateConfigSlice("opsgenieConfigs", configs, func(conf monitoringv1alpha1.OpsGenieConfig) error {
 		if err := conf.Validate(); err != nil {
+			return validation.WrapWithField("responders", err)
+		}
+
+		if err := validation.ValidateURLFieldPtr("apiURL", (*string)(conf.APIURL)); err != nil {
 			return err
 		}
 
-		if err := validation.ValidateURLPtr((*string)(conf.APIURL)); err != nil {
-			return fmt.Errorf("invalid 'apiURL': %w", err)
-		}
-
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'opsgenieConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateDiscordConfigs(configs []monitoringv1alpha1.DiscordConfig) error {
-	v := func(conf monitoringv1alpha1.DiscordConfig) error {
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'discordConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+	return validation.ValidateConfigSlice("discordConfigs", configs, func(conf monitoringv1alpha1.DiscordConfig) error {
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateRocketchatConfigs(configs []monitoringv1alpha1.RocketChatConfig) error {
-	v := func(conf monitoringv1alpha1.RocketChatConfig) error {
-		if err := validation.ValidateURLPtr((*string)(conf.APIURL)); err != nil {
-			return fmt.Errorf("invalid 'apiURL': %w", err)
+	return validation.ValidateConfigSlice("rocketchatConfigs", configs, func(conf monitoringv1alpha1.RocketChatConfig) error {
+		if err := validation.ValidateURLFieldPtr("apiURL", (*string)(conf.APIURL)); err != nil {
+			return err
 		}
 
-		if err := validation.ValidateTemplateURLPtr(conf.IconURL); err != nil {
-			return fmt.Errorf("invalid 'iconURL': %w", err)
+		if err := validation.ValidateTemplateURLFieldPtr("iconURL", conf.IconURL); err != nil {
+			return err
 		}
 
-		if err := validation.ValidateTemplateURLPtr(conf.ImageURL); err != nil {
-			return fmt.Errorf("invalid 'imageURL': %w", err)
+		if err := validation.ValidateTemplateURLFieldPtr("imageURL", conf.ImageURL); err != nil {
+			return err
 		}
 
-		if err := validation.ValidateTemplateURLPtr(conf.ThumbURL); err != nil {
-			return fmt.Errorf("invalid 'thumbURL': %w", err)
+		if err := validation.ValidateTemplateURLFieldPtr("thumbURL", conf.ThumbURL); err != nil {
+			return err
 		}
 
 		for j, a := range conf.Actions {
 			if err := validation.ValidateTemplateURLPtr(a.URL); err != nil {
-				return fmt.Errorf("'actions'[%d]: invalid 'url': %w", j, err)
+				return validation.WrapWithField(
+					fmt.Sprintf("actions[%d].url", j),
+					fmt.Errorf("'actions'[%d]: invalid 'url': %w", j, err),
+				)
 			}
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'rocketchatConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateSlackConfigs(configs []monitoringv1alpha1.SlackConfig) error {
-	v := func(conf monitoringv1alpha1.SlackConfig) error {
+	return validation.ValidateConfigSlice("slackConfigs", configs, func(conf monitoringv1alpha1.SlackConfig) error {
 		if err := conf.Validate(); err != nil {
 			return err
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'slackConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateWebhookConfigs(configs []monitoringv1alpha1.WebhookConfig) error {
-	v := func(conf monitoringv1alpha1.WebhookConfig) error {
+	return validation.ValidateConfigSlice("webhookConfigs", configs, func(conf monitoringv1alpha1.WebhookConfig) error {
 		if conf.URL == nil && conf.URLSecret == nil {
 			return errors.New("one of 'url' or 'urlSecret' must be specified")
 		}
 
-		if err := validation.ValidateTemplateURLPtr(conf.URL); err != nil {
-			return fmt.Errorf("invalid 'url': %w", err)
+		if err := validation.ValidateTemplateURLFieldPtr("url", conf.URL); err != nil {
+			return err
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'webhookConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateWechatConfigs(configs []monitoringv1alpha1.WeChatConfig) error {
-	v := func(conf monitoringv1alpha1.WeChatConfig) error {
-		if err := validation.ValidateURLPtr((*string)(conf.APIURL)); err != nil {
-			return fmt.Errorf("invalid 'apiURL': %w", err)
+	return validation.ValidateConfigSlice("wechatConfigs", configs, func(conf monitoringv1alpha1.WeChatConfig) error {
+		if err := validation.ValidateURLFieldPtr("apiURL", (*string)(conf.APIURL)); err != nil {
+			return err
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'wechatConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateEmailConfig(configs []monitoringv1alpha1.EmailConfig) error {
-	v := func(conf monitoringv1alpha1.EmailConfig) error {
+	return validation.ValidateConfigSlice("emailConfigs", configs, func(conf monitoringv1alpha1.EmailConfig) error {
 		if ptr.Deref(conf.To, "") == "" {
-			return errors.New("missing 'to' address")
+			return validation.WrapWithField("to", errors.New("missing 'to' address"))
 		}
 
 		if ptr.Deref(conf.Smarthost, "") != "" {
 			_, _, err := net.SplitHostPort(*conf.Smarthost)
 			if err != nil {
-				return fmt.Errorf("invalid 'smarthost' %q: %w", *conf.Smarthost, err)
+				return validation.WrapWithField("smarthost", fmt.Errorf("invalid 'smarthost' %q: %w", *conf.Smarthost, err))
 			}
 		}
 
 		if conf.Headers != nil {
 			// Header names are case-insensitive, check for collisions.
 			normalizedHeaders := map[string]struct{}{}
-			for _, h := range conf.Headers {
+			for j, h := range conf.Headers {
 				normalized := strings.ToLower(h.Key)
 				if _, ok := normalizedHeaders[normalized]; ok {
-					return fmt.Errorf("duplicate header %q", normalized)
+					return validation.WrapWithField(
+						fmt.Sprintf("headers[%d].key", j),
+						fmt.Errorf("duplicate header %q", normalized),
+					)
 				}
 				normalizedHeaders[normalized] = struct{}{}
 			}
 		}
 
 		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'emailConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+	})
 }
 
 func validateVictorOpsConfigs(configs []monitoringv1alpha1.VictorOpsConfig) error {
-	v := func(conf monitoringv1alpha1.VictorOpsConfig) error {
+	return validation.ValidateConfigSlice("victoropsConfigs", configs, func(conf monitoringv1alpha1.VictorOpsConfig) error {
 		// from https://github.com/prometheus/alertmanager/blob/a7f9fdadbecbb7e692d2cd8d3334e3d6de1602e1/config/notifiers.go#L497
 		reservedFields := map[string]struct{}{
 			"routing_key":         {},
@@ -375,39 +301,30 @@ func validateVictorOpsConfigs(configs []monitoringv1alpha1.VictorOpsConfig) erro
 		}
 
 		if len(conf.CustomFields) > 0 {
-			for _, f := range conf.CustomFields {
+			for j, f := range conf.CustomFields {
 				if _, ok := reservedFields[f.Key]; ok {
-					return fmt.Errorf("usage of reserved word %q is not allowed in custom fields", f.Key)
+					return validation.WrapWithField(
+						fmt.Sprintf("customFields[%d].key", j),
+						fmt.Errorf("usage of reserved word %q is not allowed in custom fields", f.Key),
+					)
 				}
 			}
 		}
 
 		if conf.RoutingKey == "" {
-			return errors.New("missing 'routingKey' key")
+			return validation.WrapWithField("routingKey", errors.New("missing 'routingKey' key"))
 		}
 
 		if err := validation.ValidateURLPtr((*string)(conf.APIURL)); err != nil {
-			return fmt.Errorf("invalid 'apiURL': %w", err)
+			return validation.WrapWithField("apiUrl", fmt.Errorf("invalid 'apiURL': %w", err))
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'victoropsConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validatePushoverConfigs(configs []monitoringv1alpha1.PushoverConfig) error {
-	v := func(conf monitoringv1alpha1.PushoverConfig) error {
+	return validation.ValidateConfigSlice("pushoverConfigs", configs, func(conf monitoringv1alpha1.PushoverConfig) error {
 		if conf.UserKey == nil && conf.UserKeyFile == nil {
 			return errors.New("one of 'userKey' or 'userKeyFile' must be configured")
 		}
@@ -429,151 +346,83 @@ func validatePushoverConfigs(configs []monitoringv1alpha1.PushoverConfig) error 
 		}
 
 		if conf.URL != "" {
-			if err := validation.ValidateTemplateURL(conf.URL); err != nil {
-				return fmt.Errorf("invalid 'url': %w", err)
+			if err := validation.ValidateTemplateURLField("url", conf.URL); err != nil {
+				return err
 			}
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'pushoverConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateSNSConfigs(configs []monitoringv1alpha1.SNSConfig) error {
-	v := func(conf monitoringv1alpha1.SNSConfig) error {
+	return validation.ValidateConfigSlice("snsConfigs", configs, func(conf monitoringv1alpha1.SNSConfig) error {
 		if (ptr.Deref(conf.TargetARN, "") == "") != (ptr.Deref(conf.TopicARN, "") == "") != (ptr.Deref(conf.PhoneNumber, "") == "") {
 			return errors.New("must provide one of 'targetARN', 'topicARN', or 'phoneNumber'")
 		}
 
 		if conf.ApiURL != nil {
-			if err := validation.ValidateTemplateURL(*conf.ApiURL); err != nil {
-				return fmt.Errorf("invalid 'apiURL': %w", err)
+			if err := validation.ValidateTemplateURLField("apiURL", *conf.ApiURL); err != nil {
+				return err
 			}
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'snsConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateTelegramConfigs(configs []monitoringv1alpha1.TelegramConfig) error {
-	v := func(conf monitoringv1alpha1.TelegramConfig) error {
+	return validation.ValidateConfigSlice("telegramConfigs", configs, func(conf monitoringv1alpha1.TelegramConfig) error {
 		if conf.BotToken != nil && conf.BotTokenFile != nil {
 			return errors.New("only one of 'botToken' or 'botTokenfile' must be configured")
 		}
 
 		if conf.ChatID == 0 {
-			return errors.New("mandatory field 'chatID' is empty")
+			return validation.WrapWithField("chatID", errors.New("mandatory field 'chatID' is empty"))
 		}
 
-		if err := validation.ValidateURLPtr((*string)(conf.APIURL)); err != nil {
-			return fmt.Errorf("invalid 'apiURL': %w", err)
+		if err := validation.ValidateURLFieldPtr("apiURL", (*string)(conf.APIURL)); err != nil {
+			return err
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'telegramConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateWebexConfigs(configs []monitoringv1alpha1.WebexConfig) error {
-	v := func(conf monitoringv1alpha1.WebexConfig) error {
-		if err := validation.ValidateURLPtr((*string)(conf.APIURL)); err != nil {
-			return fmt.Errorf("invalid 'apiURL': %w", err)
+	return validation.ValidateConfigSlice("webexConfigs", configs, func(conf monitoringv1alpha1.WebexConfig) error {
+		if err := validation.ValidateURLFieldPtr("apiURL", (*string)(conf.APIURL)); err != nil {
+			return err
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
+		if err := validation.ValidateHTTPConfig(conf.HTTPConfig.Validate); err != nil {
+			return err
 		}
 
 		// Alertmanager refuses a Webex receiver without an authorization,
 		// and a bearer token is turned into one by its own validation.
 		if conf.HTTPConfig == nil || (conf.HTTPConfig.Authorization == nil && conf.HTTPConfig.BearerTokenSecret == nil) {
-			return errors.New("'httpConfig.authorization' or 'httpConfig.bearerTokenSecret' is required")
+			return validation.WrapWithField("httpConfig", errors.New("'httpConfig.authorization' or 'httpConfig.bearerTokenSecret' is required"))
 		}
 
 		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'webexConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+	})
 }
 
 func validateMSTeamsConfigs(configs []monitoringv1alpha1.MSTeamsConfig) error {
-	v := func(conf monitoringv1alpha1.MSTeamsConfig) error {
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'msteamsConfigs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+	return validation.ValidateConfigSlice("msteamsConfigs", configs, func(conf monitoringv1alpha1.MSTeamsConfig) error {
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 func validateMSTeamsV2Configs(configs []monitoringv1alpha1.MSTeamsV2Config) error {
-	v := func(conf monitoringv1alpha1.MSTeamsV2Config) error {
+	return validation.ValidateConfigSlice("msteamsv2Configs", configs, func(conf monitoringv1alpha1.MSTeamsV2Config) error {
 		if conf.WebhookURL == nil {
-			return errors.New("'webhookURL' is required")
+			return validation.WrapWithField("webhookURL", errors.New("'webhookURL' is required"))
 		}
 
-		if err := conf.HTTPConfig.Validate(); err != nil {
-			return fmt.Errorf("'httpConfig': %w", err)
-		}
-
-		return nil
-	}
-
-	for i, conf := range configs {
-		if err := v(conf); err != nil {
-			return fmt.Errorf("'msteamsv2Configs'[%d]: %w", i, err)
-		}
-	}
-
-	return nil
+		return validation.ValidateHTTPConfig(conf.HTTPConfig.Validate)
+	})
 }
 
 // validateRoute verifies that the given route and all its children are
@@ -587,11 +436,11 @@ func validateRoute(r *monitoringv1alpha1.Route, receivers, muteTimeIntervals map
 
 	if r.Receiver == "" {
 		if topLevelRoute {
-			return errors.New("root route must define a receiver")
+			return validation.WrapWithField("receiver", errors.New("root route must define a receiver"))
 		}
 	} else {
 		if _, found := receivers[r.Receiver]; !found {
-			return fmt.Errorf("receiver %q not found", r.Receiver)
+			return validation.WrapWithField("receiver", fmt.Errorf("receiver %q not found", r.Receiver))
 		}
 	}
 
@@ -599,42 +448,54 @@ func validateRoute(r *monitoringv1alpha1.Route, receivers, muteTimeIntervals map
 		groupedBy := make(map[string]struct{}, groupLen)
 		for _, str := range r.GroupBy {
 			if _, found := groupedBy[str]; found {
-				return fmt.Errorf("duplicate values not permitted in route 'groupBy': %v", r.GroupBy)
+				return validation.WrapWithField("groupBy", fmt.Errorf("duplicate values not permitted in route 'groupBy': %v", r.GroupBy))
 			}
 			groupedBy[str] = struct{}{}
 		}
 		if _, found := groupedBy["..."]; found && groupLen > 1 {
-			return fmt.Errorf("'...' must be a sole value in route 'groupBy': %v", r.GroupBy)
+			return validation.WrapWithField("groupBy", fmt.Errorf("'...' must be a sole value in route 'groupBy': %v", r.GroupBy))
 		}
 	}
 
-	for _, namedMuteTimeInterval := range r.MuteTimeIntervals {
+	for i, namedMuteTimeInterval := range r.MuteTimeIntervals {
 		if _, found := muteTimeIntervals[namedMuteTimeInterval]; !found {
-			return fmt.Errorf("mute time interval %q not found", namedMuteTimeInterval)
+			return validation.WrapWithField(
+				fmt.Sprintf("muteTimeIntervals[%d]", i),
+				fmt.Errorf("mute time interval %q not found", namedMuteTimeInterval),
+			)
 		}
 	}
 
-	for _, namedActiveTimeInterval := range r.ActiveTimeIntervals {
+	for i, namedActiveTimeInterval := range r.ActiveTimeIntervals {
 		if _, found := muteTimeIntervals[namedActiveTimeInterval]; !found {
-			return fmt.Errorf("time interval %q not found", namedActiveTimeInterval)
+			return validation.WrapWithField(
+				fmt.Sprintf("activeTimeIntervals[%d]", i),
+				fmt.Errorf("time interval %q not found", namedActiveTimeInterval),
+			)
 		}
 	}
 
 	for i, m := range r.Matchers {
 		if err := m.Validate(); err != nil {
-			return fmt.Errorf("matcher[%d]: %w", i, err)
+			return validation.WrapWithField(
+				fmt.Sprintf("matchers[%d]", i),
+				fmt.Errorf("matcher[%d]: %w", i, err),
+			)
 		}
 	}
 
 	// Unmarshal the child routes and validate them recursively.
 	children, err := r.ChildRoutes()
 	if err != nil {
-		return err
+		return validation.WrapWithField("routes", err)
 	}
 
 	for i := range children {
 		if err := validateRoute(&children[i], receivers, muteTimeIntervals, false); err != nil {
-			return fmt.Errorf("route[%d]: %w", i, err)
+			return validation.WrapWithField(
+				fmt.Sprintf("routes[%d]", i),
+				fmt.Errorf("route[%d]: %w", i, err),
+			)
 		}
 	}
 
@@ -646,10 +507,16 @@ func validateMuteTimeIntervals(muteTimeIntervals []monitoringv1alpha1.MuteTimeIn
 
 	for i, mti := range muteTimeIntervals {
 		if err := mti.Validate(); err != nil {
-			return nil, fmt.Errorf("mute time interval[%d] is invalid: %w", i, err)
+			return nil, validation.WrapWithField(
+				fmt.Sprintf("muteTimeIntervals[%d]", i),
+				fmt.Errorf("mute time interval[%d] is invalid: %w", i, err),
+			)
 		}
 		if _, found := muteTimeIntervalNames[mti.Name]; found {
-			return nil, fmt.Errorf("mute time interval[%d]: %q mute time interval is not unique", i, mti.Name)
+			return nil, validation.WrapWithField(
+				fmt.Sprintf("muteTimeIntervals[%d].name", i),
+				fmt.Errorf("mute time interval[%d]: %q mute time interval is not unique", i, mti.Name),
+			)
 		}
 		muteTimeIntervalNames[mti.Name] = struct{}{}
 	}
