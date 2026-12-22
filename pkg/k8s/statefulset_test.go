@@ -360,6 +360,31 @@ func TestForceUpdateStatefulSet(t *testing.T) {
 			),
 			expectErr: true,
 		},
+		{
+			// The 422 status code alone isn't enough: the status reason must
+			// be Invalid as well, even when the causes look like an
+			// immutable field update.
+			name: "non-invalid reason keeps the statefulset",
+			updateErr: &apierrors.StatusError{ErrStatus: metav1.Status{
+				Status:  metav1.StatusFailure,
+				Code:    http.StatusUnprocessableEntity,
+				Reason:  metav1.StatusReasonForbidden,
+				Message: `StatefulSet.apps "prometheus" is invalid`,
+				Details: &metav1.StatusDetails{
+					Group: "apps",
+					Kind:  "StatefulSet",
+					Name:  "prometheus",
+					Causes: []metav1.StatusCause{
+						{
+							Type:    metav1.CauseTypeForbidden,
+							Field:   "spec",
+							Message: "updates to statefulset spec for fields other than 'replicas' are forbidden",
+						},
+					},
+				},
+			}},
+			expectErr: true,
+		},
 	}
 
 	for _, tc := range testCases {
