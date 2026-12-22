@@ -77,11 +77,7 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 
 	// When trying to update immutable fields, the API server returns a 422 status code.
 	sErr, ok := err.(*apierrors.StatusError)
-	if !ok || (sErr.ErrStatus.Code != 422 || sErr.ErrStatus.Reason != metav1.StatusReasonInvalid) {
-		return fmt.Errorf("failed to update StatefulSet: %w", err)
-	}
-
-	if !isImmutableFieldError(sErr) {
+	if !ok || !isImmutableFieldError(sErr) {
 		return fmt.Errorf("failed to update StatefulSet: %w", err)
 	}
 
@@ -97,16 +93,20 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 	return ssetClient.Delete(ctx, sset.GetName(), metav1.DeleteOptions{PropagationPolicy: new(metav1.DeletePropagationForeground)})
 }
 
-// isImmutableFieldError returns true when the update was rejected because it
-// modifies an immutable field. The cause shape is version-dependent:
-// "FieldValueForbidden" on "spec" through Kubernetes v1.36, and one
-// "FieldValueInvalid" cause per immutable field from v1.37 onwards.
+// isImmutableFieldError returns true when the update was rejected with a 422
+// Invalid status because it modifies an immutable field. The cause shape is
+// version-dependent: "FieldValueForbidden" on "spec" through Kubernetes v1.36,
+// and one "FieldValueInvalid" cause per immutable field from v1.37 onwards.
 //
 // A 422 status code can also result from admission plugins (e.g.
 // ValidatingAdmissionPolicy) or webhooks rejecting the update. Only
 // delete the StatefulSet when the error is caused by the modification of
 // an immutable field.
 func isImmutableFieldError(sErr *apierrors.StatusError) bool {
+	if sErr.ErrStatus.Code != 422 || sErr.ErrStatus.Reason != metav1.StatusReasonInvalid {
+		return false
+	}
+
 	if sErr.ErrStatus.Details == nil {
 		return false
 	}
