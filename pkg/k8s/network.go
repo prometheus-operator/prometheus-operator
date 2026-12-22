@@ -139,6 +139,12 @@ func EnsureCustomGoverningService(ctx context.Context, namespace string, service
 		return fmt.Errorf("failed to get custom governing service %s/%s: %w", namespace, serviceName, err)
 	}
 
+	// An empty selector would match everything but a Service without selector
+	// doesn't select any pod.
+	if len(svc.Spec.Selector) == 0 {
+		return fmt.Errorf("custom governing service %s/%s doesn't define a selector", namespace, serviceName)
+	}
+
 	svcSelector, err := metav1.LabelSelectorAsSelector(&metav1.LabelSelector{MatchLabels: svc.Spec.Selector})
 	if err != nil {
 		return fmt.Errorf("failed to parse the selector labels for custom governing service %s/%s: %w", namespace, serviceName, err)
