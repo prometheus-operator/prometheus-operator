@@ -103,7 +103,8 @@ type AlertmanagerConfigSpec struct {
 	// +optional
 	InhibitRules []InhibitRule `json:"inhibitRules,omitempty"`
 	// muteTimeIntervals defines the list of MuteTimeInterval specifying when the routes should be muted.
-	// +listType=atomic
+	// +listType=map
+	// +listMapKey=name
 	// +optional
 	MuteTimeIntervals []MuteTimeInterval `json:"muteTimeIntervals,omitempty"`
 }
