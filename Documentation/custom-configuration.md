@@ -1,4 +1,4 @@
-**Deprecation Warning:** The *custom configuration* option of the Prometheus Operator is deprecated and will be removed in the next major version of the `Prometheus` custom resource definition. Use the [*additional scrape config*](additional-scrape-config.md) option or the [`ScrapeConfig`](developer/scrapeconfig.md) custom resource definition instead.
+**Deprecation Warning:** The *custom configuration* option of the Prometheus Operator is deprecated. Use the [*additional scrape config*](additional-scrape-config.md) option or the [`ScrapeConfig`](developer/scrapeconfig.md) custom resource definition instead.
 
 # Custom Configuration
 
