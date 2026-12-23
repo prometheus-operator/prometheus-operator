@@ -535,10 +535,6 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 	// regular rolling update.
 	amArgs = append(amArgs, monitoringv1.Argument{Name: "cluster.reconnect-timeout", Value: "5m"})
 
-	configOutVolume, configOutVolumeMount := operator.ConfigOutVolume(alertmanagerConfigOutDir)
-	configReloaderConfigOutVolumeMount := configOutVolumeMount
-	configReloaderConfigOutVolumeMount.ReadOnly = false
-
 	volumes := []corev1.Volume{
 		{
 			Name: alertmanagerConfigVolumeName,
@@ -549,7 +545,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			},
 		},
 		tlsSecrets.Volume(tlsAssetsVolumeName),
-		configOutVolume,
+		operator.ConfigOutVolume(),
 	}
 
 	volName := volumeName(a.Name)
@@ -564,7 +560,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			Name:      alertmanagerConfigVolumeName,
 			MountPath: alertmanagerConfigDir,
 		},
-		configOutVolumeMount,
+		operator.ConfigOutVolumeMount(alertmanagerConfigOutDir, true),
 		{
 			Name:      tlsAssetsVolumeName,
 			ReadOnly:  true,
@@ -586,7 +582,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			MountPath: alertmanagerConfigDir,
 			ReadOnly:  true,
 		},
-		configReloaderConfigOutVolumeMount,
+		operator.ConfigOutVolumeMount(alertmanagerConfigOutDir, false),
 	}
 
 	amCfg := a.Spec.AlertmanagerConfiguration

@@ -272,8 +272,6 @@ func logFilePath(logFile string) string {
 func BuildCommonVolumes(p monitoringv1.PrometheusInterface, tlsSecrets *operator.ShardedSecret, statefulSet bool) ([]corev1.Volume, []corev1.VolumeMount, error) {
 	cpf := p.GetCommonPrometheusFields()
 
-	configOutVolume, configOutVolumeMount := operator.ConfigOutVolume(ConfOutDir)
-
 	volumes := []corev1.Volume{
 		{
 			Name: "config",
@@ -284,11 +282,11 @@ func BuildCommonVolumes(p monitoringv1.PrometheusInterface, tlsSecrets *operator
 			},
 		},
 		tlsSecrets.Volume("tls-assets"),
-		configOutVolume,
+		operator.ConfigOutVolume(),
 	}
 
 	promVolumeMounts := []corev1.VolumeMount{
-		configOutVolumeMount,
+		operator.ConfigOutVolumeMount(ConfOutDir, true),
 		{
 			Name:      "tls-assets",
 			ReadOnly:  true,
@@ -491,15 +489,12 @@ func MakeContainerPorts(cpf monitoringv1.CommonPrometheusFields) []corev1.Contai
 }
 
 func CreateConfigReloaderVolumeMounts() []corev1.VolumeMount {
-	_, configOutVolumeMount := operator.ConfigOutVolume(ConfOutDir)
-	configOutVolumeMount.ReadOnly = false
-
 	return []corev1.VolumeMount{
 		{
 			Name:      "config",
 			MountPath: ConfDir,
 		},
-		configOutVolumeMount,
+		operator.ConfigOutVolumeMount(ConfOutDir, false),
 	}
 }
 
