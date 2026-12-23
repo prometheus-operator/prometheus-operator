@@ -29,10 +29,16 @@ import (
 	"github.com/prometheus-operator/prometheus-operator/pkg/k8s"
 )
 
-var (
+const (
 	volumeName = "web-config"
 	configFile = "web-config.yaml"
+	// ProbeClientConfigFile is a promtool HTTP client config. Kubelet HTTPS
+	// probes skip certificate verification. promtool does not, and the
+	// certificate served on localhost is often not valid for that name.
+	ProbeClientConfigFile = "probe-http-config.yaml"
 )
+
+var probeClientConfig = []byte("tls_config:\n  insecure_skip_verify: true\n")
 
 // Config is the web configuration for prometheus and alertmanager instance.
 //
@@ -40,14 +46,17 @@ var (
 // volumes and volume mounts for referencing the secret and the
 // necessary TLS files.
 type Config struct {
-	tlsConfig   *monitoringv1.WebTLSConfig
-	httpConfig  *monitoringv1.WebHTTPConfig
-	mountingDir string
-	secretName  string
+	tlsConfig         *monitoringv1.WebTLSConfig
+	httpConfig        *monitoringv1.WebHTTPConfig
+	mountingDir       string
+	secretName        string
+	probeClientConfig bool
 }
 
 // New creates a new Config.
-func New(mountingDir string, secretName string, configFileFields monitoringv1.WebConfigFileFields) (*Config, error) {
+// probeClientConfig adds the promtool HTTP client file to the web config secret.
+// Prometheus listenLocal probes mount that file when web TLS is enabled.
+func New(mountingDir string, secretName string, configFileFields monitoringv1.WebConfigFileFields, probeClientConfig bool) (*Config, error) {
 	tlsConfig := configFileFields.TLSConfig
 
 	if err := tlsConfig.Validate(); err != nil {
@@ -55,11 +64,22 @@ func New(mountingDir string, secretName string, configFileFields monitoringv1.We
 	}
 
 	return &Config{
-		tlsConfig:   tlsConfig,
-		httpConfig:  configFileFields.HTTPConfig,
-		mountingDir: mountingDir,
-		secretName:  secretName,
+		tlsConfig:         tlsConfig,
+		httpConfig:        configFileFields.HTTPConfig,
+		mountingDir:       mountingDir,
+		secretName:        secretName,
+		probeClientConfig: probeClientConfig,
 	}, nil
+}
+
+// ProbeClientConfigMount returns the mount for ProbeClientConfigFile.
+func (c Config) ProbeClientConfigMount() corev1.VolumeMount {
+	return corev1.VolumeMount{
+		Name:      volumeName,
+		SubPath:   ProbeClientConfigFile,
+		ReadOnly:  true,
+		MountPath: path.Join(c.mountingDir, ProbeClientConfigFile),
+	}
 }
 
 // GetMountParameters returns volumes and volume mounts referencing the config file
@@ -107,6 +127,9 @@ func (c Config) CreateOrUpdateWebConfigSecret(ctx context.Context, secretClient 
 	s.Name = c.secretName
 	s.Data = map[string][]byte{
 		configFile: data,
+	}
+	if c.tlsConfig != nil && c.probeClientConfig {
+		s.Data[ProbeClientConfigFile] = probeClientConfig
 	}
 
 	return k8s.CreateOrUpdateSecret(ctx, secretClient, s)
