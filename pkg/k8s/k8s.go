@@ -200,7 +200,10 @@ func IsAllowed(
 }
 
 // UpdateDaemonSet merges metadata of existing DaemonSet with new one and updates it.
-func UpdateDaemonSet(ctx context.Context, dmsClient clientappsv1.DaemonSetInterface, dset *appsv1.DaemonSet) error {
+//
+// If preservePodResources is true, the pod resources of the existing DaemonSet
+// are left untouched.
+func UpdateDaemonSet(ctx context.Context, dmsClient clientappsv1.DaemonSetInterface, dset *appsv1.DaemonSet, preservePodResources bool) error {
 	// As stated in the RetryOnConflict's documentation, the returned error shouldn't be wrapped.
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		existingDset, err := dmsClient.Get(ctx, dset.Name, metav1.GetOptions{})
@@ -211,6 +214,9 @@ func UpdateDaemonSet(ctx context.Context, dmsClient clientappsv1.DaemonSetInterf
 		mergeMetadata(&dset.ObjectMeta, existingDset.ObjectMeta)
 		// Propagate annotations set by kubectl on spec.template.annotations. e.g performing a rolling restart.
 		copyKubectlAnnotations(&dset.Spec.Template.ObjectMeta, existingDset.Spec.Template.Annotations)
+		if preservePodResources {
+			copyPodResources(&dset.Spec.Template.Spec, existingDset.Spec.Template.Spec)
+		}
 
 		_, err = dmsClient.Update(ctx, dset, metav1.UpdateOptions{})
 		return err
@@ -324,6 +330,30 @@ func mergeMetadata(newObj *metav1.ObjectMeta, oldObj metav1.ObjectMeta) {
 // metadata.
 func copyKubectlAnnotations(objMeta *metav1.ObjectMeta, annotations map[string]string) {
 	objMeta.SetAnnotations(mergeMap(objMeta.Annotations, filterByPrefixSeq(annotations, "kubectl.kubernetes.io/")))
+}
+
+// copyPodResources copies the resources of the existing pod specification
+// (pod-level, init containers and containers) into the desired one.
+func copyPodResources(desired *corev1.PodSpec, existing corev1.PodSpec) {
+	desired.Resources = existing.Resources
+	copyContainerResources(desired.InitContainers, existing.InitContainers)
+	copyContainerResources(desired.Containers, existing.Containers)
+}
+
+// copyContainerResources copies the resources of the existing containers into
+// the desired containers which have the same name. The other containers keep
+// their desired resources.
+func copyContainerResources(desired, existing []corev1.Container) {
+	resources := make(map[string]corev1.ResourceRequirements, len(existing))
+	for _, c := range existing {
+		resources[c.Name] = c.Resources
+	}
+
+	for i := range desired {
+		if r, found := resources[desired[i].Name]; found {
+			desired[i].Resources = r
+		}
+	}
 }
 
 // excludeOperatorPrefixSeq returns a iterator over m excluding all keys
