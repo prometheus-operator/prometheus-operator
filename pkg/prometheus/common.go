@@ -466,7 +466,12 @@ func BuildConfigReloader(
 ) corev1.Container {
 	cpf := p.GetCommonPrometheusFields()
 
-	reloaderOptions := []operator.ReloaderOption{
+	var reloaderOptions []operator.ReloaderOption
+	if initContainer {
+		reloaderOptions = append(reloaderOptions, operator.InitContainer())
+	}
+
+	reloaderOptions = append(reloaderOptions,
 		operator.ReloaderConfig(c.ReloaderConfig),
 		operator.LogFormat(cpf.LogFormat),
 		operator.LogLevel(cpf.LogLevel),
@@ -475,15 +480,19 @@ func BuildConfigReloader(
 		operator.ConfigEnvsubstFile(path.Join(ConfOutDir, ConfigEnvsubstFilename)),
 		operator.WatchedDirectories(watchedDirectories),
 		operator.ImagePullPolicy(cpf.ImagePullPolicy),
-	}
+	)
 	reloaderOptions = append(reloaderOptions, opts...)
 
-	name := "config-reloader"
 	if initContainer {
-		name = "init-config-reloader"
-		reloaderOptions = append(reloaderOptions, operator.InitContainer())
-		return operator.CreateConfigReloader(name, reloaderOptions...)
+		reloaderOptions = append(reloaderOptions,
+			operator.EnvVarNamesFromContainer(cpf.InitContainers),
+		)
+		return operator.CreateConfigReloader(reloaderOptions...)
 	}
+
+	reloaderOptions = append(reloaderOptions,
+		operator.EnvVarNamesFromContainer(cpf.Containers),
+	)
 
 	if ptr.Deref(cpf.ReloadStrategy, monitoringv1.HTTPReloadStrategyType) == monitoringv1.ProcessSignalReloadStrategyType {
 		reloaderOptions = append(reloaderOptions,
@@ -510,7 +519,7 @@ func BuildConfigReloader(
 		)
 	}
 
-	return operator.CreateConfigReloader(name, reloaderOptions...)
+	return operator.CreateConfigReloader(reloaderOptions...)
 }
 
 func ShareProcessNamespace(p monitoringv1.PrometheusInterface) *bool {

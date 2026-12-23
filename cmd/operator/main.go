@@ -165,6 +165,7 @@ func parseFlags(fs *flag.FlagSet) {
 	fs.Var(&cfg.ReloaderConfig.CPULimits, "config-reloader-cpu-limit", "Config Reloader CPU limits. Value \"0\" disables it and causes no limit to be configured.")
 	fs.Var(&cfg.ReloaderConfig.MemoryRequests, "config-reloader-memory-request", "Config Reloader memory requests. Value \"0\" disables it and causes no request to be configured.")
 	fs.Var(&cfg.ReloaderConfig.MemoryLimits, "config-reloader-memory-limit", "Config Reloader memory limits. Value \"0\" disables it and causes no limit to be configured.")
+	fs.BoolVar(&cfg.ReloaderConfig.RestrictEnvVars, "config-reloader-restrict-envvars", false, "Restrict the environment variables available to the config-reloader container for substitution in the configuration file. Default: false")
 	fs.BoolVar(&cfg.ReloaderConfig.EnableProbes, "enable-config-reloader-probes", false, "Enable liveness, readiness, and startup probes for the config-reloader container. Default: false")
 
 	fs.StringVar(&cfg.AlertmanagerDefaultBaseImage, "alertmanager-default-base-image", operator.DefaultAlertmanagerBaseImage, "Alertmanager default base image (path without tag/version)")
@@ -294,7 +295,8 @@ func start() int {
 	logger.Info("Operator's configuration",
 		"watch_referenced_objects_in_all_namespaces", cfg.WatchObjectRefsInAllNamespaces,
 		"controller_id", cfg.ControllerID,
-		"enable_config_reloader_probes", cfg.ReloaderConfig.EnableProbes)
+		"config_reloader_enable_probes", cfg.ReloaderConfig.EnableProbes,
+		"config_reloader_restrict_env_vars", cfg.ReloaderConfig.RestrictEnvVars)
 	goruntime.SetMemLimit(logger, memlimitRatio)
 
 	if err := cfg.Namespaces.Finalize(); err != nil {

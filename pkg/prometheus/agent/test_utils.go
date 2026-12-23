@@ -74,7 +74,7 @@ func testCorrectArgs(t *testing.T, actualArgs []string, actualContainers []corev
 		"--watched-dir=/etc/prometheus/config",
 	}
 	for _, c := range actualContainers {
-		if c.Name == "config-reloader" {
+		if c.Name == operator.ConfigReloaderContainerName {
 			require.Equal(t, expectedArgsConfigReloader, c.Args)
 		}
 	}

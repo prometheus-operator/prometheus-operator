@@ -56,6 +56,31 @@ const (
 	statefulsetOrdinalEnvvar = "STATEFULSET_ORDINAL_NUMBER"
 )
 
+// stringListValue is a kingpin.Value which can be repeated and accepts
+// comma-separated values.
+type stringListValue []string
+
+func (s *stringListValue) Set(value string) error {
+	for v := range strings.SplitSeq(value, ",") {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			continue
+		}
+		*s = append(*s, v)
+	}
+
+	return nil
+}
+
+func (s *stringListValue) String() string {
+	return strings.Join(*s, ",")
+}
+
+// IsCumulative implements the kingpin.repeatableFlag interface.
+func (s *stringListValue) IsCumulative() bool {
+	return true
+}
+
 func main() {
 	app := kingpin.New("prometheus-config-reloader", "")
 	cfgFile := app.Flag("config-file", "config file watched by the reloader").
@@ -108,6 +133,12 @@ func main() {
 	runtimeInfoURL := app.Flag("runtimeinfo-url", "URL to check the status of the runtime configuration").
 		Default("http://127.0.0.1:9090/api/v1/status/runtimeinfo").URL()
 
+	var allowedEnvVars stringListValue
+	app.Flag(
+		"allowed-environment-variables",
+		"comma-separated list of environment variables allowed for substitution in the config file (can be repeated). When empty, all environment variables are allowed.").
+		SetValue(&allowedEnvVars)
+
 	versionutil.RegisterIntoKingpinFlags(app)
 
 	if _, err := app.Parse(os.Args[1:]); err != nil {
@@ -133,20 +164,28 @@ func main() {
 		stdlog.Fatal(err)
 	}
 
+	goruntime.SetMemLimit(logger, *memlimitRatio)
+
 	err = web.Validate(*webConfig)
 	if err != nil {
 		logger.Error("Unable to validate web configuration file", "err", err)
 		os.Exit(2)
 	}
 
-	if createStatefulsetOrdinalFrom != nil {
+	if len(allowedEnvVars) > 0 {
+		if err := restrictEnvironment(allowedEnvVars); err != nil {
+			logger.Error("Failed to restrict environment variables", "err", err)
+			os.Exit(2)
+		}
+	}
+
+	if createStatefulsetOrdinalFrom != nil && *createStatefulsetOrdinalFrom != "" {
 		if err := createOrdinalEnvvar(*createStatefulsetOrdinalFrom); err != nil {
 			logger.Warn(fmt.Sprintf("Failed setting %s", statefulsetOrdinalEnvvar))
 		}
 	}
 
 	logger.Info("Starting prometheus-config-reloader", "version", version.Info(), "build_context", version.BuildContext())
-	goruntime.SetMemLimit(logger, *memlimitRatio)
 
 	r := metrics.NewRegistry("prometheus_config_reloader")
 
@@ -245,6 +284,26 @@ func createHTTPClient(timeout *time.Duration) http.Client {
 		Timeout:   *timeout, // This timeout includes DNS + connect + sending request + reading response
 		Transport: transport,
 	}
+}
+
+// restrictEnvironment removes all environment variables from the current
+// process except the ones listed in allowed.
+func restrictEnvironment(allowed []string) error {
+	kept := make(map[string]string, len(allowed))
+	for _, name := range allowed {
+		if v, found := os.LookupEnv(name); found {
+			kept[name] = v
+		}
+	}
+
+	os.Clearenv()
+	for name, v := range kept {
+		if err := os.Setenv(name, v); err != nil {
+			return fmt.Errorf("failed to set environment variable %q: %w", name, err)
+		}
+	}
+
+	return nil
 }
 
 func createOrdinalEnvvar(fromName string) error {

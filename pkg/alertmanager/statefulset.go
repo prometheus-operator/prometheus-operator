@@ -822,8 +822,8 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 	defaultContainers := []corev1.Container{
 		alertmanagerContainer,
 		operator.CreateConfigReloader(
-			"config-reloader",
 			operator.ReloaderConfig(config.ReloaderConfig),
+			operator.EnvVarNamesFromContainer(a.Spec.Containers),
 			operator.ReloaderURL(url.URL{
 				Scheme: alertmanagerURIScheme,
 				Host:   config.LocalHost + ":9093",
@@ -850,9 +850,9 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 
 	operatorInitContainers = append(operatorInitContainers,
 		operator.CreateConfigReloader(
-			"init-config-reloader",
-			operator.ReloaderConfig(config.ReloaderConfig),
 			operator.InitContainer(),
+			operator.ReloaderConfig(config.ReloaderConfig),
+			operator.EnvVarNamesFromContainer(a.Spec.InitContainers),
 			operator.LogFormat(a.Spec.LogFormat),
 			operator.LogLevel(a.Spec.LogLevel),
 			operator.WatchedDirectories(watchedDirectories),
