@@ -376,8 +376,39 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 	// The first argument to thanos must be "rule" to start thanos ruler, e.g. "thanos rule --data-dir..."
 	containerArgs = append([]string{"rule"}, containerArgs...)
 
-	var configReloaderWebConfigFile string
-	var additionalContainers []corev1.Container
+	var (
+		configReloaderWebConfigFile string
+		webConfigMounts             []corev1.VolumeMount
+		additionalContainers        []corev1.Container
+	)
+
+	// Mount the web config for every Thanos version that supports it.
+	// The readiness probe uses HTTPS whenever web TLS is set, including
+	// when no rules are selected. Keeping the file mounted also avoids
+	// a rollout when switching between HTTP and HTTPS.
+	if version.GTE(semver.MustParse("0.21.0")) {
+		var fields monitoringv1.WebConfigFileFields
+		if tr.Spec.Web != nil {
+			fields = tr.Spec.Web.WebConfigFileFields
+		}
+
+		webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(tr.Name), fields, false)
+		if err != nil {
+			return nil, err
+		}
+
+		confArg, configVol, configMount, err := webConfig.GetMountParameters()
+		if err != nil {
+			return nil, err
+		}
+		containerArgs = append(containerArgs, fmt.Sprintf("--http.config=%s", confArg.Value))
+		trVolumes = append(trVolumes, configVol...)
+		trVolumeMounts = append(trVolumeMounts, configMount...)
+
+		configReloaderWebConfigFile = confArg.Value
+		webConfigMounts = configMount
+	}
+
 	if len(ruleConfigMapNames) != 0 {
 		var (
 			watchedDirectories         []string
@@ -396,29 +427,7 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 			})
 			watchedDirectories = append(watchedDirectories, mountPath)
 		}
-
-		if version.GTE(semver.MustParse("0.21.0")) {
-			var fields monitoringv1.WebConfigFileFields
-			if tr.Spec.Web != nil {
-				fields = tr.Spec.Web.WebConfigFileFields
-			}
-
-			webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(tr.Name), fields, false)
-			if err != nil {
-				return nil, err
-			}
-
-			confArg, configVol, configMount, err := webConfig.GetMountParameters()
-			if err != nil {
-				return nil, err
-			}
-			containerArgs = append(containerArgs, fmt.Sprintf("--http.config=%s", confArg.Value))
-			trVolumes = append(trVolumes, configVol...)
-			trVolumeMounts = append(trVolumeMounts, configMount...)
-
-			configReloaderWebConfigFile = confArg.Value
-			configReloaderVolumeMounts = append(configReloaderVolumeMounts, configMount...)
-		}
+		configReloaderVolumeMounts = append(configReloaderVolumeMounts, webConfigMounts...)
 
 		additionalContainers = append(
 			additionalContainers,
@@ -509,7 +518,7 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 			Resources:       tr.Spec.Resources,
 			Ports:           ports,
 			// Add only a readiness probe, see https://github.com/prometheus-operator/prometheus-operator/issues/7096 for the rationale.
-			ReadinessProbe:           makeReadinessProbe(tr.Spec.ListenLocal, portName, isHTTPS, len(ruleConfigMapNames) != 0),
+			ReadinessProbe:           makeReadinessProbe(tr.Spec.ListenLocal, portName, isHTTPS),
 			TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
 			SecurityContext: &corev1.SecurityContext{
 				AllowPrivilegeEscalation: new(false),
@@ -659,7 +668,7 @@ func rulerConfigSecretName(name string) string {
 	return fmt.Sprintf("%s-config", prefixedName(name))
 }
 
-func makeReadinessProbe(listenLocal bool, portName string, isHTTPS, webConfigMounted bool) *corev1.Probe {
+func makeReadinessProbe(listenLocal bool, portName string, isHTTPS bool) *corev1.Probe {
 	probe := &corev1.Probe{
 		TimeoutSeconds:   probeTimeoutSeconds,
 		PeriodSeconds:    5,
@@ -667,10 +676,8 @@ func makeReadinessProbe(listenLocal bool, portName string, isHTTPS, webConfigMou
 	}
 
 	if listenLocal {
-		// Web TLS is mounted only when rule ConfigMaps exist. Probing HTTPS
-		// without that mount asks an HTTP server for TLS.
 		scheme := "http"
-		if isHTTPS && webConfigMounted {
+		if isHTTPS {
 			scheme = "https"
 		}
 		probe.ProbeHandler = corev1.ProbeHandler{
