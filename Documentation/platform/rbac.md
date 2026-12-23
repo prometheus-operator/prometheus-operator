@@ -175,25 +175,30 @@ rules:
 
 > Note: A cluster admin is required to create this `ClusterRole` and create a `ClusterRoleBinding` or `RoleBinding` to the `ServiceAccount` used by the Prometheus Operator `Pod`. The `ServiceAccount` used by the Prometheus Operator `Pod` can be specified in the `Deployment` object used to deploy it.
 
-As the Prometheus Operator works extensively with its `customresourcedefinitions`, it requires all actions on those objects. Those are:
+The Prometheus Operator watches its custom resources, so it needs `get`, `list` and `watch` on all of them:
 
 * `alertmanagers`
+* `alertmanagerconfigs`
 * `podmonitors`
 * `probes`
+* `prometheusagents`
 * `prometheuses`
 * `prometheusrules`
+* `scrapeconfigs`
 * `servicemonitors`
 * `thanosrulers`
 
-The operator materializes Alertmanager, Prometheus and ThanosRuler objects as `statefulsets` therefore all changes to an Alertmanager or Prometheus object result in a change to the matching `statefulsets`, which means all actions must be permitted.
+It never creates, updates or deletes these objects. It writes their `status` subresource, and it patches `alertmanagers`, `prometheusagents`, `prometheuses` and `thanosrulers` to add and remove the finalizer it uses to clean up status on deletion. The `update` permission on `<resource>/finalizers` is needed when the [OwnerReferencesPermissionEnforcement](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#ownerreferencespermissionenforcement) admission controller is enabled (for example on OpenShift), because the operator sets `blockOwnerDeletion` on the objects it creates.
 
-Additionally as the Prometheus Operator generates configurations, it requires all actions on `configmaps` and `secrets`.
+The operator materializes Alertmanager, Prometheus, PrometheusAgent and ThanosRuler objects as `statefulsets`, therefore all changes to these objects result in a change to the matching `statefulsets`, which means all actions must be permitted.
 
-When the Prometheus Operator performs version migrations from one version of Prometheus or Alertmanager to the other, it needs to `list pods` running an old version and `delete` those.
+Additionally as the Prometheus Operator generates configurations, it needs to `get`, `list`, `watch`, `create`, `update` and `delete` `configmaps` and `secrets`.
 
-The Prometheus Operator reconciles `services` called `prometheus-operated` and `alertmanager-operated`, which are used as governing `Service`s for the `StatefulSet`s. To perform this reconciliation it needs the permission to `get`, `create`, `update` and `delete` these `services`.
+The operator needs to `list pods` to compute the replica counts in the status of the workload resources. When the operator runs with `--repair-policy-for-statefulsets=evict` it also needs `create` on `pods/eviction`, and with `--repair-policy-for-statefulsets=delete` it needs `delete` on `pods`. These rules are not part of the `ClusterRole` above, which matches the default policy (`none`).
 
-As the kubelet is currently not self-hosted, the Prometheus Operator has a feature to synchronize the IPs of the kubelets into an `Endpoints` object, which requires access to `list` and `watch` of `nodes` (kubelets) and `create` and `update` for the `endpoints` resource.
+The Prometheus Operator reconciles `services` called `prometheus-operated`, `alertmanager-operated` and `thanos-ruler-operated`, which are used as governing `Service`s for the `StatefulSet`s. To perform this reconciliation it needs the permission to `get`, `create`, `update` and `delete` these `services`.
+
+As the kubelet is currently not self-hosted, the Prometheus Operator has a feature to synchronize the IPs of the kubelets into an `Endpoints` object, which requires access to `list` and `watch` of `nodes` (kubelets) and `get`, `create`, `update` and `delete` for the `endpoints` resource. When the operator runs with `--kubelet-endpointslice=true`, it also needs `get`, `list`, `create`, `update` and `delete` on `endpointslices` in the `discovery.k8s.io` API group.
 
 ## Prometheus RBAC
 
