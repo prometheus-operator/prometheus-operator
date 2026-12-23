@@ -11707,3 +11707,22 @@ func newNopLogger(t *testing.T) *slog.Logger {
 	t.Helper()
 	return slog.New(slog.DiscardHandler)
 }
+
+func TestConvertMuteTimeIntervalKeepsNameWhenNoPeriods(t *testing.T) {
+	crKey := types.NamespacedName{Namespace: "ns", Name: "cfg"}
+
+	got, err := convertMuteTimeInterval(&monitoringv1alpha1.MuteTimeInterval{
+		Name: "holidays",
+	}, crKey)
+	require.NoError(t, err)
+	require.Equal(t, "ns/cfg/holidays", got.Name)
+	require.Empty(t, got.TimeIntervals)
+
+	got, err = convertMuteTimeInterval(&monitoringv1alpha1.MuteTimeInterval{
+		Name:          "weekdays",
+		TimeIntervals: []monitoringv1alpha1.TimeInterval{{}},
+	}, crKey)
+	require.NoError(t, err)
+	require.Equal(t, "ns/cfg/weekdays", got.Name)
+	require.Len(t, got.TimeIntervals, 1)
+}
