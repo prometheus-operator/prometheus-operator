@@ -519,12 +519,19 @@ func testPromAgentDaemonSetUpdateDeniedByAdmissionPolicy(t *testing.T) {
 	// in place and the DaemonSet isn't recreated either.
 	require.NoError(t, framework.KubeClient.AdmissionregistrationV1().ValidatingAdmissionPolicyBindings().Delete(ctx, policyName, metav1.DeleteOptions{}))
 
-	require.NoError(t, framework.WaitForPrometheusAgentDSReady(ctx, ns, p))
+	// The DaemonSet was never deleted so it stays "ready" throughout: wait
+	// for the operator to apply the previously-rejected update.
+	err = wait.PollUntilContextTimeout(ctx, 5*time.Second, framework.DefaultTimeout, true, func(ctx context.Context) (bool, error) {
+		current, err = framework.KubeClient.AppsV1().DaemonSets(ns).Get(ctx, dmsName, metav1.GetOptions{})
+		if err != nil {
+			return false, err
+		}
 
-	current, err = framework.KubeClient.AppsV1().DaemonSets(ns).Get(ctx, dmsName, metav1.GetOptions{})
+		return current.Spec.Template.Annotations["test"] == "testPromAgentDaemonSetUpdateDeniedByAdmissionPolicy", nil
+	})
 	require.NoError(t, err)
+
 	require.Equal(t, dms.UID, current.UID, "the DaemonSet shouldn't have been recreated")
-	require.Equal(t, "testPromAgentDaemonSetUpdateDeniedByAdmissionPolicy", current.Spec.Template.Annotations["test"])
 }
 
 func testPrometheusAgentDaemonSetSelectPodMonitor(t *testing.T) {
