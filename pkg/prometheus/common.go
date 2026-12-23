@@ -287,23 +287,11 @@ func BuildCommonVolumes(p monitoringv1.PrometheusInterface, tlsSecrets *operator
 			},
 		},
 		tlsSecrets.Volume("tls-assets"),
-		{
-			Name: "config-out",
-			VolumeSource: corev1.VolumeSource{
-				EmptyDir: &corev1.EmptyDirVolumeSource{
-					// tmpfs is used here to avoid writing sensitive data into disk.
-					Medium: corev1.StorageMediumMemory,
-				},
-			},
-		},
+		operator.ConfigOutVolume(),
 	}
 
 	promVolumeMounts := []corev1.VolumeMount{
-		{
-			Name:      "config-out",
-			ReadOnly:  true,
-			MountPath: ConfOutDir,
-		},
+		operator.ConfigOutVolumeMount(ConfOutDir, true),
 		{
 			Name:      "tls-assets",
 			ReadOnly:  true,
@@ -570,10 +558,7 @@ func CreateConfigReloaderVolumeMounts() []corev1.VolumeMount {
 			Name:      "config",
 			MountPath: ConfDir,
 		},
-		{
-			Name:      "config-out",
-			MountPath: ConfOutDir,
-		},
+		operator.ConfigOutVolumeMount(ConfOutDir, false),
 	}
 }
 
