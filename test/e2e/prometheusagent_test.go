@@ -29,8 +29,10 @@ import (
 
 	"github.com/gogo/protobuf/proto"
 	"github.com/stretchr/testify/require"
+	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/fields"
@@ -357,6 +359,172 @@ func testPromAgentReconcileDaemonSetResourceDelete(t *testing.T) {
 
 	err = framework.WaitForPrometheusAgentDSReady(ctx, ns, prometheusAgentDSCRD)
 	require.NoError(t, err)
+}
+
+// testPromAgentDaemonSetUpdateDeniedByAdmissionPolicy ensures that the
+// operator doesn't delete the DaemonSet when its update is rejected by
+// admission control (e.g. a ValidatingAdmissionPolicy) because the rejection
+// isn't caused by a change of immutable fields.
+func testPromAgentDaemonSetUpdateDeniedByAdmissionPolicy(t *testing.T) {
+	testCtx := framework.NewTestCtx(t)
+	defer testCtx.Cleanup(t)
+	ctx := context.Background()
+
+	ns := framework.CreateNamespace(ctx, t, testCtx)
+	framework.SetupPrometheusRBAC(ctx, t, testCtx, ns)
+	_, err := framework.CreateOrUpdatePrometheusOperatorWithOpts(
+		ctx, testFramework.PrometheusOperatorOpts{
+			Namespace:           ns,
+			AllowedNamespaces:   []string{ns},
+			EnabledFeatureGates: []operator.FeatureGateName{operator.PrometheusAgentDaemonSetFeature},
+		},
+	)
+	require.NoError(t, err)
+
+	p, err := framework.CreatePrometheusAgentAndWaitUntilReady(ctx, ns, framework.MakeBasicPrometheusAgentDaemonSet(ns, "test"))
+	require.NoError(t, err)
+
+	dmsName := fmt.Sprintf("prom-agent-%s", p.Name)
+	dms, err := framework.KubeClient.AppsV1().DaemonSets(ns).Get(ctx, dmsName, metav1.GetOptions{})
+	require.NoError(t, err)
+
+	// Install a ValidatingAdmissionPolicy which denies all updates of the
+	// DaemonSets in the test's namespace only.
+	policyName := fmt.Sprintf("e2e-deny-ds-update-%s", ns)
+	_, err = framework.KubeClient.AdmissionregistrationV1().ValidatingAdmissionPolicies().Create(ctx, &admissionregistrationv1.ValidatingAdmissionPolicy{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: policyName,
+		},
+		Spec: admissionregistrationv1.ValidatingAdmissionPolicySpec{
+			MatchConstraints: &admissionregistrationv1.MatchResources{
+				ResourceRules: []admissionregistrationv1.NamedRuleWithOperations{
+					{
+						RuleWithOperations: admissionregistrationv1.RuleWithOperations{
+							Operations: []admissionregistrationv1.OperationType{admissionregistrationv1.Update},
+							Rule: admissionregistrationv1.Rule{
+								APIGroups:   []string{"apps"},
+								APIVersions: []string{"v1"},
+								Resources:   []string{"daemonsets"},
+							},
+						},
+					},
+				},
+			},
+			Validations: []admissionregistrationv1.Validation{
+				{
+					Expression: "false",
+					Message:    "DaemonSet updates are denied by the e2e test",
+				},
+			},
+		},
+	}, metav1.CreateOptions{})
+	require.NoError(t, err)
+	testCtx.AddFinalizerFn(func() error {
+		err := framework.KubeClient.AdmissionregistrationV1().ValidatingAdmissionPolicies().Delete(context.Background(), policyName, metav1.DeleteOptions{})
+		if apierrors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	})
+
+	_, err = framework.KubeClient.AdmissionregistrationV1().ValidatingAdmissionPolicyBindings().Create(ctx, &admissionregistrationv1.ValidatingAdmissionPolicyBinding{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: policyName,
+		},
+		Spec: admissionregistrationv1.ValidatingAdmissionPolicyBindingSpec{
+			PolicyName: policyName,
+			MatchResources: &admissionregistrationv1.MatchResources{
+				NamespaceSelector: &metav1.LabelSelector{
+					MatchLabels: map[string]string{
+						"kubernetes.io/metadata.name": ns,
+					},
+				},
+			},
+			ValidationActions: []admissionregistrationv1.ValidationAction{admissionregistrationv1.Deny},
+		},
+	}, metav1.CreateOptions{})
+	require.NoError(t, err)
+	testCtx.AddFinalizerFn(func() error {
+		err := framework.KubeClient.AdmissionregistrationV1().ValidatingAdmissionPolicyBindings().Delete(context.Background(), policyName, metav1.DeleteOptions{})
+		if apierrors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	})
+
+	// The API server enforces the policy asynchronously: wait until an update
+	// is rejected before changing the PrometheusAgent object.
+	err = wait.PollUntilContextTimeout(ctx, time.Second, framework.DefaultTimeout, true, func(ctx context.Context) (bool, error) {
+		current, err := framework.KubeClient.AppsV1().DaemonSets(ns).Get(ctx, dmsName, metav1.GetOptions{})
+		if err != nil {
+			return false, err
+		}
+
+		if _, err := framework.KubeClient.AppsV1().DaemonSets(ns).Update(ctx, current, metav1.UpdateOptions{DryRun: []string{metav1.DryRunAll}}); err == nil {
+			return false, nil
+		} else if apierrors.IsInvalid(err) {
+			return true, nil
+		} else {
+			return false, err
+		}
+	})
+	require.NoError(t, err)
+
+	// Ask for a change of the pod template which must be rejected by the
+	// admission policy.
+	p, err = framework.PatchPrometheusAgent(ctx, p.Name, ns, monitoringv1alpha1.PrometheusAgentSpec{
+		CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+			PodMetadata: &monitoringv1.EmbeddedObjectMetadata{
+				Annotations: map[string]string{
+					"test": "testPromAgentDaemonSetUpdateDeniedByAdmissionPolicy",
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	var loopError error
+	err = wait.PollUntilContextTimeout(ctx, 5*time.Second, framework.DefaultTimeout, true, func(ctx context.Context) (bool, error) {
+		current, err := framework.MonClientV1alpha1.PrometheusAgents(ns).Get(ctx, p.Name, metav1.GetOptions{})
+		if err != nil {
+			loopError = fmt.Errorf("failed to get object: %w", err)
+			return false, nil
+		}
+
+		for _, cond := range current.Status.Conditions {
+			if cond.Type != monitoringv1.Reconciled || cond.Status != monitoringv1.ConditionFalse {
+				continue
+			}
+
+			if !strings.Contains(cond.Message, policyName) {
+				loopError = fmt.Errorf("the %s condition doesn't mention the policy %q: %s", monitoringv1.Reconciled, policyName, cond.Message)
+				return false, nil
+			}
+
+			return true, nil
+		}
+
+		return false, nil
+	})
+	if err != nil {
+		t.Fatalf("%v: %v", err, loopError)
+	}
+
+	// The DaemonSet must not have been deleted and recreated.
+	current, err := framework.KubeClient.AppsV1().DaemonSets(ns).Get(ctx, dmsName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, dms.UID, current.UID, "the DaemonSet shouldn't have been recreated")
+
+	// Deleting the binding unblocks the reconciliation: the update is applied
+	// in place and the DaemonSet isn't recreated either.
+	require.NoError(t, framework.KubeClient.AdmissionregistrationV1().ValidatingAdmissionPolicyBindings().Delete(ctx, policyName, metav1.DeleteOptions{}))
+
+	require.NoError(t, framework.WaitForPrometheusAgentDSReady(ctx, ns, p))
+
+	current, err = framework.KubeClient.AppsV1().DaemonSets(ns).Get(ctx, dmsName, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, dms.UID, current.UID, "the DaemonSet shouldn't have been recreated")
+	require.Equal(t, "testPromAgentDaemonSetUpdateDeniedByAdmissionPolicy", current.Spec.Template.Annotations["test"])
 }
 
 func testPrometheusAgentDaemonSetSelectPodMonitor(t *testing.T) {
