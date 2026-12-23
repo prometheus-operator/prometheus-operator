@@ -1,5 +1,5 @@
 ---
-weight: 202
+weight: 203
 toc: true
 title: Exposing Prometheus and Alertmanager
 menu:
@@ -8,7 +8,7 @@ menu:
 lead: ""
 images: []
 draft: false
-description: Guide to exposing Prometheus and Alertmanager in Kubernetes using NodePort, ClusterIP, or Ingress for external access.
+description: Expose Prometheus and Alertmanager services externally using NodePort, ClusterIP, or Ingress.
 ---
 
 # Exposing Prometheus and Alertmanager
