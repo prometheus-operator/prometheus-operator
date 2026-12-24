@@ -7014,6 +7014,18 @@ func TestHTTPClientConfig(t *testing.T) {
 			golden: "test_basic_auth_username_file_is_kept_for_supported_versions.golden",
 		},
 		{
+			name:           "Test basic_auth username and username_file are mutually exclusive",
+			againstVersion: basicAuthUsernameFileAllowed,
+			in: &httpClientConfig{
+				BasicAuth: &basicAuth{
+					Username:     "alertmanager",
+					UsernameFile: "/etc/alertmanager/username",
+					PasswordFile: "/etc/alertmanager/password",
+				},
+			},
+			expectErr: true,
+		},
+		{
 			name:           "Test basic_auth username_file causes error for unsupported versions",
 			againstVersion: basicAuthUsernameFileNotAllowed,
 			in: &httpClientConfig{
