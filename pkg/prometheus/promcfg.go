@@ -1060,7 +1060,7 @@ func (cg *ConfigGenerator) GenerateServerConfiguration(
 
 	// validates the value of scrapeTimeout based on scrapeInterval
 	if cpf.ScrapeTimeout != "" {
-		if err := CompareScrapeTimeoutToScrapeInterval(cpf.ScrapeTimeout, cpf.ScrapeInterval); err != nil {
+		if err := CompareScrapeTimeoutToScrapeInterval(monitoringv1.Duration(cpf.ScrapeTimeout), monitoringv1.Duration(cpf.ScrapeInterval)); err != nil {
 			return nil, err
 		}
 	}
@@ -3255,7 +3255,10 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 
 func (cg *ConfigGenerator) appendScrapeIntervals(slice yaml.MapSlice) yaml.MapSlice {
 	cpf := cg.prom.GetCommonPrometheusFields()
-	slice = append(slice, yaml.MapItem{Key: "scrape_interval", Value: cpf.ScrapeInterval})
+	// Prometheus rejects an empty duration string.
+	if cpf.ScrapeInterval != "" {
+		slice = append(slice, yaml.MapItem{Key: "scrape_interval", Value: cpf.ScrapeInterval})
+	}
 
 	if cpf.ScrapeTimeout != "" {
 		slice = append(slice, yaml.MapItem{
@@ -3293,7 +3296,11 @@ func (cg *ConfigGenerator) appendRuntime(slice yaml.MapSlice) yaml.MapSlice {
 	return cg.AppendMapItem(slice, "runtime", runtimeSlice)
 }
 
-func (cg *ConfigGenerator) appendEvaluationInterval(slice yaml.MapSlice, evaluationInterval monitoringv1.Duration) yaml.MapSlice {
+func (cg *ConfigGenerator) appendEvaluationInterval(slice yaml.MapSlice, evaluationInterval monitoringv1.NonEmptyDuration) yaml.MapSlice {
+	if evaluationInterval == "" {
+		return slice
+	}
+
 	return append(slice, yaml.MapItem{Key: "evaluation_interval", Value: evaluationInterval})
 }
 
@@ -3341,8 +3348,13 @@ func (cg *ConfigGenerator) appendExternalLabels(slice yaml.MapSlice) yaml.MapSli
 	return slice
 }
 
-func (cg *ConfigGenerator) appendRuleQueryOffset(slice yaml.MapSlice, ruleQueryOffset *monitoringv1.Duration) yaml.MapSlice {
-	if ruleQueryOffset == nil {
+// Prometheus rejects an empty duration string. Nil and "" are unset; any other value, including "0", is kept.
+func nonEmptyDuration(d *monitoringv1.NonEmptyDuration) bool {
+	return d != nil && *d != ""
+}
+
+func (cg *ConfigGenerator) appendRuleQueryOffset(slice yaml.MapSlice, ruleQueryOffset *monitoringv1.NonEmptyDuration) yaml.MapSlice {
+	if !nonEmptyDuration(ruleQueryOffset) {
 		return slice
 	}
 	return cg.WithMinimumVersion("2.53.0").AppendMapItem(slice, "rule_query_offset", ruleQueryOffset)
@@ -3462,7 +3474,7 @@ func (cg *ConfigGenerator) GenerateAgentConfiguration(
 
 	// validates the value of scrapeTimeout based on scrapeInterval
 	if cpf.ScrapeTimeout != "" {
-		if err := CompareScrapeTimeoutToScrapeInterval(cpf.ScrapeTimeout, cpf.ScrapeInterval); err != nil {
+		if err := CompareScrapeTimeoutToScrapeInterval(monitoringv1.Duration(cpf.ScrapeTimeout), monitoringv1.Duration(cpf.ScrapeInterval)); err != nil {
 			return nil, err
 		}
 	}
@@ -3649,11 +3661,11 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 		cfg = cg.WithMinimumVersion("2.35.0").AppendMapItem(cfg, "enable_http2", *sc.Spec.EnableHTTP2)
 	}
 
-	if sc.Spec.ScrapeInterval != nil {
+	if nonEmptyDuration(sc.Spec.ScrapeInterval) {
 		cfg = append(cfg, yaml.MapItem{Key: "scrape_interval", Value: *sc.Spec.ScrapeInterval})
 	}
 
-	if sc.Spec.ScrapeTimeout != nil {
+	if nonEmptyDuration(sc.Spec.ScrapeTimeout) {
 		cfg = append(cfg, yaml.MapItem{Key: "scrape_timeout", Value: *sc.Spec.ScrapeTimeout})
 	}
 
@@ -3719,7 +3731,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				},
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -3747,7 +3759,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				Value: config.URL,
 			})
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -3982,7 +3994,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4025,7 +4037,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				Value: config.Names,
 			})
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4097,7 +4109,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4197,7 +4209,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4252,7 +4264,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4388,7 +4400,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 					Value: config.AllTenants,
 				})
 			}
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4448,7 +4460,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4491,14 +4503,14 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 
 			configs[i] = cg.addSafeTLStoYaml(configs[i], s, config.TLSConfig)
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
 				})
 			}
 
-			if config.FetchTimeout != nil {
+			if nonEmptyDuration(config.FetchTimeout) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "fetch_timeout",
 					Value: config.FetchTimeout,
@@ -4543,7 +4555,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 
 			configs[i] = cg.addSafeTLStoYaml(configs[i], s, config.TLSConfig)
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4601,7 +4613,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 					config.MatchFirstNetwork)
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4667,7 +4679,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4725,7 +4737,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4772,7 +4784,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4844,7 +4856,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4904,7 +4916,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -4963,7 +4975,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -5058,7 +5070,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -5132,7 +5144,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,
@@ -5201,7 +5213,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.RefreshInterval != nil {
+			if nonEmptyDuration(config.RefreshInterval) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "refresh_interval",
 					Value: config.RefreshInterval,

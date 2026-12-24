@@ -139,12 +139,14 @@ func shouldAcceptRulesWithEmptyDurations(t *testing.T) {
 		v := monitoringv1.Duration(d)
 		return &v
 	}
+	emptyOffset := monitoringv1.NonEmptyDuration("")
 
 	rules := &monitoringv1.PrometheusRule{
 		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
 			{
-				Name:     "group",
-				Interval: durationPtr(""),
+				Name:        "group",
+				Interval:    durationPtr(""),
+				QueryOffset: &emptyOffset,
 				Rules: []monitoringv1.Rule{
 					{
 						Alert: "alert",
@@ -160,8 +162,12 @@ func shouldAcceptRulesWithEmptyDurations(t *testing.T) {
 	}
 	promVersion, _ := semver.ParseTolerant(DefaultPrometheusVersion)
 	pr := newRuleSelectorForConfigGeneration(PrometheusFormat, promVersion)
-	_, err := pr.generateRulesConfiguration(rules)
+	content, err := pr.generateRulesConfiguration(rules)
 	require.NoError(t, err)
+	// Empty interval, query offset, and for must be omitted. Prometheus rejects duration "".
+	require.NotContains(t, content, "interval:")
+	require.NotContains(t, content, "query_offset:")
+	require.NotContains(t, content, "for:")
 }
 
 func shouldRejectRuleWithInvalidLabels(t *testing.T) {
@@ -369,7 +375,7 @@ func shouldAcceptRuleWithLimitThanos(t *testing.T) {
 }
 
 func shouldAcceptRuleWithQueryOffsetThanos(t *testing.T) {
-	var queryOffset monitoringv1.Duration = "30s"
+	var queryOffset monitoringv1.NonEmptyDuration = "30s"
 	rules := &monitoringv1.PrometheusRule{
 		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
 			{
@@ -393,7 +399,7 @@ func shouldAcceptRuleWithQueryOffsetThanos(t *testing.T) {
 }
 
 func shouldAcceptRuleWithQueryOffsetPrometheus(t *testing.T) {
-	var queryOffset monitoringv1.Duration = "30s"
+	var queryOffset monitoringv1.NonEmptyDuration = "30s"
 	rules := &monitoringv1.PrometheusRule{
 		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
 			{
@@ -466,7 +472,7 @@ func shouldDropLimitFieldForUnsupportedThanosVersion(t *testing.T) {
 }
 
 func shouldDropQueryOffsetFieldForUnsupportedThanosVersion(t *testing.T) {
-	var queryOffset monitoringv1.Duration = "30s"
+	var queryOffset monitoringv1.NonEmptyDuration = "30s"
 	rules := &monitoringv1.PrometheusRule{
 		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
 			{
@@ -491,7 +497,7 @@ func shouldDropQueryOffsetFieldForUnsupportedThanosVersion(t *testing.T) {
 }
 
 func shouldDropQueryOffsetFieldForUnsupportedPrometheusVersion(t *testing.T) {
-	var queryOffset monitoringv1.Duration = "30s"
+	var queryOffset monitoringv1.NonEmptyDuration = "30s"
 	rules := &monitoringv1.PrometheusRule{
 		Spec: monitoringv1.PrometheusRuleSpec{Groups: []monitoringv1.RuleGroup{
 			{

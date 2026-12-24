@@ -225,7 +225,7 @@ func (b *PrometheusAgentSpecApplyConfiguration) WithLogFormat(value string) *Pro
 // WithScrapeInterval sets the ScrapeInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the ScrapeInterval field is set to the value of the last call.
-func (b *PrometheusAgentSpecApplyConfiguration) WithScrapeInterval(value monitoringv1.Duration) *PrometheusAgentSpecApplyConfiguration {
+func (b *PrometheusAgentSpecApplyConfiguration) WithScrapeInterval(value monitoringv1.NonEmptyDuration) *PrometheusAgentSpecApplyConfiguration {
 	b.CommonPrometheusFieldsApplyConfiguration.ScrapeInterval = &value
 	return b
 }
@@ -233,7 +233,7 @@ func (b *PrometheusAgentSpecApplyConfiguration) WithScrapeInterval(value monitor
 // WithScrapeTimeout sets the ScrapeTimeout field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the ScrapeTimeout field is set to the value of the last call.
-func (b *PrometheusAgentSpecApplyConfiguration) WithScrapeTimeout(value monitoringv1.Duration) *PrometheusAgentSpecApplyConfiguration {
+func (b *PrometheusAgentSpecApplyConfiguration) WithScrapeTimeout(value monitoringv1.NonEmptyDuration) *PrometheusAgentSpecApplyConfiguration {
 	b.CommonPrometheusFieldsApplyConfiguration.ScrapeTimeout = &value
 	return b
 }

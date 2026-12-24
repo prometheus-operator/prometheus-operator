@@ -51,7 +51,7 @@ type HetznerSDConfigApplyConfiguration struct {
 	Port *int32 `json:"port,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *monitoringv1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *monitoringv1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// labelSelector defines the label selector used to filter the servers when fetching them from the API.
 	// It requires Prometheus >= v3.5.0.
 	LabelSelector *string `json:"labelSelector,omitempty"`
@@ -168,7 +168,7 @@ func (b *HetznerSDConfigApplyConfiguration) WithPort(value int32) *HetznerSDConf
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *HetznerSDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.Duration) *HetznerSDConfigApplyConfiguration {
+func (b *HetznerSDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.NonEmptyDuration) *HetznerSDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }

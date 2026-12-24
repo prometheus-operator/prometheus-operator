@@ -41,7 +41,7 @@ type RuleGroupApplyConfiguration struct {
 	//
 	// It requires Prometheus >= v2.53.0.
 	// It is not supported for ThanosRuler.
-	QueryOffset *monitoringv1.Duration `json:"query_offset,omitempty"`
+	QueryOffset *monitoringv1.NonEmptyDuration `json:"query_offset,omitempty"`
 	// rules defines the list of alerting and recording rules.
 	Rules []RuleApplyConfiguration `json:"rules,omitempty"`
 	// partial_response_strategy is only used by ThanosRuler and will
@@ -93,7 +93,7 @@ func (b *RuleGroupApplyConfiguration) WithInterval(value monitoringv1.Duration) 
 // WithQueryOffset sets the QueryOffset field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the QueryOffset field is set to the value of the last call.
-func (b *RuleGroupApplyConfiguration) WithQueryOffset(value monitoringv1.Duration) *RuleGroupApplyConfiguration {
+func (b *RuleGroupApplyConfiguration) WithQueryOffset(value monitoringv1.NonEmptyDuration) *RuleGroupApplyConfiguration {
 	b.QueryOffset = &value
 	return b
 }

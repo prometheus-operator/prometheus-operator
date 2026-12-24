@@ -33,7 +33,7 @@ type HTTPSDConfigApplyConfiguration struct {
 	URL *monitoringv1alpha1.URL `json:"url,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// basicAuth defines information to use on every scrape request.
 	// More info: https://prometheus.io/docs/operating/configuration/#endpoints
 	// Cannot be set at the same time as `authorization`, or `oAuth2`.
@@ -70,7 +70,7 @@ func (b *HTTPSDConfigApplyConfiguration) WithURL(value monitoringv1alpha1.URL) *
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *HTTPSDConfigApplyConfiguration) WithRefreshInterval(value v1.Duration) *HTTPSDConfigApplyConfiguration {
+func (b *HTTPSDConfigApplyConfiguration) WithRefreshInterval(value v1.NonEmptyDuration) *HTTPSDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }

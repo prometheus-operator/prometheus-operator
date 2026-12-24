@@ -52,7 +52,7 @@ type ScalewaySDConfigApplyConfiguration struct {
 	TagsFilter []string `json:"tagsFilter,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval                                              *monitoringv1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval                                              *monitoringv1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	applyconfigurationmonitoringv1.ProxyConfigApplyConfiguration `json:""`
 	// followRedirects defines whether HTTP requests follow HTTP 3xx redirects.
 	FollowRedirects *bool `json:"followRedirects,omitempty"`
@@ -145,7 +145,7 @@ func (b *ScalewaySDConfigApplyConfiguration) WithTagsFilter(values ...string) *S
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *ScalewaySDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.Duration) *ScalewaySDConfigApplyConfiguration {
+func (b *ScalewaySDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.NonEmptyDuration) *ScalewaySDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }

@@ -32,7 +32,7 @@ type DNSSDConfigApplyConfiguration struct {
 	Names []string `json:"names,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *v1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// type defines the type of DNS query to perform. One of SRV, A, AAAA, MX or NS.
 	// If not set, Prometheus uses its default value.
 	//
@@ -63,7 +63,7 @@ func (b *DNSSDConfigApplyConfiguration) WithNames(values ...string) *DNSSDConfig
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *DNSSDConfigApplyConfiguration) WithRefreshInterval(value v1.Duration) *DNSSDConfigApplyConfiguration {
+func (b *DNSSDConfigApplyConfiguration) WithRefreshInterval(value v1.NonEmptyDuration) *DNSSDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }
