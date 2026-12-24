@@ -733,6 +733,10 @@ func (rs *ResourceSelector) validateKubernetesSDConfigs(ctx context.Context, sc 
 			}
 		}
 
+		if config.APIServer == nil && hasCustomHTTPClientConfig(config) {
+			return fmt.Errorf("[%d]: custom HTTP client configuration requires 'apiServer' to be set", i)
+		}
+
 		allowedSelectors := map[string][]string{
 			monitoringv1.RolePod:           {string(monitoringv1.RolePod)},
 			monitoringv1.RoleService:       {string(monitoringv1.RoleService)},
@@ -769,6 +773,38 @@ func (rs *ResourceSelector) validateKubernetesSDConfigs(ctx context.Context, sc 
 	}
 
 	return nil
+}
+
+// hasCustomHTTPClientConfig reports whether the generated kubernetes_sd_config
+// has non-default HTTP client settings, which Prometheus rejects without api_server.
+func hasCustomHTTPClientConfig(config monitoringv1alpha1.KubernetesSDConfig) bool {
+	if config.BasicAuth != nil || config.Authorization != nil || config.OAuth2 != nil {
+		return true
+	}
+
+	if !ptr.Deref(config.FollowRedirects, true) || !ptr.Deref(config.EnableHTTP2, true) {
+		return true
+	}
+
+	if ptr.Deref(config.ProxyURL, "") != "" ||
+		ptr.Deref(config.NoProxy, "") != "" ||
+		ptr.Deref(config.ProxyFromEnvironment, false) ||
+		config.ProxyConnectHeader != nil {
+		return true
+	}
+
+	tls := config.TLSConfig
+	if tls == nil {
+		return false
+	}
+
+	return tls.CA != (monitoringv1.SecretOrConfigMap{}) ||
+		tls.Cert != (monitoringv1.SecretOrConfigMap{}) ||
+		tls.KeySecret != nil ||
+		ptr.Deref(tls.ServerName, "") != "" ||
+		ptr.Deref(tls.InsecureSkipVerify, false) ||
+		tls.MinVersion != nil ||
+		tls.MaxVersion != nil
 }
 
 func (rs *ResourceSelector) validateConsulSDConfigs(ctx context.Context, sc *monitoringv1alpha1.ScrapeConfig) error {

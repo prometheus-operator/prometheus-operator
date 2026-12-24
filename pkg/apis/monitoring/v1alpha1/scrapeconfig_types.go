@@ -472,6 +472,10 @@ type HTTPSDConfig struct {
 // KubernetesSDConfig allows retrieving scrape targets from Kubernetes' REST API.
 // See https://prometheus.io/docs/prometheus/latest/configuration/configuration/#kubernetes_sd_config
 // +k8s:openapi-gen=true
+// +kubebuilder:validation:XValidation:rule="has(self.apiServer) || !(has(self.basicAuth) || has(self.authorization) || has(self.oauth2))",message="basicAuth, authorization and oauth2 can only be used when apiServer is specified"
+// +kubebuilder:validation:XValidation:rule="has(self.apiServer) || ((!has(self.followRedirects) || self.followRedirects) && (!has(self.enableHTTP2) || self.enableHTTP2))",message="followRedirects and enableHTTP2 can only be set to false when apiServer is specified"
+// +kubebuilder:validation:XValidation:rule="has(self.apiServer) || !(has(self.proxyUrl) || (has(self.noProxy) && size(self.noProxy) > 0) || (has(self.proxyFromEnvironment) && self.proxyFromEnvironment) || has(self.proxyConnectHeader))",message="proxy settings can only be used when apiServer is specified"
+// +kubebuilder:validation:XValidation:rule="has(self.apiServer) || !has(self.tlsConfig) || !((has(self.tlsConfig.ca) && (has(self.tlsConfig.ca.secret) || has(self.tlsConfig.ca.configMap))) || (has(self.tlsConfig.cert) && (has(self.tlsConfig.cert.secret) || has(self.tlsConfig.cert.configMap))) || has(self.tlsConfig.keySecret) || (has(self.tlsConfig.serverName) && size(self.tlsConfig.serverName) > 0) || (has(self.tlsConfig.insecureSkipVerify) && self.tlsConfig.insecureSkipVerify) || has(self.tlsConfig.minVersion) || has(self.tlsConfig.maxVersion))",message="tlsConfig settings can only be used when apiServer is specified"
 type KubernetesSDConfig struct {
 	// apiServer defines the API server address consisting of a hostname or IP address followed
 	// by an optional port number.
