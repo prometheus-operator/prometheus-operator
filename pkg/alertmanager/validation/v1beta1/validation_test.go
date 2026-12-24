@@ -18,7 +18,6 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1beta1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1beta1"
@@ -243,7 +242,7 @@ func TestValidateAlertmanagerConfig(t *testing.T) {
 							},
 							WeChatConfigs: []monitoringv1beta1.WeChatConfig{
 								{
-									APIURL: ptr.To(monitoringv1beta1.URL("https://test.com")),
+									APIURL: new(monitoringv1beta1.URL("https://test.com")),
 								},
 							},
 							EmailConfigs: []monitoringv1beta1.EmailConfig{
@@ -516,7 +515,7 @@ func TestValidateOpsGenieAlertmanagerConfig(t *testing.T) {
 							Name: "different",
 							OpsGenieConfigs: []monitoringv1beta1.OpsGenieConfig{
 								{
-									APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+									APIURL: new(monitoringv1beta1.URL("http://%><invalid.com")),
 								},
 							},
 						},
@@ -537,7 +536,7 @@ func TestValidateOpsGenieAlertmanagerConfig(t *testing.T) {
 							Name: "different",
 							OpsGenieConfigs: []monitoringv1beta1.OpsGenieConfig{
 								{
-									APIURL: ptr.To(monitoringv1beta1.URL("https://www.test.com")),
+									APIURL: new(monitoringv1beta1.URL("https://www.test.com")),
 								},
 							},
 						},
@@ -1003,7 +1002,7 @@ func TestValidateWechatAlertmanagerConfig(t *testing.T) {
 							Name: "different",
 							WeChatConfigs: []monitoringv1beta1.WeChatConfig{
 								{
-									APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+									APIURL: new(monitoringv1beta1.URL("http://%><invalid.com")),
 								},
 							},
 						},
@@ -1092,7 +1091,7 @@ func TestValidateTelegramAlertmanagerConfig(t *testing.T) {
 							Name: "different",
 							TelegramConfigs: []monitoringv1beta1.TelegramConfig{
 								{
-									APIURL:   ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+									APIURL:   new(monitoringv1beta1.URL("http://%><invalid.com")),
 									BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
 									ChatID:   12345,
 								},
@@ -1115,7 +1114,7 @@ func TestValidateTelegramAlertmanagerConfig(t *testing.T) {
 							Name: "different",
 							TelegramConfigs: []monitoringv1beta1.TelegramConfig{
 								{
-									APIURL:   ptr.To(monitoringv1beta1.URL("https://api.telegram.org")),
+									APIURL:   new(monitoringv1beta1.URL("https://api.telegram.org")),
 									BotToken: &monitoringv1beta1.SecretKeySelector{Name: "foo", Key: "bar"},
 									ChatID:   12345,
 								},
@@ -1278,6 +1277,74 @@ func TestValidateEmailAlertmanagerConfig(t *testing.T) {
 									Headers: []monitoringv1beta1.KeyValue{
 										{Key: "Foo1", Value: "bar"},
 										{Key: "Foo2", Value: "bar"},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectErr: false,
+		},
+		{
+			name: "Test fail to validate email config - threading with References header",
+			in: &monitoringv1beta1.AlertmanagerConfig{
+				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1beta1.Receiver{
+						{
+							Name: "email",
+							EmailConfigs: []monitoringv1beta1.EmailConfig{
+								{
+									To:        new("a"),
+									Smarthost: new("smtpserver:587"),
+									Threading: &monitoringv1beta1.EmailThreadingConfig{ThreadByDate: monitoringv1beta1.ThreadByDateTypeDaily},
+									Headers: []monitoringv1beta1.KeyValue{
+										{Key: "References", Value: "bar"},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "Test fail to validate email config - threading with In-Reply-To header",
+			in: &monitoringv1beta1.AlertmanagerConfig{
+				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1beta1.Receiver{
+						{
+							Name: "email",
+							EmailConfigs: []monitoringv1beta1.EmailConfig{
+								{
+									To:        new("a"),
+									Smarthost: new("smtpserver:587"),
+									Threading: &monitoringv1beta1.EmailThreadingConfig{ThreadByDate: monitoringv1beta1.ThreadByDateTypeDaily},
+									Headers: []monitoringv1beta1.KeyValue{
+										{Key: "in-reply-to", Value: "bar"},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "Test validate email config - References header without threading",
+			in: &monitoringv1beta1.AlertmanagerConfig{
+				Spec: monitoringv1beta1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1beta1.Receiver{
+						{
+							Name: "email",
+							EmailConfigs: []monitoringv1beta1.EmailConfig{
+								{
+									To:        new("a"),
+									Smarthost: new("smtpserver:587"),
+									Headers: []monitoringv1beta1.KeyValue{
+										{Key: "References", Value: "bar"},
 									},
 								},
 							},
@@ -1942,7 +2009,7 @@ func TestValidateRocketchatAlertmanagerConfig(t *testing.T) {
 							Name: "different",
 							RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
 								{
-									APIURL:   ptr.To(monitoringv1beta1.URL("http://rocketchat.api.url")),
+									APIURL:   new(monitoringv1beta1.URL("http://rocketchat.api.url")),
 									IconURL:  new("{{ .labels.url }}"),
 									ImageURL: new("{{ .labels.url }}"),
 									ThumbURL: new("{{ .labels.url }}"),
@@ -1971,7 +2038,7 @@ func TestValidateRocketchatAlertmanagerConfig(t *testing.T) {
 							Name: "different",
 							RocketChatConfigs: []monitoringv1beta1.RocketChatConfig{
 								{
-									APIURL: ptr.To(monitoringv1beta1.URL("http://%><invalid.com")),
+									APIURL: new(monitoringv1beta1.URL("http://%><invalid.com")),
 								},
 							},
 						},

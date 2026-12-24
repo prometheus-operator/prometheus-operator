@@ -206,6 +206,19 @@ func makeStatefulSetSpec(
 
 	var watchedDirectories []string
 
+	if cg.WithMinimumVersion(prompkg.GoogleIAMMinVersion).IsCompatible() {
+		googleIAMVolumes, googleIAMMounts, err := prompkg.BuildGoogleIAMVolumes(cpf.RemoteWrite, prompkg.GoogleIAMDir)
+		if err != nil {
+			return nil, err
+		}
+		volumes = append(volumes, googleIAMVolumes...)
+		promVolumeMounts = append(promVolumeMounts, googleIAMMounts...)
+		configReloaderVolumeMounts = append(configReloaderVolumeMounts, googleIAMMounts...)
+		for _, m := range googleIAMMounts {
+			watchedDirectories = append(watchedDirectories, m.MountPath)
+		}
+	}
+
 	topologyZone := cg.TopologyZoneForShard(shard)
 	reloaderOpts := []operator.ReloaderOption{
 		operator.Shard(shard),

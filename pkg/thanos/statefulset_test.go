@@ -25,7 +25,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/utils/ptr"
+	"k8s.io/apimachinery/pkg/util/validation"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
@@ -727,7 +727,7 @@ func TestThanosGrpcArguments(t *testing.T) {
 			GRPCServerTLSConfig: &monitoringv1.GRPCServerTLSConfig{
 				TLSConfig: monitoringv1.TLSConfig{
 					SafeTLSConfig: monitoringv1.SafeTLSConfig{
-						MinVersion: ptr.To(monitoringv1.TLSVersion13),
+						MinVersion: new(monitoringv1.TLSVersion13),
 					},
 					TLSFilesConfig: monitoringv1.TLSFilesConfig{
 						CAFile:   "/tmp/ca",
@@ -984,6 +984,80 @@ func TestSidecarResources(t *testing.T) {
 	})
 }
 
+func TestLongRuleConfigMapVolumeName(t *testing.T) {
+	long0 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-0"
+	long1 := "thanos-ruler-" + strings.Repeat("a", 50) + "-rulefiles-1"
+	dotted := "thanos-ruler-foo.bar-rulefiles-0"
+	require.Greater(t, len(long0), validation.DNS1123LabelMaxLength)
+	require.NotEmpty(t, validation.IsDNS1123Label(dotted))
+	require.Empty(t, validation.IsDNS1123Subdomain(dotted))
+
+	short := "my-configmap"
+	sset, err := makeStatefulSet(&monitoringv1.ThanosRuler{
+		ObjectMeta: metav1.ObjectMeta{Name: "ruler"},
+		Spec:       monitoringv1.ThanosRulerSpec{QueryEndpoints: emptyQueryEndpoints},
+	}, defaultTestConfig, []string{long0, long1, dotted, short}, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+
+	want := map[string]struct{}{long0: {}, long1: {}, dotted: {}, short: {}}
+	names := map[string]string{}
+	for _, vol := range sset.Spec.Template.Spec.Volumes {
+		if vol.ConfigMap == nil {
+			continue
+		}
+		configMapName := vol.ConfigMap.LocalObjectReference.Name
+		if _, ok := want[configMapName]; !ok {
+			continue
+		}
+		names[configMapName] = vol.Name
+	}
+
+	for _, tc := range []struct {
+		name        string
+		configMap   string
+		passthrough bool
+	}{
+		{name: "long name", configMap: long0},
+		{name: "second long name", configMap: long1},
+		{name: "dotted name", configMap: dotted},
+		{name: "short name", configMap: short, passthrough: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			volumeName, ok := names[tc.configMap]
+			require.Truef(t, ok, "volume for %s", tc.configMap)
+			require.Empty(t, validation.IsDNS1123Label(volumeName))
+			if tc.passthrough {
+				require.Equal(t, tc.configMap, volumeName)
+			} else {
+				require.NotEqual(t, tc.configMap, volumeName)
+			}
+			if strings.Contains(tc.configMap, ".") {
+				require.NotContains(t, volumeName, ".")
+			}
+
+			found := false
+			check := func(mounts []corev1.VolumeMount) {
+				for _, m := range mounts {
+					if strings.HasSuffix(m.MountPath, "/"+tc.configMap) {
+						found = true
+						require.Equal(t, volumeName, m.Name)
+					}
+				}
+			}
+			for _, c := range sset.Spec.Template.Spec.Containers {
+				check(c.VolumeMounts)
+			}
+			for _, c := range sset.Spec.Template.Spec.InitContainers {
+				check(c.VolumeMounts)
+			}
+			require.Truef(t, found, "mount for %s", tc.configMap)
+		})
+	}
+
+	require.Len(t, names, 4)
+	require.NotEqual(t, names[long0], names[long1])
+}
+
 func TestStatefulSetMinReadySeconds(t *testing.T) {
 	tr := monitoringv1.ThanosRuler{
 		Spec: monitoringv1.ThanosRulerSpec{
@@ -1162,7 +1236,7 @@ func TestStatefulSetDNSPolicyAndDNSConfig(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{},
 		Spec: monitoringv1.ThanosRulerSpec{
 			QueryEndpoints: emptyQueryEndpoints,
-			DNSPolicy:      ptr.To(monitoringv1.DNSClusterFirst),
+			DNSPolicy:      new(monitoringv1.DNSClusterFirst),
 			DNSConfig: &monitoringv1.PodDNSConfig{
 				Nameservers: []string{"8.8.8.8"},
 				Searches:    []string{"custom.search"},
@@ -1442,7 +1516,7 @@ func TestRuleResendDelay(t *testing.T) {
 		shouldHaveArg bool
 	}{{
 		scenario:      "resend delay defined",
-		resendDelay:   ptr.To(monitoringv1.Duration("1h")),
+		resendDelay:   new(monitoringv1.Duration("1h")),
 		shouldHaveArg: true,
 	}, {
 		scenario:      "resend-delay is nil",
@@ -1553,11 +1627,11 @@ func TestStatefulSetPodManagementPolicy(t *testing.T) {
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.ParallelPodManagement),
+			podManagementPolicy: new(monitoringv1.ParallelPodManagement),
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.OrderedReadyPodManagement),
+			podManagementPolicy: new(monitoringv1.OrderedReadyPodManagement),
 			exp:                 appsv1.OrderedReadyPodManagement,
 		},
 	} {
@@ -1583,7 +1657,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 		{
 			updateStrategy: nil,
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{
@@ -1591,7 +1666,8 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 				Type: monitoringv1.RollingUpdateStatefulSetStrategyType,
 			},
 			exp: appsv1.StatefulSetUpdateStrategy{
-				Type: appsv1.RollingUpdateStatefulSetStrategyType,
+				Type:          appsv1.RollingUpdateStatefulSetStrategyType,
+				RollingUpdate: &appsv1.RollingUpdateStatefulSetStrategy{},
 			},
 		},
 		{
@@ -1632,15 +1708,29 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 }
 
 func TestReadinessProbe(t *testing.T) {
+	validTLS := &monitoringv1.WebTLSConfig{
+		KeySecret: corev1.SecretKeySelector{
+			LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+			Key:                  "tls.key",
+		},
+		Cert: monitoringv1.SecretOrConfigMap{
+			Secret: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+				Key:                  "tls.crt",
+			},
+		},
+	}
+
 	for _, tc := range []struct {
-		scenario      string
-		portName      string
-		listenLocal   bool
-		routePrefix   string
-		tlsConfig     *monitoringv1.WebTLSConfig
-		expPortName   string
-		expScheme     corev1.URIScheme
-		expExecAction *corev1.ExecAction
+		scenario       string
+		portName       string
+		listenLocal    bool
+		routePrefix    string
+		tlsConfig      *monitoringv1.WebTLSConfig
+		ruleConfigMaps []string
+		expPortName    string
+		expScheme      corev1.URIScheme
+		expExecAction  *corev1.ExecAction
 	}{
 		{
 			scenario:    "default port name",
@@ -1658,7 +1748,7 @@ func TestReadinessProbe(t *testing.T) {
 		},
 		{
 			scenario:    "HTTPS when the web TLS config is set",
-			tlsConfig:   &monitoringv1.WebTLSConfig{},
+			tlsConfig:   validTLS,
 			expPortName: defaultPortName,
 			expScheme:   corev1.URISchemeHTTPS,
 		},
@@ -1667,6 +1757,21 @@ func TestReadinessProbe(t *testing.T) {
 			listenLocal:   true,
 			expPortName:   defaultPortName,
 			expExecAction: operator.ExecAction("http://localhost:10902/-/ready"),
+		},
+		{
+			scenario:      "https exec probe when listenLocal and web TLS are set",
+			listenLocal:   true,
+			tlsConfig:     validTLS,
+			expPortName:   defaultPortName,
+			expExecAction: operator.ExecAction("https://localhost:10902/-/ready"),
+		},
+		{
+			scenario:       "https exec probe when listenLocal, web TLS, and rules are set",
+			listenLocal:    true,
+			tlsConfig:      validTLS,
+			ruleConfigMaps: []string{"rules-configmap"},
+			expPortName:    defaultPortName,
+			expExecAction:  operator.ExecAction("https://localhost:10902/-/ready"),
 		},
 	} {
 		t.Run(tc.scenario, func(t *testing.T) {
@@ -1684,7 +1789,7 @@ func TestReadinessProbe(t *testing.T) {
 				}
 			}
 
-			sset, err := makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+			sset, err := makeStatefulSet(tr, defaultTestConfig, tc.ruleConfigMaps, "", &operator.ShardedSecret{})
 			require.NoError(t, err)
 
 			probe := sset.Spec.Template.Spec.Containers[0].ReadinessProbe
@@ -1708,4 +1813,155 @@ func TestReadinessProbe(t *testing.T) {
 			require.Equal(t, tc.expScheme, probe.HTTPGet.Scheme)
 		})
 	}
+}
+
+func TestGoogleIAMCredentialsVolumes(t *testing.T) {
+	remoteWrite := []monitoringv1.RemoteWriteSpec{
+		{
+			URL: "http://example.com/a",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+		},
+		{
+			URL:       "http://example.com/adc",
+			GoogleIAM: &monitoringv1.GoogleIAM{},
+		},
+	}
+
+	for _, tc := range []struct {
+		name        string
+		version     string
+		expectMount bool
+	}{
+		{
+			name:        "v0.37.0 mounts credentials secret",
+			version:     "v0.37.0",
+			expectMount: true,
+		},
+		{
+			name:        "v0.36.0 omits credentials secret mount",
+			version:     "v0.36.0",
+			expectMount: false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tr := &monitoringv1.ThanosRuler{
+				Spec: monitoringv1.ThanosRulerSpec{
+					Version:        new(tc.version),
+					QueryEndpoints: emptyQueryEndpoints,
+					RemoteWrite:    remoteWrite,
+				},
+			}
+
+			sset, err := makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+			require.NoError(t, err)
+
+			var foundVol *corev1.Volume
+			for i := range sset.Spec.Template.Spec.Volumes {
+				v := &sset.Spec.Template.Spec.Volumes[i]
+				if v.Secret != nil && v.Secret.SecretName == "gcp-sa" {
+					foundVol = v
+					break
+				}
+			}
+
+			if !tc.expectMount {
+				require.Nil(t, foundVol)
+				return
+			}
+
+			require.NotNil(t, foundVol)
+			require.Equal(t, []corev1.KeyToPath{{Key: "key.json", Path: "key.json"}}, foundVol.Secret.Items)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[0].VolumeMounts, corev1.VolumeMount{
+				Name:      foundVol.Name,
+				ReadOnly:  true,
+				MountPath: "/etc/thanos/google-iam/gcp-sa",
+			})
+		})
+	}
+}
+
+func TestWebConfigMountedWithoutRules(t *testing.T) {
+	const httpConfigArg = "--http.config=/etc/thanos/web_config/web-config.yaml"
+
+	tr := &monitoringv1.ThanosRuler{
+		ObjectMeta: metav1.ObjectMeta{Name: "foo"},
+		Spec: monitoringv1.ThanosRulerSpec{
+			QueryEndpoints: emptyQueryEndpoints,
+			Web: &monitoringv1.ThanosRulerWebSpec{
+				WebConfigFileFields: monitoringv1.WebConfigFileFields{
+					TLSConfig: &monitoringv1.WebTLSConfig{
+						KeySecret: corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+							Key:                  "tls.key",
+						},
+						Cert: monitoringv1.SecretOrConfigMap{
+							Secret: &corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+								Key:                  "tls.crt",
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	sset, err := makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.Contains(t, sset.Spec.Template.Spec.Containers[0].Args, httpConfigArg)
+	requireVolume(t, sset.Spec.Template.Spec.Volumes, "web-config", "thanos-ruler-foo-web-config")
+	require.Len(t, sset.Spec.Template.Spec.Containers, 1)
+	require.Equal(t, corev1.URISchemeHTTPS, sset.Spec.Template.Spec.Containers[0].ReadinessProbe.HTTPGet.Scheme)
+
+	plain := tr.DeepCopy()
+	plain.Spec.Web = nil
+	sset, err = makeStatefulSet(plain, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.Contains(t, sset.Spec.Template.Spec.Containers[0].Args, httpConfigArg)
+	requireVolume(t, sset.Spec.Template.Spec.Volumes, "web-config", "thanos-ruler-foo-web-config")
+
+	tr.Spec.ListenLocal = true
+	sset, err = makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.Contains(t, sset.Spec.Template.Spec.Containers[0].Args, httpConfigArg)
+	require.Equal(t, operator.ExecAction("https://localhost:10902/-/ready"), sset.Spec.Template.Spec.Containers[0].ReadinessProbe.Exec)
+
+	tr.Spec.ListenLocal = false
+	tr.Spec.Version = new("v0.20.0")
+	sset, err = makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.NotContains(t, sset.Spec.Template.Spec.Containers[0].Args, httpConfigArg)
+	require.Equal(t, corev1.URIScheme(""), sset.Spec.Template.Spec.Containers[0].ReadinessProbe.HTTPGet.Scheme)
+
+	tr.Spec.Version = nil
+	sset, err = makeStatefulSet(tr, defaultTestConfig, []string{"rules-configmap"}, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.Equal(t, "config-reloader", sset.Spec.Template.Spec.Containers[1].Name)
+	require.Contains(t, sset.Spec.Template.Spec.Containers[1].Args, "--web-config-file=/etc/thanos/web_config/web-config.yaml")
+	requireVolumeMount(t, sset.Spec.Template.Spec.Containers[1].VolumeMounts, "web-config")
+}
+
+func requireVolume(t *testing.T, volumes []corev1.Volume, name, secretName string) {
+	t.Helper()
+	for _, volume := range volumes {
+		if volume.Name == name && volume.Secret != nil && volume.Secret.SecretName == secretName {
+			return
+		}
+	}
+	require.Failf(t, "missing volume", "volume %s from secret %s not found", name, secretName)
+}
+
+func requireVolumeMount(t *testing.T, mounts []corev1.VolumeMount, name string) {
+	t.Helper()
+	for _, mount := range mounts {
+		if mount.Name == name {
+			return
+		}
+	}
+	require.Failf(t, "missing volume mount", "volume mount %s not found", name)
 }

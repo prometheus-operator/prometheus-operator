@@ -1,3 +1,16 @@
+---
+weight: 202
+toc: true
+title: Security model
+menu:
+    docs:
+        parent: user-guides
+lead: ""
+images: []
+draft: false
+description: Security model for the Prometheus operator
+---
+
 # Security
 
 If you find a security vulnerability related to the Prometheus Operator which

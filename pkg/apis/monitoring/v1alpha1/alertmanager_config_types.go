@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	v1 "k8s.io/api/core/v1"
@@ -102,7 +103,8 @@ type AlertmanagerConfigSpec struct {
 	// +optional
 	InhibitRules []InhibitRule `json:"inhibitRules,omitempty"`
 	// muteTimeIntervals defines the list of MuteTimeInterval specifying when the routes should be muted.
-	// +listType=atomic
+	// +listType=map
+	// +listMapKey=name
 	// +optional
 	MuteTimeIntervals []MuteTimeInterval `json:"muteTimeIntervals,omitempty"`
 }
@@ -1475,10 +1477,11 @@ func (in Matcher) String() string {
 }
 
 // Validate the Matcher returns an error if the matcher is invalid
-// Validates only non-deprecated matching fields
 func (in Matcher) Validate() error {
-	// nothing to do
 	if in.MatchType == "" {
+		if in.Regex {
+			return validateMatcherRegex(in.Value)
+		}
 		return nil
 	}
 
@@ -1488,6 +1491,21 @@ func (in Matcher) Validate() error {
 
 	if strings.TrimSpace(in.Name) == "" {
 		return errors.New("matcher 'name' is required")
+	}
+
+	if in.MatchType == MatchRegexp || in.MatchType == MatchNotRegexp {
+		return validateMatcherRegex(in.Value)
+	}
+
+	return nil
+}
+
+// validateMatcherRegex compiles the value the same way as Alertmanager does
+// because an invalid expression makes Alertmanager reject the whole
+// configuration.
+func validateMatcherRegex(value string) error {
+	if _, err := regexp.Compile("^(?:" + value + ")$"); err != nil {
+		return fmt.Errorf("invalid regular expression in matcher 'value': %w", err)
 	}
 
 	return nil

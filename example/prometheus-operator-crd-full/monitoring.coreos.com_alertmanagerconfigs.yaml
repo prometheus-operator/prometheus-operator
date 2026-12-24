@@ -4,7 +4,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: alertmanagerconfigs.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -235,7 +235,9 @@ spec:
                   - name
                   type: object
                 type: array
-                x-kubernetes-list-type: atomic
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
               receivers:
                 description: receivers defines the list of receivers.
                 items:
@@ -8314,6 +8316,15 @@ spec:
                                 - key
                                 type: object
                                 x-kubernetes-map-type: atomic
+                              serviceName:
+                                description: |-
+                                  serviceName defines the name of the AWS service to sign requests for.
+                                  If not specified, the default value is `aps` for Amazon Managed Service
+                                  for Prometheus (AMP) or `s3` for S3-compatible remote write.
+                                  It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0.
+                                  It is currently not supported by Alertmanager.
+                                minLength: 1
+                                type: string
                               useFIPSSTSEndpoint:
                                 description: |-
                                   useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.
@@ -20638,6 +20649,15 @@ spec:
                                 - key
                                 type: object
                                 x-kubernetes-map-type: atomic
+                              serviceName:
+                                description: |-
+                                  serviceName defines the name of the AWS service to sign requests for.
+                                  If not specified, the default value is `aps` for Amazon Managed Service
+                                  for Prometheus (AMP) or `s3` for S3-compatible remote write.
+                                  It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0.
+                                  It is currently not supported by Alertmanager.
+                                minLength: 1
+                                type: string
                               useFIPSSTSEndpoint:
                                 description: |-
                                   useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.

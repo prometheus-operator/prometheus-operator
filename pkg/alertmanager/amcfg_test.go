@@ -28,7 +28,6 @@ import (
 	"github.com/prometheus/alertmanager/timeinterval"
 	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v2"
 	"gotest.tools/v3/golden"
@@ -38,7 +37,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -149,8 +147,8 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 					RequireTLS: new(true),
 					TLSConfig: &monitoringv1.SafeTLSConfig{
 						InsecureSkipVerify: new(true),
-						MinVersion:         ptr.To(monitoringv1.TLSVersion12),
-						MaxVersion:         ptr.To(monitoringv1.TLSVersion13),
+						MinVersion:         new(monitoringv1.TLSVersion12),
+						MaxVersion:         new(monitoringv1.TLSVersion13),
 					},
 				},
 				ResolveTimeout: "30s",
@@ -863,8 +861,8 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 					RequireTLS: new(true),
 					TLSConfig: &monitoringv1.SafeTLSConfig{
 						InsecureSkipVerify: new(true),
-						MinVersion:         ptr.To(monitoringv1.TLSVersion12),
-						MaxVersion:         ptr.To(monitoringv1.TLSVersion13),
+						MinVersion:         new(monitoringv1.TLSVersion12),
+						MaxVersion:         new(monitoringv1.TLSVersion13),
 					},
 				},
 			},
@@ -934,8 +932,8 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 					RequireTLS: new(true),
 					TLSConfig: &monitoringv1.SafeTLSConfig{
 						InsecureSkipVerify: new(true),
-						MinVersion:         ptr.To(monitoringv1.TLSVersion12),
-						MaxVersion:         ptr.To(monitoringv1.TLSVersion13),
+						MinVersion:         new(monitoringv1.TLSVersion12),
+						MaxVersion:         new(monitoringv1.TLSVersion13),
 					},
 				},
 				ResolveTimeout: "30s",
@@ -2427,7 +2425,7 @@ func TestGenerateConfig(t *testing.T) {
 			kclient: fake.NewClientset(),
 			baseConfig: alertmanagerConfig{
 				Global: &globalConfig{
-					ResolveTimeout: ptr.To(model.Duration(time.Minute)),
+					ResolveTimeout: new(model.Duration(time.Minute)),
 				},
 				Route:     &route{Receiver: "null"},
 				Receivers: []*receiver{{Name: "null"}},
@@ -3199,7 +3197,7 @@ func TestGenerateConfig(t *testing.T) {
 									},
 									Key: "apiKey",
 								},
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://example.com/")),
+								APIURL: new(monitoringv1alpha1.URL("https://example.com/")),
 							}},
 						}},
 					},
@@ -3384,7 +3382,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotToken: &corev1.SecretKeySelector{
 									LocalObjectReference: corev1.LocalObjectReference{
 										Name: "am-telegram-test-receiver",
@@ -3432,7 +3430,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotToken: &corev1.SecretKeySelector{
 									LocalObjectReference: corev1.LocalObjectReference{
 										Name: "missing-secret",
@@ -3470,7 +3468,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL:       ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL:       new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotTokenFile: new("/bot/token/file"),
 								ChatID:       12345,
 							}},
@@ -3503,7 +3501,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL:       ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL:       new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								BotTokenFile: new("/bot/token/file"),
 								ChatID:       12345,
 							}},
@@ -3539,7 +3537,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								ChatID: 12345,
 							}},
 						}},
@@ -3574,7 +3572,7 @@ func TestGenerateConfig(t *testing.T) {
 						Receivers: []monitoringv1alpha1.Receiver{{
 							Name: "test",
 							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
+								APIURL: new(monitoringv1alpha1.URL("https://api.telegram.org")),
 								ChatID: 12345,
 							}},
 						}},
@@ -3582,38 +3580,6 @@ func TestGenerateConfig(t *testing.T) {
 				},
 			},
 			golden: "CR_with_Telegram_Receiver_using_global_BotTokenFile.golden",
-		},
-		{
-			name:      "CR with Telegram Receiver Missing Token",
-			amVersion: &version31,
-			kclient:   fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver: "test",
-						},
-						Receivers: []monitoringv1alpha1.Receiver{{
-							Name: "test",
-							TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-								APIURL: ptr.To(monitoringv1alpha1.URL("https://api.telegram.org")),
-								ChatID: 12345,
-							}},
-						}},
-					},
-				},
-			},
-			expectedError: true,
 		},
 		{
 			name:    "CR with Mute Time Intervals",
@@ -3934,7 +3900,7 @@ func TestGenerateConfigSlackReceiver(t *testing.T) {
 										},
 									},
 								},
-								Timeout:             ptr.To(monitoringv1.Duration("30s")),
+								Timeout:             new(monitoringv1.Duration("30s")),
 								MessageText:         new("test message text"),
 								UpdateMessage:       new(true),
 								PostUpdatesToThread: new(true),
@@ -4773,12 +4739,6 @@ func TestGenerateConfigTelegramReceiver(t *testing.T) {
 		errMsg          *string
 	}
 
-	version25, err := semver.ParseTolerant("v0.25.0")
-	require.NoError(t, err)
-
-	version26, err := semver.ParseTolerant("v0.26.0")
-	require.NoError(t, err)
-
 	version34, err := semver.ParseTolerant("v0.34.0")
 	require.NoError(t, err)
 
@@ -4786,78 +4746,6 @@ func TestGenerateConfigTelegramReceiver(t *testing.T) {
 	require.NoError(t, err)
 
 	testCases := []testCase{
-		{
-			name:      "CR with Telegram Missing botToken",
-			amVersion: &version25,
-			kclient:   fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver: "test",
-						},
-						Receivers: []monitoringv1alpha1.Receiver{
-							{
-								Name: "test",
-								TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
-									{
-										ChatID: 1234,
-									},
-								},
-							},
-						},
-					},
-				},
-			},
-			expectedError: true,
-			errMsg:        new(`AlertmanagerConfig mynamespace/myamc: TelegramConfig[0]: missing mandatory field 'botToken'`),
-		},
-		{
-			name:      "CR with Telegram Missing botToken and botTokenFile",
-			amVersion: &version26,
-			kclient:   fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver: "test",
-						},
-						Receivers: []monitoringv1alpha1.Receiver{
-							{
-								Name: "test",
-								TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
-									{
-										ChatID: 1234,
-									},
-								},
-							},
-						},
-					},
-				},
-			},
-			expectedError: true,
-			errMsg:        new(`AlertmanagerConfig mynamespace/myamc: TelegramConfig[0]: missing mandatory field 'botToken' or 'botTokenFile'`),
-		},
 		{
 			name:      "CR with Telegram Receiver and Timeout Setup",
 			amVersion: &version35,
@@ -5042,7 +4930,7 @@ func TestGenerateConfigTelegramReceiver(t *testing.T) {
 				require.Error(t, err)
 				t.Logf("err: %s", err)
 				if tc.errMsg != nil {
-					assert.EqualError(t, err, *tc.errMsg)
+					require.EqualError(t, err, *tc.errMsg)
 					return
 				}
 				return
@@ -5187,7 +5075,7 @@ func TestGenerateConfigWebhookReceiver(t *testing.T) {
 								WebhookConfigs: []monitoringv1alpha1.WebhookConfig{
 									{
 										URL:     new("https://example.com/"),
-										Timeout: ptr.To(monitoringv1.Duration("5s")),
+										Timeout: new(monitoringv1.Duration("5s")),
 									},
 								},
 							},
@@ -5223,7 +5111,7 @@ func TestGenerateConfigWebhookReceiver(t *testing.T) {
 								WebhookConfigs: []monitoringv1alpha1.WebhookConfig{
 									{
 										URL:     new("https://example.com/"),
-										Timeout: ptr.To(monitoringv1.Duration("5s")),
+										Timeout: new(monitoringv1.Duration("5s")),
 									},
 								},
 							},
@@ -5400,78 +5288,6 @@ func TestGenerateConfigEmailReceiver(t *testing.T) {
 				},
 			},
 			golden: "CR_with_EmailConfig_Receiver_Conf.golden",
-		},
-		{
-			name:      "CR with EmailConfig Missing SmartHost Field",
-			amVersion: &version26,
-			kclient:   fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver: "test",
-						},
-						Receivers: []monitoringv1alpha1.Receiver{
-							{
-								Name: "test",
-								EmailConfigs: []monitoringv1alpha1.EmailConfig{
-									{
-										From: new("admin@example.com"),
-										To:   new("customers@example.com"),
-									},
-								},
-							},
-						},
-					},
-				},
-			},
-			expectedError: true,
-		},
-		{
-			name:      "CR with EmailConfig Missing SMTP From Field",
-			amVersion: &version26,
-			kclient:   fake.NewClientset(),
-			baseConfig: alertmanagerConfig{
-				Route: &route{
-					Receiver: "null",
-				},
-				Receivers: []*receiver{{Name: "null"}},
-			},
-			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
-				"mynamespace": {
-					ObjectMeta: metav1.ObjectMeta{
-						Name:      "myamc",
-						Namespace: "mynamespace",
-					},
-					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-						Route: &monitoringv1alpha1.Route{
-							Receiver: "test",
-						},
-						Receivers: []monitoringv1alpha1.Receiver{
-							{
-								Name: "test",
-								EmailConfigs: []monitoringv1alpha1.EmailConfig{
-									{
-										From: new("admin@example.com"),
-										To:   new("customers@example.com"),
-									},
-								},
-							},
-						},
-					},
-				},
-			},
-			expectedError: true,
 		},
 		{
 			name:      "CR with EmailConfig Missing Required Fields from Receiver level but specified at Global level",
@@ -5759,6 +5575,27 @@ func TestGenerateConfigRocketChatReceiver(t *testing.T) {
 				TokenID:      tokenIDSelector,
 			}),
 			golden: "CR_with_RocketChatConfig_Send_Resolved_Disabled.golden",
+		},
+		{
+			name:       "CR with RocketChatConfig with actions",
+			amVersion:  &version28,
+			kclient:    fake.NewClientset(rocketChatSecret),
+			baseConfig: baseCfg(),
+			amConfigs: amConfigWith(monitoringv1alpha1.RocketChatConfig{
+				Token:   tokenSelector,
+				TokenID: tokenIDSelector,
+				Actions: []monitoringv1alpha1.RocketChatActionConfig{
+					{
+						Text: new("Open runbook"),
+						URL:  new("https://example.com/runbook"),
+					},
+					{
+						Text: new("Acknowledge"),
+						Msg:  new("ack {{ .CommonLabels.alertname }}"),
+					},
+				},
+			}),
+			golden: "CR_with_RocketChatConfig_Actions.golden",
 		},
 		{
 			name:       "CR with RocketChatConfig with messageText",
@@ -7088,7 +6925,7 @@ func TestSanitizeConfig(t *testing.T) {
 					{
 						PagerdutyConfigs: []*pagerdutyConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -7104,7 +6941,7 @@ func TestSanitizeConfig(t *testing.T) {
 					{
 						PagerdutyConfigs: []*pagerdutyConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -8187,7 +8024,7 @@ func TestSanitizeWebhookConfig(t *testing.T) {
 					{
 						WebhookConfigs: []*webhookConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -8203,7 +8040,7 @@ func TestSanitizeWebhookConfig(t *testing.T) {
 					{
 						WebhookConfigs: []*webhookConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -9207,6 +9044,16 @@ func TestSanitizeJiraConfig(t *testing.T) {
 			golden.Assert(t, string(amConfigs), tc.golden)
 		})
 	}
+}
+
+func TestSanitizeDiscordWebhookURL(t *testing.T) {
+	logger := newNopLogger(t)
+	version := semver.MustParse("0.28.0")
+
+	webhook := discordConfig{WebhookURL: "invalid-webhook-token"}
+	err := webhook.sanitize(version, logger)
+	require.ErrorContains(t, err, "invalid 'webhook_url'")
+	require.NotContains(t, err.Error(), webhook.WebhookURL)
 }
 
 func TestSanitizeDiscordConfig(t *testing.T) {
@@ -11702,6 +11549,33 @@ func TestSanitizeMSTeamsV2Config(t *testing.T) {
 	}
 }
 
+func TestSanitizeSlackConfigURLs(t *testing.T) {
+	logger := newNopLogger(t)
+	version := semver.MustParse("0.30.0")
+
+	webhook := slackConfig{APIURL: "invalid-webhook-token"}
+	err := webhook.sanitize(version, logger)
+	require.ErrorContains(t, err, "invalid 'api_url'")
+	require.NotContains(t, err.Error(), webhook.APIURL)
+
+	app := slackConfig{AppURL: "invalid-app-url"}
+	err = app.sanitize(version, logger)
+	require.ErrorContains(t, err, "invalid 'app_url'")
+	require.NotContains(t, err.Error(), app.AppURL)
+
+	// Alertmanager provides template functions that text/template doesn't know.
+	const link = `https://example.com/{{ .CommonLabels.alertname | toLower }}`
+	config := slackConfig{
+		AppURL:    "https://slack.com/api/",
+		TitleLink: link,
+		IconURL:   link,
+		ImageURL:  link,
+		ThumbURL:  link,
+		Actions:   []slackAction{{URL: link}},
+	}
+	require.NoError(t, config.sanitize(version, logger))
+}
+
 func TestSanitizeSlackConfig(t *testing.T) {
 	logger := newNopLogger(t)
 
@@ -11753,7 +11627,7 @@ func TestSanitizeSlackConfig(t *testing.T) {
 					{
 						SlackConfigs: []*slackConfig{
 							{
-								APIURL:     "www.test.com",
+								APIURL:     "https://example.com",
 								APIURLFile: "/test",
 							},
 						},
@@ -11786,7 +11660,7 @@ func TestSanitizeSlackConfig(t *testing.T) {
 					{
 						SlackConfigs: []*slackConfig{
 							{
-								Timeout: ptr.To(model.Duration(time.Minute)),
+								Timeout: new(model.Duration(time.Minute)),
 							},
 						},
 					},
@@ -12055,4 +11929,23 @@ func TestConvertRouteWithLabels(t *testing.T) {
 func newNopLogger(t *testing.T) *slog.Logger {
 	t.Helper()
 	return slog.New(slog.DiscardHandler)
+}
+
+func TestConvertMuteTimeIntervalKeepsNameWhenNoPeriods(t *testing.T) {
+	crKey := types.NamespacedName{Namespace: "ns", Name: "cfg"}
+
+	got, err := convertMuteTimeInterval(&monitoringv1alpha1.MuteTimeInterval{
+		Name: "holidays",
+	}, crKey)
+	require.NoError(t, err)
+	require.Equal(t, "ns/cfg/holidays", got.Name)
+	require.Empty(t, got.TimeIntervals)
+
+	got, err = convertMuteTimeInterval(&monitoringv1alpha1.MuteTimeInterval{
+		Name:          "weekdays",
+		TimeIntervals: []monitoringv1alpha1.TimeInterval{{}},
+	}, crKey)
+	require.NoError(t, err)
+	require.Equal(t, "ns/cfg/weekdays", got.Name)
+	require.Len(t, got.TimeIntervals, 1)
 }

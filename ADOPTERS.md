@@ -199,6 +199,18 @@ Details:
 - Deploys full K8s stack (as a distro) or managed Kubernetes (currently only AKS supported)
 - Deployed by Kinvolk for its own hosted infrastructure (including Flatcar Container Linux update server), as well as by Kinvolk customers and community users
 
+## Log'in Line
+
+[loginline.com](https://www.loginline.com/en)
+
+Environments: AWS, Google Cloud, Scaleway, OVHcloud
+
+Uses [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus): No (we use the kube-prometheus-stack Helm chart)
+
+Details:
+- Log'in Line is a DevOps team based in Bordeaux, France, running managed Kubernetes for startups and SMBs
+- Our in-house monitoring Helm chart is built on kube-prometheus-stack and deployed on the client clusters we operate
+
 ## Lunar
 
 [lunar.app](https://www.lunar.app/)
@@ -259,6 +271,19 @@ Uses [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus): 
 
 Opstrace installations use the Prometheus Operator internally to collect metrics and to alert. Opstrace users also often use the Prometheus Operator to scrape their own applications and remote_write those metrics to Opstrace.
 
+## Oreon IT
+
+[oreonit.com](https://www.oreonit.com/)
+
+Environments: Google Cloud
+
+Uses [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus): No (kube-prometheus-stack Helm chart)
+
+Details (optional):
+- Prometheus Operator on three GKE clusters (dev, staging, production) for a healthcare SaaS client,
+  installed with the kube-prometheus-stack Helm chart and Terraform.
+- Scrapes Java (Micrometer) and Node.js (prom-client) services; one Grafana per cluster.
+
 ## Polar Signals
 
 [polarsignals.com](https://www.polarsignals.com/)
@@ -291,6 +316,20 @@ actions:
 sinks:
   - slack
 ```
+
+## Simafri
+
+[simafri.com](https://www.simafri.com/en/)
+
+Environments: Bare Metal (k3s on Proxmox)
+
+Uses [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus): No (kube-prometheus-stack Helm chart)
+
+Details (optional):
+- Prometheus Operator on the k3s cluster that runs our external uptime monitoring (Gatus), installed
+  with the kube-prometheus-stack Helm chart and kept in Git, synced by Argo CD.
+- PodMonitors and ServiceMonitors scrape Gatus, its CloudNativePG database, Velero, Argo Workflows,
+  Envoy Gateway and Tetragon.
 
 ## Skyscanner
 

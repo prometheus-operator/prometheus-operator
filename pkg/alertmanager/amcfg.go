@@ -282,10 +282,6 @@ func (cb *ConfigBuilder) initializeFromAlertmanagerConfig(ctx context.Context, g
 		Name:      amConfig.Name,
 	}
 
-	if err := checkAlertmanagerConfigResource(ctx, cb.am, amConfig, cb.amVersion, cb.store); err != nil {
-		return err
-	}
-
 	if err := cb.checkAlertmanagerGlobalConfigResource(ctx, globalConfig, crKey.Namespace); err != nil {
 		return err
 	}
@@ -301,6 +297,10 @@ func (cb *ConfigBuilder) initializeFromAlertmanagerConfig(ctx context.Context, g
 		cb.cfg = &alertmanagerConfig{
 			Global: global,
 		}
+	}
+
+	if err := checkAlertmanagerConfigResource(ctx, cb, amConfig); err != nil {
+		return err
 	}
 
 	// Add inhibitRules to globalAlertmanagerConfig.InhibitRules without enforce namespace
@@ -1272,18 +1272,6 @@ func (cb *ConfigBuilder) convertEmailConfig(ctx context.Context, in monitoringv1
 		ForceImplicitTLS: in.ForceImplicitTLS,
 	}
 
-	if ptr.Deref(in.Smarthost, "") == "" {
-		if cb.cfg.Global == nil || cb.cfg.Global.SMTPSmarthost.Host == "" {
-			return nil, fmt.Errorf("SMTP smarthost is a mandatory field, it is neither specified at global config nor at receiver level")
-		}
-	}
-
-	if ptr.Deref(in.From, "") == "" {
-		if cb.cfg.Global == nil || cb.cfg.Global.SMTPFrom == "" {
-			return nil, fmt.Errorf("SMTP from is a mandatory field, it is neither specified at global config nor at receiver level")
-		}
-	}
-
 	if ptr.Deref(in.Smarthost, "") != "" {
 		host, port, err := net.SplitHostPort(*in.Smarthost)
 		if err != nil {
@@ -1506,16 +1494,6 @@ func (cb *ConfigBuilder) convertTelegramConfig(ctx context.Context, in monitorin
 		out.BotToken = botToken
 	}
 
-	// Confirm botToken is specified for either global or receiver
-	if out.BotToken == "" && out.BotTokenFile == "" {
-		if cb.cfg.Global == nil || (cb.cfg.Global.TelegramBotToken == "" && cb.cfg.Global.TelegramBotTokenFile == "") {
-			if cb.amVersion.LT(semver.MustParse("0.26.0")) {
-				return nil, errors.New(`missing mandatory field 'botToken'`)
-			}
-			return nil, errors.New(`missing mandatory field 'botToken' or 'botTokenFile'`)
-		}
-	}
-
 	return out, nil
 }
 
@@ -1686,7 +1664,9 @@ func (cb *ConfigBuilder) convertMatchersV2(ms []monitoringv1alpha1.Matcher) ([]s
 }
 
 func convertMuteTimeInterval(in *monitoringv1alpha1.MuteTimeInterval, crKey types.NamespacedName) (*timeInterval, error) {
-	muteTimeInterval := &timeInterval{}
+	muteTimeInterval := &timeInterval{
+		Name: makeNamespacedString(in.Name, crKey),
+	}
 
 	for _, timeInterval := range in.TimeIntervals {
 		ti := timeinterval.TimeInterval{}
@@ -1750,7 +1730,6 @@ func convertMuteTimeInterval(in *monitoringv1alpha1.MuteTimeInterval, crKey type
 			})
 		}
 
-		muteTimeInterval.Name = makeNamespacedString(in.Name, crKey)
 		muteTimeInterval.TimeIntervals = append(muteTimeInterval.TimeIntervals, ti)
 	}
 
@@ -2925,10 +2904,6 @@ func (sc *slackConfig) sanitize(amVersion semver.Version, logger *slog.Logger) e
 		return fmt.Errorf("at most one of app_token/app_token_file & api_url/api_url_file must be configured")
 	}
 
-	if sc.APIURLFile == "" {
-		return nil
-	}
-
 	// We need to sanitize the config for slack receivers
 	// As of v0.22.0 Alertmanager config supports passing URL via file name
 	if sc.APIURLFile != "" && amVersion.LT(semver.MustParse("0.22.0")) {
@@ -2940,6 +2915,18 @@ func (sc *slackConfig) sanitize(amVersion semver.Version, logger *slog.Logger) e
 		msg := "'api_url' and 'api_url_file' are mutually exclusive for slack receiver config - 'api_url' has taken precedence"
 		logger.Warn(msg)
 		sc.APIURLFile = ""
+	}
+
+	if sc.APIURL != "" {
+		if err := validation.ValidateSecretURL(sc.APIURL); err != nil {
+			return fmt.Errorf("invalid 'api_url': %w", err)
+		}
+	}
+
+	if sc.AppURL != "" {
+		if err := validation.ValidateSecretURL(sc.AppURL); err != nil {
+			return fmt.Errorf("invalid 'app_url': %w", err)
+		}
 	}
 
 	return nil
@@ -3191,6 +3178,12 @@ func (dc *discordConfig) sanitize(amVersion semver.Version, logger *slog.Logger)
 	if dc.AvatarURL != "" && lessThanV0_28 {
 		warnUnsupportedField(logger, "avatar_url", amVersion, semver.MustParse("0.28.0"))
 		dc.AvatarURL = ""
+	}
+
+	if dc.WebhookURL != "" {
+		if err := validation.ValidateSecretURL(dc.WebhookURL); err != nil {
+			return fmt.Errorf("invalid 'webhook_url': %w", err)
+		}
 	}
 
 	return dc.HTTPConfig.sanitize(amVersion, logger)

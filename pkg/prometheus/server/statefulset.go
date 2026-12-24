@@ -183,7 +183,10 @@ func makeStatefulSetSpec(
 		return nil, err
 	}
 
-	volumes, promVolumeMounts = appendServerVolumes(p, volumes, promVolumeMounts, ruleConfigMapNames)
+	volumes, promVolumeMounts, err = appendServerVolumes(p, volumes, promVolumeMounts, ruleConfigMapNames)
+	if err != nil {
+		return nil, err
+	}
 
 	configReloaderVolumeMounts := prompkg.CreateConfigReloaderVolumeMounts()
 
@@ -287,12 +290,29 @@ func makeStatefulSetSpec(
 
 	if len(ruleConfigMapNames) != 0 {
 		for _, name := range ruleConfigMapNames {
+			volName, err := k8s.DNS1123VolumeName(name)
+			if err != nil {
+				return nil, err
+			}
 			mountPath := prompkg.RulesDir + "/" + name
 			configReloaderVolumeMounts = append(configReloaderVolumeMounts, corev1.VolumeMount{
-				Name:      name,
+				Name:      volName,
 				MountPath: mountPath,
 			})
 			watchedDirectories = append(watchedDirectories, mountPath)
+		}
+	}
+
+	if cg.WithMinimumVersion(prompkg.GoogleIAMMinVersion).IsCompatible() {
+		googleIAMVolumes, googleIAMMounts, err := prompkg.BuildGoogleIAMVolumes(cpf.RemoteWrite, prompkg.GoogleIAMDir)
+		if err != nil {
+			return nil, err
+		}
+		volumes = append(volumes, googleIAMVolumes...)
+		promVolumeMounts = append(promVolumeMounts, googleIAMMounts...)
+		configReloaderVolumeMounts = append(configReloaderVolumeMounts, googleIAMMounts...)
+		for _, m := range googleIAMMounts {
+			watchedDirectories = append(watchedDirectories, m.MountPath)
 		}
 	}
 
@@ -505,15 +525,19 @@ func buildServerArgs(cg *prompkg.ConfigGenerator, p *monitoringv1.Prometheus) []
 }
 
 // appendServerVolumes returns a set of volumes to be mounted on the statefulset spec that are specific to Prometheus Server.
-func appendServerVolumes(p *monitoringv1.Prometheus, volumes []corev1.Volume, volumeMounts []corev1.VolumeMount, ruleConfigMapNames []string) ([]corev1.Volume, []corev1.VolumeMount) {
+func appendServerVolumes(p *monitoringv1.Prometheus, volumes []corev1.Volume, volumeMounts []corev1.VolumeMount, ruleConfigMapNames []string) ([]corev1.Volume, []corev1.VolumeMount, error) {
 	// not mount 2 emptyDir volumes at the same mountpath
 	if volume, ok := queryLogFileVolume(p.Spec.QueryLogFile); ok && p.Spec.ScrapeFailureLogFile == nil {
 		volumes = append(volumes, volume)
 	}
 
 	for _, name := range ruleConfigMapNames {
+		volName, err := k8s.DNS1123VolumeName(name)
+		if err != nil {
+			return nil, nil, err
+		}
 		volumes = append(volumes, corev1.Volume{
-			Name: name,
+			Name: volName,
 			VolumeSource: corev1.VolumeSource{
 				ConfigMap: &corev1.ConfigMapVolumeSource{
 					LocalObjectReference: corev1.LocalObjectReference{
@@ -523,11 +547,8 @@ func appendServerVolumes(p *monitoringv1.Prometheus, volumes []corev1.Volume, vo
 				},
 			},
 		})
-	}
-
-	for _, name := range ruleConfigMapNames {
 		volumeMounts = append(volumeMounts, corev1.VolumeMount{
-			Name:      name,
+			Name:      volName,
 			MountPath: prompkg.RulesDir + "/" + name,
 			ReadOnly:  true,
 		})
@@ -538,7 +559,7 @@ func appendServerVolumes(p *monitoringv1.Prometheus, volumes []corev1.Volume, vo
 		volumeMounts = append(volumeMounts, vmount)
 	}
 
-	return volumes, volumeMounts
+	return volumes, volumeMounts, nil
 }
 
 func createThanosContainer(p *monitoringv1.Prometheus, c prompkg.Config, compaction compactionMode) (*corev1.Container, []corev1.Volume, error) {

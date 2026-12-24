@@ -4,7 +4,7 @@
   "metadata": {
     "annotations": {
       "controller-gen.kubebuilder.io/version": "v0.23.0",
-      "operator.prometheus.io/version": "0.95.2"
+      "operator.prometheus.io/version": "0.96.0"
     },
     "name": "alertmanagerconfigs.monitoring.coreos.com"
   },
@@ -238,7 +238,10 @@
                       "type": "object"
                     },
                     "type": "array",
-                    "x-kubernetes-list-type": "atomic"
+                    "x-kubernetes-list-map-keys": [
+                      "name"
+                    ],
+                    "x-kubernetes-list-type": "map"
                   },
                   "receivers": {
                     "description": "receivers defines the list of receivers.",
@@ -7469,6 +7472,11 @@
                                     ],
                                     "type": "object",
                                     "x-kubernetes-map-type": "atomic"
+                                  },
+                                  "serviceName": {
+                                    "description": "serviceName defines the name of the AWS service to sign requests for.\nIf not specified, the default value is `aps` for Amazon Managed Service\nfor Prometheus (AMP) or `s3` for S3-compatible remote write.\nIt requires Prometheus >= v3.5.0 or Thanos >= v0.40.0.\nIt is currently not supported by Alertmanager.",
+                                    "minLength": 1,
+                                    "type": "string"
                                   },
                                   "useFIPSSTSEndpoint": {
                                     "description": "useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.\nIt requires Prometheus >= v2.54.0.",

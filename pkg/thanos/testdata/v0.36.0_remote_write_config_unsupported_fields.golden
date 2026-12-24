@@ -11,4 +11,8 @@ remote_write:
   enable_http2: true
   queue_config:
     capacity: 100
+    min_shards: 1
+    max_shards: 50
+    min_backoff: 30ms
+    max_backoff: 5s
     sample_age_limit: 30m

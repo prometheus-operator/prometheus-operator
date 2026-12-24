@@ -128,3 +128,57 @@ func TestValidateMSTeamsV2ConfigsRequireWebhookURL(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateEmailConfigThreadingHeaders(t *testing.T) {
+	threading := &monitoringv1alpha1.EmailThreadingConfig{ThreadByDate: monitoringv1alpha1.ThreadByDateTypeDaily}
+
+	for _, tc := range []struct {
+		name      string
+		config    monitoringv1alpha1.EmailConfig
+		expectErr bool
+	}{
+		{
+			name: "threading without conflicting headers",
+			config: monitoringv1alpha1.EmailConfig{
+				To:        new("a"),
+				Threading: threading,
+				Headers:   []monitoringv1alpha1.KeyValue{{Key: "Subject", Value: "foo"}},
+			},
+		},
+		{
+			name: "References header without threading",
+			config: monitoringv1alpha1.EmailConfig{
+				To:      new("a"),
+				Headers: []monitoringv1alpha1.KeyValue{{Key: "References", Value: "foo"}},
+			},
+		},
+		{
+			name: "threading with References header",
+			config: monitoringv1alpha1.EmailConfig{
+				To:        new("a"),
+				Threading: threading,
+				Headers:   []monitoringv1alpha1.KeyValue{{Key: "References", Value: "foo"}},
+			},
+			expectErr: true,
+		},
+		{
+			name: "threading with In-Reply-To header",
+			config: monitoringv1alpha1.EmailConfig{
+				To:        new("a"),
+				Threading: threading,
+				Headers:   []monitoringv1alpha1.KeyValue{{Key: "in-reply-to", Value: "foo"}},
+			},
+			expectErr: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validateEmailConfig([]monitoringv1alpha1.EmailConfig{tc.config})
+			if tc.expectErr && err == nil {
+				t.Fatal("expected error but got none")
+			}
+			if !tc.expectErr && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}
