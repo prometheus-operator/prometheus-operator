@@ -455,7 +455,6 @@ func TestGatedFeatures(t *testing.T) {
 	skipFeatureGatedTests(t)
 	testFuncs := map[string]func(t *testing.T){
 		"CreatePrometheusAgentDaemonSet":                             testCreatePrometheusAgentDaemonSet,
-		"PromAgentDaemonSetUpdateDeniedByAdmissionPolicy":            testPromAgentDaemonSetUpdateDeniedByAdmissionPolicy,
 		"PromAgentDaemonSetResourceUpdate":                           testPromAgentDaemonSetResourceUpdate,
 		"PromAgentReconcileDaemonSetResourceUpdate":                  testPromAgentReconcileDaemonSetResourceUpdate,
 		"PromAgentReconcileDaemonSetResourceDelete":                  testPromAgentReconcileDaemonSetResourceDelete,

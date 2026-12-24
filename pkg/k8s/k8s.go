@@ -199,41 +199,8 @@ func IsAllowed(
 	return len(missingPermissions) == 0, missingPermissions, nil
 }
 
-// ForceUpdateDaemonSet updates a DaemonSet resource preserving custom
-// labels and annotations. But when the update operation tries to update
-// immutable fields (for example, `.spec.selector`), the function will delete
-// the daemonset (relying on the higher-level controller to re-create the
-// resource during the next reconciliation).
-//
-// It calls onDeleteFunc when the deletion of the resource is required. The
-// function is given a string explaining the reason why the update was not
-// possible.
-func ForceUpdateDaemonSet(ctx context.Context, dsetClient clientappsv1.DaemonSetInterface, dset *appsv1.DaemonSet, onDeleteFunc func(string)) error {
-	err := updateDaemonSet(ctx, dsetClient, dset)
-	if err == nil {
-		return nil
-	}
-
-	// When trying to update immutable fields, the API server returns a 422 status code.
-	sErr, ok := err.(*apierrors.StatusError)
-	if !ok || !isImmutableFieldError(sErr) {
-		return fmt.Errorf("failed to update DaemonSet: %w", err)
-	}
-
-	// Gather the reason(s) why the update failed.
-	failMsg := make([]string, len(sErr.ErrStatus.Details.Causes))
-	for i, cause := range sErr.ErrStatus.Details.Causes {
-		failMsg[i] = cause.Message
-	}
-	if onDeleteFunc != nil {
-		onDeleteFunc(strings.Join(failMsg, ", "))
-	}
-
-	return dsetClient.Delete(ctx, dset.GetName(), metav1.DeleteOptions{PropagationPolicy: new(metav1.DeletePropagationForeground)})
-}
-
-// updateDaemonSet merges metadata of existing DaemonSet with new one and updates it.
-func updateDaemonSet(ctx context.Context, dmsClient clientappsv1.DaemonSetInterface, dset *appsv1.DaemonSet) error {
+// UpdateDaemonSet merges metadata of existing DaemonSet with new one and updates it.
+func UpdateDaemonSet(ctx context.Context, dmsClient clientappsv1.DaemonSetInterface, dset *appsv1.DaemonSet) error {
 	// As stated in the RetryOnConflict's documentation, the returned error shouldn't be wrapped.
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		existingDset, err := dmsClient.Get(ctx, dset.Name, metav1.GetOptions{})
