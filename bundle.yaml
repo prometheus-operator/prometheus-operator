@@ -235,7 +235,9 @@ spec:
                   - name
                   type: object
                 type: array
-                x-kubernetes-list-type: atomic
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
               receivers:
                 description: receivers defines the list of receivers.
                 items:
