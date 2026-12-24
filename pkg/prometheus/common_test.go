@@ -23,7 +23,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 )
@@ -112,23 +111,23 @@ func TestBuildCommonPrometheusArgsWithRemoteWriteMessageV2(t *testing.T) {
 		},
 		{
 			version:        "v2.53.0",
-			messageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+			messageVersion: new(monitoringv1.RemoteWriteMessageVersion2_0),
 		},
 		{
 			version: "v2.54.0",
 		},
 		{
 			version:        "v2.54.0",
-			messageVersion: ptr.To(monitoringv1.RemoteWriteMessageVersion1_0),
+			messageVersion: new(monitoringv1.RemoteWriteMessageVersion1_0),
 		},
 		{
 			version:         "v2.54.0",
-			messageVersion:  ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+			messageVersion:  new(monitoringv1.RemoteWriteMessageVersion2_0),
 			expectedPresent: true,
 		},
 		{
 			version:         "v3.4.0",
-			messageVersion:  ptr.To(monitoringv1.RemoteWriteMessageVersion2_0),
+			messageVersion:  new(monitoringv1.RemoteWriteMessageVersion2_0),
 			expectedPresent: false,
 		},
 	} {
@@ -323,7 +322,7 @@ func TestNodeSelectorWithTopologyZone(t *testing.T) {
 			name:         "Topology mode with no values returns original selector",
 			nodeSelector: map[string]string{"foo": "bar"},
 			shardingStrategy: &monitoringv1.ShardingStrategy{
-				Mode:     ptr.To(monitoringv1.AddressShardingStrategyMode),
+				Mode:     new(monitoringv1.AddressShardingStrategyMode),
 				Topology: &monitoringv1.TopologyShardingStrategy{Values: []string{"zone-a", "zone-b"}},
 			},
 			prometheusTopologySharding: true,
@@ -449,7 +448,7 @@ func TestUnbalancedTopologyShardingMessage(t *testing.T) {
 			name:   "address mode is never unbalanced",
 			shards: new(int32(3)),
 			shardingStrategy: &monitoringv1.ShardingStrategy{
-				Mode:     ptr.To(monitoringv1.AddressShardingStrategyMode),
+				Mode:     new(monitoringv1.AddressShardingStrategyMode),
 				Topology: &monitoringv1.TopologyShardingStrategy{Values: []string{"zone-a", "zone-b"}},
 			},
 			expectedWarn: false,

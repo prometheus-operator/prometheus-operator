@@ -840,6 +840,7 @@ func (o *Operator) createOrUpdateWebConfigSecret(ctx context.Context, tr *monito
 		webConfigDir,
 		webConfigSecretName(tr.Name),
 		fields,
+		false,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to initialize the web config: %w", err)
@@ -954,6 +955,7 @@ func (o *Operator) createOrUpdateRulerConfigSecret(ctx context.Context, store *a
 		o.logger,
 		nil,
 		prompkg.WithPrometheusVersion(operator.PrometheusVersionForThanos(version)),
+		prompkg.WithGoogleIAMDir(googleIAMDir),
 	)
 	if err != nil {
 		return err

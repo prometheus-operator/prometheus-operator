@@ -912,6 +912,138 @@ func TestAddTLSConfig(t *testing.T) {
 	}
 }
 
+func TestAddTLSConfigWithMixedFilesAndRefs(t *testing.T) {
+	c := fake.NewClientset(
+		&corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "cm",
+				Namespace: "ns1",
+			},
+			Data: map[string]string{
+				"cmCert": certPEM,
+			},
+		},
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "secret",
+				Namespace: "ns1",
+			},
+			Data: map[string][]byte{
+				"secretCert":  []byte(certPEM),
+				"secretKey":   []byte(keyPEM),
+				"invalidCert": []byte("not-a-pem-cert"),
+				"invalidKey":  []byte("not-a-pem-key"),
+			},
+		},
+	)
+
+	t.Run("cert secret with keyFile registers cert asset", func(t *testing.T) {
+		store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+		cfg := &monitoringv1.TLSConfig{
+			SafeTLSConfig: monitoringv1.SafeTLSConfig{
+				Cert: monitoringv1.SecretOrConfigMap{
+					Secret: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "secretCert",
+					},
+				},
+			},
+			TLSFilesConfig: monitoringv1.TLSFilesConfig{
+				KeyFile: "/etc/tls/tls.key",
+			},
+		}
+
+		require.NoError(t, store.AddTLSConfig(context.Background(), "ns1", cfg))
+		tlsAssets := store.TLSAssets()
+		assetKey := store.ForNamespace("ns1").TLSAsset(cfg.Cert)
+		b, found := tlsAssets[assetKey]
+		require.True(t, found, "expected cert asset %q to be registered in TLSAssets", assetKey)
+		require.Equal(t, certPEM, string(b))
+	})
+
+	t.Run("cert configmap with keyFile registers cert asset", func(t *testing.T) {
+		store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+		cfg := &monitoringv1.TLSConfig{
+			SafeTLSConfig: monitoringv1.SafeTLSConfig{
+				Cert: monitoringv1.SecretOrConfigMap{
+					ConfigMap: &corev1.ConfigMapKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "cm"},
+						Key:                  "cmCert",
+					},
+				},
+			},
+			TLSFilesConfig: monitoringv1.TLSFilesConfig{
+				KeyFile: "/etc/tls/tls.key",
+			},
+		}
+
+		require.NoError(t, store.AddTLSConfig(context.Background(), "ns1", cfg))
+		tlsAssets := store.TLSAssets()
+		assetKey := store.ForNamespace("ns1").TLSAsset(cfg.Cert)
+		b, found := tlsAssets[assetKey]
+		require.True(t, found, "expected cert asset %q to be registered in TLSAssets", assetKey)
+		require.Equal(t, certPEM, string(b))
+	})
+
+	t.Run("certFile with keySecret registers key asset", func(t *testing.T) {
+		store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+		cfg := &monitoringv1.TLSConfig{
+			SafeTLSConfig: monitoringv1.SafeTLSConfig{
+				KeySecret: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+					Key:                  "secretKey",
+				},
+			},
+			TLSFilesConfig: monitoringv1.TLSFilesConfig{
+				CertFile: "/etc/tls/tls.crt",
+			},
+		}
+
+		require.NoError(t, store.AddTLSConfig(context.Background(), "ns1", cfg))
+		tlsAssets := store.TLSAssets()
+		assetKey := store.ForNamespace("ns1").TLSAsset(cfg.KeySecret)
+		b, found := tlsAssets[assetKey]
+		require.True(t, found, "expected key asset %q to be registered in TLSAssets", assetKey)
+		require.Equal(t, keyPEM, string(b))
+	})
+
+	t.Run("invalid PEM cert with keyFile is rejected", func(t *testing.T) {
+		store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+		cfg := &monitoringv1.TLSConfig{
+			SafeTLSConfig: monitoringv1.SafeTLSConfig{
+				Cert: monitoringv1.SecretOrConfigMap{
+					Secret: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "invalidCert",
+					},
+				},
+			},
+			TLSFilesConfig: monitoringv1.TLSFilesConfig{
+				KeyFile: "/etc/tls/tls.key",
+			},
+		}
+
+		require.Error(t, store.AddTLSConfig(context.Background(), "ns1", cfg))
+	})
+
+	t.Run("invalid PEM keySecret with certFile is rejected", func(t *testing.T) {
+		store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+		cfg := &monitoringv1.TLSConfig{
+			SafeTLSConfig: monitoringv1.SafeTLSConfig{
+				KeySecret: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+					Key:                  "invalidKey",
+				},
+			},
+			TLSFilesConfig: monitoringv1.TLSFilesConfig{
+				CertFile: "/etc/tls/tls.crt",
+			},
+		}
+
+		require.Error(t, store.AddTLSConfig(context.Background(), "ns1", cfg))
+	})
+}
+
 func TestAddAuthorization(t *testing.T) {
 	c := fake.NewClientset(
 		&corev1.Secret{
@@ -1355,6 +1487,124 @@ func TestAddAzureOAuth(t *testing.T) {
 			b, err := store.ForNamespace(tc.ns).GetSecretKey(azureOAuth.ClientSecret)
 			require.NoError(t, err)
 			require.Equal(t, tc.expected, string(b))
+		})
+	}
+}
+
+func TestAddGoogleIAM(t *testing.T) {
+	c := fake.NewClientset(
+		&corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "gcp-sa",
+				Namespace: "ns1",
+			},
+			Data: map[string][]byte{
+				"key.json": []byte(`{"type":"service_account"}`),
+				"empty":    []byte(""),
+			},
+		},
+	)
+
+	for _, tc := range []struct {
+		name      string
+		ns        string
+		googleIAM *monitoringv1.GoogleIAM
+		expectErr bool
+	}{
+		{
+			name: "nil googleIAM",
+			ns:   "ns1",
+		},
+		{
+			name:      "ADC without credentials",
+			ns:        "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{},
+		},
+		{
+			name: "valid credentials secret",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+		},
+		{
+			name: "wrong namespace",
+			ns:   "ns2",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "key.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "missing secret",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "missing"},
+					Key:                  "key.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "missing key",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "other.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "empty value",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "empty",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "empty secret name",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					Key: "key.json",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name: "empty secret key",
+			ns:   "ns1",
+			googleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+				},
+			},
+			expectErr: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := NewStoreBuilder(c.CoreV1(), c.CoreV1())
+
+			err := store.AddGoogleIAM(context.Background(), tc.ns, tc.googleIAM)
+			if tc.expectErr {
+				require.Error(t, err)
+				return
+			}
+
+			require.NoError(t, err)
 		})
 	}
 }

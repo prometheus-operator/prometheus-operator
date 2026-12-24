@@ -374,7 +374,7 @@ function(params) {
         },
       ],
       selector: {
-        matchLabels: po.config.commonLabels,
+        matchLabels: po.config.selectorLabels,
       },
     },
   },

@@ -32,8 +32,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
+	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/client-go/kubernetes/fake"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
@@ -361,7 +361,8 @@ func TestStatefulSetVolumeInitial(t *testing.T) {
 							Name: "config-out",
 							VolumeSource: corev1.VolumeSource{
 								EmptyDir: &corev1.EmptyDirVolumeSource{
-									Medium: corev1.StorageMediumMemory,
+									Medium:    corev1.StorageMediumMemory,
+									SizeLimit: new(resource.MustParse("100Mi")),
 								},
 							},
 						},
@@ -435,6 +436,96 @@ func TestStatefulSetVolumeInitial(t *testing.T) {
 
 	require.Equalf(t, expected.Spec.Template.Spec.Volumes, sset.Spec.Template.Spec.Volumes, "expected volumes to match \n%s", pretty.Compare(expected.Spec.Template.Spec.Volumes, sset.Spec.Template.Spec.Volumes))
 	require.Equalf(t, expected.Spec.Template.Spec.Containers[0].VolumeMounts, sset.Spec.Template.Spec.Containers[0].VolumeMounts, "expected volume mounts to match \n%s", pretty.Compare(expected.Spec.Template.Spec.Containers[0].VolumeMounts, sset.Spec.Template.Spec.Containers[0].VolumeMounts))
+}
+
+func TestLongRuleConfigMapVolumeName(t *testing.T) {
+	long0 := "prometheus-" + strings.Repeat("a", 50) + "-rulefiles-0"
+	long1 := "prometheus-" + strings.Repeat("a", 50) + "-rulefiles-1"
+	dotted := "prometheus-foo.bar-rulefiles-0"
+	require.Greater(t, len(long0), validation.DNS1123LabelMaxLength)
+	require.NotEmpty(t, validation.IsDNS1123Label(dotted))
+	require.Empty(t, validation.IsDNS1123Subdomain(dotted))
+
+	p := monitoringv1.Prometheus{
+		ObjectMeta: metav1.ObjectMeta{Name: "volume-init-test"},
+	}
+	logger := prompkg.NewLogger()
+	cg, err := prompkg.NewConfigGenerator(logger, &p)
+	require.NoError(t, err)
+	shardedSecret, err := operator.ReconcileShardedSecret(
+		context.Background(),
+		map[string][]byte{},
+		fake.NewClientset(),
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: prompkg.TLSAssetsSecretName(&p), Namespace: "test"}},
+	)
+	require.NoError(t, err)
+
+	short := "rules-configmap-one"
+	sset, err := makeStatefulSet("volume-init-test", &p, defaultTestConfig, cg, []string{long0, long1, dotted, short}, "", 0, shardedSecret)
+	require.NoError(t, err)
+
+	want := map[string]struct{}{long0: {}, long1: {}, dotted: {}, short: {}}
+	names := map[string]string{}
+	for _, vol := range sset.Spec.Template.Spec.Volumes {
+		if vol.ConfigMap == nil {
+			continue
+		}
+		configMapName := vol.ConfigMap.LocalObjectReference.Name
+		if _, ok := want[configMapName]; !ok {
+			continue
+		}
+		names[configMapName] = vol.Name
+	}
+
+	for _, tc := range []struct {
+		name        string
+		configMap   string
+		passthrough bool
+	}{
+		{name: "long name", configMap: long0},
+		{name: "second long name", configMap: long1},
+		{name: "dotted name", configMap: dotted},
+		{name: "short name", configMap: short, passthrough: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			volumeName, ok := names[tc.configMap]
+			require.Truef(t, ok, "volume for %s", tc.configMap)
+			require.Empty(t, validation.IsDNS1123Label(volumeName))
+			if tc.passthrough {
+				require.Equal(t, tc.configMap, volumeName)
+			} else {
+				require.NotEqual(t, tc.configMap, volumeName)
+			}
+			if strings.Contains(tc.configMap, ".") {
+				require.NotContains(t, volumeName, ".")
+			}
+			assertRuleConfigMapMounted(t, sset, tc.configMap, volumeName)
+		})
+	}
+
+	require.Len(t, names, 4)
+	require.NotEqual(t, names[long0], names[long1])
+}
+
+func assertRuleConfigMapMounted(t *testing.T, sset *appsv1.StatefulSet, configMapName, volumeName string) {
+	t.Helper()
+	found := false
+	check := func(mounts []corev1.VolumeMount) {
+		for _, m := range mounts {
+			if strings.HasSuffix(m.MountPath, "/"+configMapName) {
+				found = true
+				require.Equal(t, volumeName, m.Name)
+				require.Empty(t, validation.IsDNS1123Label(m.Name))
+			}
+		}
+	}
+	for _, c := range sset.Spec.Template.Spec.Containers {
+		check(c.VolumeMounts)
+	}
+	for _, c := range sset.Spec.Template.Spec.InitContainers {
+		check(c.VolumeMounts)
+	}
+	require.Truef(t, found, "mount for %s", configMapName)
 }
 
 func TestAdditionalConfigMap(t *testing.T) {
@@ -573,6 +664,121 @@ func TestListenLocalPrePromtoolVersion(t *testing.T) {
 		FailureThreshold: 6,
 	}
 	require.Equal(t, expectedLivenessProbe, actualLivenessProbe)
+}
+
+func TestListenLocalWithWebTLS(t *testing.T) {
+	tlsFields := monitoringv1.WebConfigFileFields{
+		TLSConfig: &monitoringv1.WebTLSConfig{
+			KeySecret: corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+			},
+			Cert: monitoringv1.SecretOrConfigMap{
+				ConfigMap: &corev1.ConfigMapKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "some-configmap"},
+				},
+			},
+		},
+	}
+	sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
+		Spec: monitoringv1.PrometheusSpec{
+			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+				ListenLocal: true,
+				Web:         &monitoringv1.PrometheusWebSpec{WebConfigFileFields: tlsFields},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	expectedProbeHandler := func(check string) corev1.ProbeHandler {
+		return corev1.ProbeHandler{
+			Exec: &corev1.ExecAction{
+				Command: []string{
+					"promtool",
+					"check",
+					check,
+					"--url",
+					"https://localhost:9090",
+					"--http.config.file",
+					"/etc/prometheus/web_config/probe-http-config.yaml",
+				},
+			},
+		}
+	}
+	container := sset.Spec.Template.Spec.Containers[0]
+	require.Equal(t, expectedProbeHandler("ready"), container.StartupProbe.ProbeHandler)
+	require.Equal(t, expectedProbeHandler("ready"), container.ReadinessProbe.ProbeHandler)
+	require.Equal(t, expectedProbeHandler("healthy"), container.LivenessProbe.ProbeHandler)
+
+	var mounted bool
+	for _, mount := range container.VolumeMounts {
+		if mount.MountPath == "/etc/prometheus/web_config/probe-http-config.yaml" && mount.SubPath == "probe-http-config.yaml" {
+			mounted = true
+		}
+	}
+	require.True(t, mounted, "promtool HTTP client config is not mounted")
+}
+
+func TestListenLocalWithWebTLSPrePromtool(t *testing.T) {
+	sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
+		Spec: monitoringv1.PrometheusSpec{
+			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+				ListenLocal: true,
+				Version:     "v2.43.0",
+				Web: &monitoringv1.PrometheusWebSpec{
+					WebConfigFileFields: monitoringv1.WebConfigFileFields{
+						TLSConfig: &monitoringv1.WebTLSConfig{
+							KeySecret: corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+								Key:                  "tls.key",
+							},
+							Cert: monitoringv1.SecretOrConfigMap{
+								Secret: &corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+									Key:                  "tls.crt",
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	script := sset.Spec.Template.Spec.Containers[0].ReadinessProbe.Exec.Command[2]
+	require.Contains(t, script, "curl --fail --insecure https://localhost:9090/-/ready")
+	require.Contains(t, script, "wget -q -O /dev/null --no-check-certificate https://localhost:9090/-/ready")
+}
+
+func TestWebTLSBeforeWebConfig(t *testing.T) {
+	sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
+		Spec: monitoringv1.PrometheusSpec{
+			CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+				Version: "v2.23.0",
+				Web: &monitoringv1.PrometheusWebSpec{
+					WebConfigFileFields: monitoringv1.WebConfigFileFields{
+						TLSConfig: &monitoringv1.WebTLSConfig{
+							KeySecret: corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+								Key:                  "tls.key",
+							},
+							Cert: monitoringv1.SecretOrConfigMap{
+								Secret: &corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+									Key:                  "tls.crt",
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	probe := sset.Spec.Template.Spec.Containers[0].ReadinessProbe
+	require.NotNil(t, probe.HTTPGet)
+	require.Empty(t, probe.HTTPGet.Scheme)
 }
 
 func TestListenTLS(t *testing.T) {
@@ -1880,21 +2086,21 @@ func TestAutoEnableXOR2EncodingFeature(t *testing.T) {
 		{
 			name: "chunk encoding xor",
 			chunkEncoding: &monitoringv1.ChunkEncodingSpec{
-				Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor),
+				Floats: new(monitoringv1.ChunkEncodingFloatsXor),
 			},
 			expectedFlag: false,
 		},
 		{
 			name: "chunk encoding xor2 auto-enables feature",
 			chunkEncoding: &monitoringv1.ChunkEncodingSpec{
-				Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor2),
+				Floats: new(monitoringv1.ChunkEncodingFloatsXor2),
 			},
 			expectedFlag: true,
 		},
 		{
 			name: "chunk encoding xor2 with user feature flag - no duplicate",
 			chunkEncoding: &monitoringv1.ChunkEncodingSpec{
-				Floats: ptr.To(monitoringv1.ChunkEncodingFloatsXor2),
+				Floats: new(monitoringv1.ChunkEncodingFloatsXor2),
 			},
 			enableFeatures: []monitoringv1.EnableFeature{"xor2-encoding"},
 			expectedFlag:   true,
@@ -2836,7 +3042,7 @@ func TestThanosGrpcArguments(t *testing.T) {
 				GRPCServerTLSConfig: &monitoringv1.GRPCServerTLSConfig{
 					TLSConfig: monitoringv1.TLSConfig{
 						SafeTLSConfig: monitoringv1.SafeTLSConfig{
-							MinVersion: ptr.To(monitoringv1.TLSVersion13),
+							MinVersion: new(monitoringv1.TLSVersion13),
 						},
 						TLSFilesConfig: monitoringv1.TLSFilesConfig{
 							CAFile:   "/tmp/ca",
@@ -3054,7 +3260,7 @@ func TestPrometheusQuerySpec(t *testing.T) {
 			lookbackDelta:  new("2m"),
 			maxConcurrency: new(int32(10)),
 			maxSamples:     new(int32(10000)),
-			timeout:        ptr.To(monitoringv1.Duration("1m")),
+			timeout:        new(monitoringv1.Duration("1m")),
 
 			expected: []string{
 				"--query.lookback-delta=2m",
@@ -3068,7 +3274,7 @@ func TestPrometheusQuerySpec(t *testing.T) {
 			lookbackDelta:  new("2m"),
 			maxConcurrency: new(int32(0)),
 			maxSamples:     new(int32(0)),
-			timeout:        ptr.To(monitoringv1.Duration("1m")),
+			timeout:        new(monitoringv1.Duration("1m")),
 
 			expected: []string{
 				"--query.lookback-delta=2m",
@@ -3088,7 +3294,7 @@ func TestPrometheusQuerySpec(t *testing.T) {
 			lookbackDelta:  new("2m"),
 			maxConcurrency: new(int32(10)),
 			maxSamples:     new(int32(10000)),
-			timeout:        ptr.To(monitoringv1.Duration("1m")),
+			timeout:        new(monitoringv1.Duration("1m")),
 			version:        "v2.4.0",
 
 			expected: []string{
@@ -3102,7 +3308,7 @@ func TestPrometheusQuerySpec(t *testing.T) {
 			lookbackDelta:  new("2m"),
 			maxConcurrency: new(int32(10)),
 			maxSamples:     new(int32(10000)),
-			timeout:        ptr.To(monitoringv1.Duration("1m")),
+			timeout:        new(monitoringv1.Duration("1m")),
 			version:        "v2.5.0",
 
 			expected: []string{
@@ -3304,7 +3510,7 @@ func TestPodTopologySpreadConstraintWithAdditionalLabels(t *testing.T) {
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
 					TopologySpreadConstraints: []monitoringv1.TopologySpreadConstraint{
 						{
-							AdditionalLabelSelectors: ptr.To(monitoringv1.ShardAndResourceNameLabelSelector),
+							AdditionalLabelSelectors: new(monitoringv1.ShardAndResourceNameLabelSelector),
 							CoreV1TopologySpreadConstraint: monitoringv1.CoreV1TopologySpreadConstraint{
 								MaxSkew:           1,
 								TopologyKey:       "kubernetes.io/hostname",
@@ -3342,7 +3548,7 @@ func TestPodTopologySpreadConstraintWithAdditionalLabels(t *testing.T) {
 				CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
 					TopologySpreadConstraints: []monitoringv1.TopologySpreadConstraint{
 						{
-							AdditionalLabelSelectors: ptr.To(monitoringv1.ResourceNameLabelSelector),
+							AdditionalLabelSelectors: new(monitoringv1.ResourceNameLabelSelector),
 							CoreV1TopologySpreadConstraint: monitoringv1.CoreV1TopologySpreadConstraint{
 								MaxSkew:           1,
 								TopologyKey:       "kubernetes.io/hostname",
@@ -3655,11 +3861,11 @@ func TestStatefulPodManagementPolicy(t *testing.T) {
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.ParallelPodManagement),
+			podManagementPolicy: new(monitoringv1.ParallelPodManagement),
 			exp:                 appsv1.ParallelPodManagement,
 		},
 		{
-			podManagementPolicy: ptr.To(monitoringv1.OrderedReadyPodManagement),
+			podManagementPolicy: new(monitoringv1.OrderedReadyPodManagement),
 			exp:                 appsv1.OrderedReadyPodManagement,
 		},
 	} {
@@ -3825,6 +4031,115 @@ func TestConfigReloaderTopologyZoneEnvVar(t *testing.T) {
 
 			checkZoneEnvVar(sset.Spec.Template.Spec.Containers, "config-reloader")
 			checkZoneEnvVar(sset.Spec.Template.Spec.InitContainers, "init-config-reloader")
+		})
+	}
+}
+
+func TestGoogleIAMCredentialsVolumes(t *testing.T) {
+	remoteWriteWithCreds := []monitoringv1.RemoteWriteSpec{
+		{
+			URL: "http://example.com/a",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "proj-b.json",
+				},
+			},
+		},
+		{
+			URL: "http://example.com/b",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "proj-a.json",
+				},
+			},
+		},
+		{
+			URL: "http://example.com/dup",
+			GoogleIAM: &monitoringv1.GoogleIAM{
+				Credentials: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "gcp-sa"},
+					Key:                  "proj-a.json",
+				},
+			},
+		},
+		{
+			URL:       "http://example.com/adc",
+			GoogleIAM: &monitoringv1.GoogleIAM{},
+		},
+	}
+
+	for _, tc := range []struct {
+		name        string
+		version     string
+		remoteWrite []monitoringv1.RemoteWriteSpec
+		expectMount bool
+	}{
+		{
+			name:        "v2.55.0 mounts deduplicated credentials secret and watches directory",
+			version:     "v2.55.0",
+			remoteWrite: remoteWriteWithCreds,
+			expectMount: true,
+		},
+		{
+			name:        "v2.54.0 omits credentials secret mount",
+			version:     "v2.54.0",
+			remoteWrite: remoteWriteWithCreds,
+			expectMount: false,
+		},
+		{
+			name:    "v2.55.0 ADC only omits credentials secret mount",
+			version: "v2.55.0",
+			remoteWrite: []monitoringv1.RemoteWriteSpec{
+				{
+					URL:       "http://example.com/adc",
+					GoogleIAM: &monitoringv1.GoogleIAM{},
+				},
+			},
+			expectMount: false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sset, err := makeStatefulSetFromPrometheus(monitoringv1.Prometheus{
+				Spec: monitoringv1.PrometheusSpec{
+					CommonPrometheusFields: monitoringv1.CommonPrometheusFields{
+						Version:     tc.version,
+						RemoteWrite: tc.remoteWrite,
+					},
+				},
+			})
+			require.NoError(t, err)
+
+			expectedMountPath := "/etc/prometheus/google-iam/gcp-sa"
+			var foundVol *corev1.Volume
+			for i := range sset.Spec.Template.Spec.Volumes {
+				v := &sset.Spec.Template.Spec.Volumes[i]
+				if v.Secret != nil && v.Secret.SecretName == "gcp-sa" {
+					foundVol = v
+					break
+				}
+			}
+
+			if !tc.expectMount {
+				require.Nil(t, foundVol)
+				return
+			}
+
+			require.NotNil(t, foundVol)
+			require.Equal(t, []corev1.KeyToPath{
+				{Key: "proj-a.json", Path: "proj-a.json"},
+				{Key: "proj-b.json", Path: "proj-b.json"},
+			}, foundVol.Secret.Items)
+
+			expectedMount := corev1.VolumeMount{
+				Name:      foundVol.Name,
+				ReadOnly:  true,
+				MountPath: expectedMountPath,
+			}
+			require.Contains(t, sset.Spec.Template.Spec.Containers[0].VolumeMounts, expectedMount)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[1].VolumeMounts, expectedMount)
+			require.Contains(t, sset.Spec.Template.Spec.Containers[1].Args, "--watched-dir="+expectedMountPath)
 		})
 	}
 }

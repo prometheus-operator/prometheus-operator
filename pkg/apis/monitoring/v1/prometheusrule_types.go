@@ -121,6 +121,7 @@ type RuleGroup struct {
 // See Prometheus documentation: [alerting](https://www.prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) or [recording](https://www.prometheus.io/docs/prometheus/latest/configuration/recording_rules/#recording-rules) rule
 // +k8s:openapi-gen=true
 // +kubebuilder:validation:OneOf=Record,Alert
+// +kubebuilder:validation:XValidation:rule="!(has(self.alert) && has(self.metadata))",message="metadata is only valid for recording rules"
 type Rule struct {
 	// record defines the name of the time series to output to. Must be a valid metric name.
 	// Only one of `record` and `alert` must be set.
@@ -149,6 +150,30 @@ type Rule struct {
 	// +optional
 	//nolint:kubeapilinter
 	Annotations map[string]string `json:"annotations,omitempty"`
+	// metadata defines the metric metadata for the recorded time series.
+	// Only valid for recording rules.
+	//
+	// It requires Prometheus >= 3.17.0.
+	// It is not supported for ThanosRuler.
+	// +optional
+	Metadata *RuleMetadata `json:"metadata,omitempty"`
+}
+
+// RuleMetadata defines the metric metadata for the time series produced by a recording rule.
+// +k8s:openapi-gen=true
+type RuleMetadata struct {
+	// help defines the help text of the recorded time series.
+	// +kubebuilder:validation:MinLength=1
+	// +optional
+	Help string `json:"help,omitempty"`
+	// type defines the metric type of the recorded time series.
+	// +kubebuilder:validation:Enum=counter;gauge;histogram;gaugehistogram;summary;info;stateset;unknown;Counter;Gauge;Histogram;GaugeHistogram;Summary;Info;Stateset;Unknown
+	// +optional
+	Type string `json:"type,omitempty"`
+	// unit defines the unit of the recorded time series.
+	// +kubebuilder:validation:MinLength=1
+	// +optional
+	Unit string `json:"unit,omitempty"`
 }
 
 // PrometheusRuleList is a list of PrometheusRules.

@@ -262,6 +262,24 @@ func (s *StoreBuilder) AddAzureOAuth(ctx context.Context, ns string, azureAD *mo
 	return nil
 }
 
+// AddGoogleIAM processes the GoogleIAM SecretKeySelector and validates that the referenced credentials exist.
+func (s *StoreBuilder) AddGoogleIAM(ctx context.Context, ns string, googleIAM *monitoringv1.GoogleIAM) error {
+	if googleIAM == nil || googleIAM.Credentials == nil {
+		return nil
+	}
+
+	if googleIAM.Credentials.Name == "" || googleIAM.Credentials.Key == "" {
+		return errors.New("googleIAM credentials secret name and key must be non-empty")
+	}
+
+	_, err := s.GetSecretKey(ctx, ns, *googleIAM.Credentials, notEmpty)
+	if err != nil {
+		return fmt.Errorf("failed to read GoogleIAM credentials: %w", err)
+	}
+
+	return nil
+}
+
 // GetKey processes the given SecretOrConfigMap selector and returns the referenced data.
 // The optional validators are run against the retrieved value in order and the
 // first error encountered is returned.

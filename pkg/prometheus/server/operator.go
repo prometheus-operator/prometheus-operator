@@ -1150,7 +1150,7 @@ func (c *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 			return
 		}
 
-		if err := ssetClient.Delete(ctx, s.GetName(), metav1.DeleteOptions{PropagationPolicy: ptr.To(metav1.DeletePropagationForeground)}); err != nil {
+		if err := ssetClient.Delete(ctx, s.GetName(), metav1.DeleteOptions{PropagationPolicy: new(metav1.DeletePropagationForeground)}); err != nil {
 			if !apierrors.IsNotFound(err) {
 				deleteErrs = append(deleteErrs, fmt.Errorf("failed to delete StatefulSet %s: %w", s.GetName(), err))
 			}
@@ -1664,6 +1664,7 @@ func (c *Operator) createOrUpdateWebConfigSecret(ctx context.Context, p *monitor
 		prompkg.WebConfigDir,
 		prompkg.WebConfigSecretName(p),
 		fields,
+		p.Spec.ListenLocal && fields.TLSConfig != nil,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to initialize web config: %w", err)

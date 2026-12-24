@@ -76,8 +76,7 @@ func (rn ResourceNamer) UniqueDNS1123Label(name string) (string, error) {
 		return "", err
 	}
 
-	h := fmt.Sprintf("-%x", xxh.Sum64())
-	h = h[:9]
+	h := hashSuffix(xxh.Sum64())
 
 	name = rn.sanitizedLabel(name)
 
@@ -86,11 +85,27 @@ func (rn ResourceNamer) UniqueDNS1123Label(name string) (string, error) {
 	}
 
 	name = name + h
-	if errs := validation.IsDNS1123Label(name); len(errs) > 0 {
-		return "", errors.New(strings.Join(errs, ","))
+	if err := isValidDNS1123Label(name); err != nil {
+		return "", err
 	}
 
-	return name, isValidDNS1123Label(name)
+	return name, nil
+}
+
+func hashSuffix(sum uint64) string {
+	return fmt.Sprintf("-%08x", sum)[:9]
+}
+
+// DNS1123VolumeName returns name when it is already a DNS-1123 label.
+// Other names are shortened with a hash suffix so two ConfigMap names that
+// share a long prefix stay distinct. Kubernetes volume names are DNS-1123
+// labels (63 characters, no dots). ConfigMap names are DNS subdomains.
+func DNS1123VolumeName(name string) (string, error) {
+	if len(validation.IsDNS1123Label(name)) == 0 {
+		return name, nil
+	}
+
+	return NewResourceNamerWithPrefix("").UniqueDNS1123Label(name)
 }
 
 // DNS1123Label returns a name that is a valid DNS-1123 label.
@@ -100,7 +115,7 @@ func (rn ResourceNamer) DNS1123Label(name string) (string, error) {
 	name = rn.sanitizedLabel(name)
 
 	if len(name) > validation.DNS1123LabelMaxLength {
-		name = name[:validation.DNS1123LabelMaxLength]
+		name = strings.TrimRight(name[:validation.DNS1123LabelMaxLength], "-")
 	}
 
 	return name, isValidDNS1123Label(name)
