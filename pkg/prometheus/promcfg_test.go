@@ -1799,7 +1799,7 @@ func TestEmptyDurationsAreOmitted(t *testing.T) {
 
 	t.Run("empty optional durations are omitted", func(t *testing.T) {
 		p := defaultPrometheus()
-		p.Spec.RuleQueryOffset = ptr.To(monitoringv1.NonEmptyDuration(""))
+		p.Spec.RuleQueryOffset = new(monitoringv1.NonEmptyDuration(""))
 		cg := mustNewConfigGenerator(t, p)
 
 		cfg, err := cg.GenerateServerConfiguration(p, ConfigResources{}, &assets.StoreBuilder{}, nil, nil, nil, nil)
