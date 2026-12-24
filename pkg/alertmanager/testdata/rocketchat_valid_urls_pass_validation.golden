@@ -11,6 +11,4 @@ receivers:
     actions:
     - url: https://example.com/action
       image_url: https://example.com/action-image.png
-      is_webview: false
-      msg_in_chat_window: false
 templates: []

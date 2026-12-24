@@ -4,7 +4,7 @@
   "metadata": {
     "annotations": {
       "controller-gen.kubebuilder.io/version": "v0.23.0",
-      "operator.prometheus.io/version": "0.95.2"
+      "operator.prometheus.io/version": "0.96.0"
     },
     "name": "prometheusrules.monitoring.coreos.com"
   },
@@ -126,6 +126,44 @@
                                 "description": "labels defines labels to add or overwrite.",
                                 "type": "object"
                               },
+                              "metadata": {
+                                "description": "metadata defines the metric metadata for the recorded time series.\nOnly valid for recording rules.\n\nIt requires Prometheus >= 3.17.0.\nIt is not supported for ThanosRuler.",
+                                "properties": {
+                                  "help": {
+                                    "description": "help defines the help text of the recorded time series.",
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "description": "type defines the metric type of the recorded time series.",
+                                    "enum": [
+                                      "counter",
+                                      "gauge",
+                                      "histogram",
+                                      "gaugehistogram",
+                                      "summary",
+                                      "info",
+                                      "stateset",
+                                      "unknown",
+                                      "Counter",
+                                      "Gauge",
+                                      "Histogram",
+                                      "GaugeHistogram",
+                                      "Summary",
+                                      "Info",
+                                      "Stateset",
+                                      "Unknown"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "unit": {
+                                    "description": "unit defines the unit of the recorded time series.",
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
                               "record": {
                                 "description": "record defines the name of the time series to output to. Must be a valid metric name.\nOnly one of `record` and `alert` must be set.",
                                 "type": "string"
@@ -134,7 +172,13 @@
                             "required": [
                               "expr"
                             ],
-                            "type": "object"
+                            "type": "object",
+                            "x-kubernetes-validations": [
+                              {
+                                "message": "metadata is only valid for recording rules",
+                                "rule": "!(has(self.alert) && has(self.metadata))"
+                              }
+                            ]
                           },
                           "type": "array"
                         }

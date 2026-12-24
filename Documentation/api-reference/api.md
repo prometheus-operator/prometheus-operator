@@ -6888,7 +6888,7 @@ ByteSize
 <td>
 <em>(Optional)</em>
 <p>maxPerSilenceBytes defines the maximum size of an individual silence as stored on disk. This corresponds to the Alertmanager&rsquo;s
-<code>--silences.max-per-silence-bytes</code> flag.
+<code>--silences.max-silence-size-bytes</code> flag.
 It requires Alertmanager &gt;= v0.28.0.</p>
 </td>
 </tr>
@@ -13320,7 +13320,7 @@ string
 <h3 id="monitoring.coreos.com/v1.LabelName">LabelName
 (<code>string</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.RelabelConfig">RelabelConfig</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.QueueConfig">QueueConfig</a>, <a href="#monitoring.coreos.com/v1.RelabelConfig">RelabelConfig</a>)
 </p>
 <div>
 <p>LabelName is a valid Prometheus label name.
@@ -13617,7 +13617,7 @@ It requires Prometheus &gt;= v3.0.0.</p>
 <h3 id="monitoring.coreos.com/v1.NonEmptyDuration">NonEmptyDuration
 (<code>string</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1alpha1.Route">Route</a>, <a href="#monitoring.coreos.com/v1beta1.Route">Route</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.QueueConfig">QueueConfig</a>, <a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1alpha1.Route">Route</a>, <a href="#monitoring.coreos.com/v1beta1.Route">Route</a>)
 </p>
 <div>
 <p>NonEmptyDuration is a valid time duration that can be parsed by Prometheus model.ParseDuration() function.
@@ -18305,8 +18305,8 @@ int
 <td>
 <code>batchSendDeadline</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.Duration">
-Duration
+<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
+NonEmptyDuration
 </a>
 </em>
 </td>
@@ -18384,6 +18384,24 @@ Duration
 <em>(Optional)</em>
 <p>sampleAgeLimit drops samples older than the limit.
 It requires Prometheus &gt;= v2.50.0 or Thanos &gt;= v0.32.0.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>shardByLabels</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.LabelName">
+[]LabelName
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>shardByLabels defines an optional list of label names used to assign
+series to shards instead of hashing by internal series reference ID.
+Series sharing the same values for these labels are grouped together,
+improving batch locality and Remote Write 2.0 symbol-table deduplication.</p>
+<p>It requires Prometheus &gt;= v3.17.0. Currently not supported by Thanos.</p>
 </td>
 </tr>
 </tbody>
@@ -19456,6 +19474,23 @@ map[string]string
 Only valid for alerting rules.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>metadata</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.RuleMetadata">
+RuleMetadata
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>metadata defines the metric metadata for the recorded time series.
+Only valid for recording rules.</p>
+<p>It requires Prometheus &gt;= 3.17.0.
+It is not supported for ThanosRuler.</p>
+</td>
+</tr>
 </tbody>
 </table>
 <h3 id="monitoring.coreos.com/v1.RuleGroup">RuleGroup
@@ -19570,6 +19605,60 @@ int
 <p>limit defines the number of alerts an alerting rule and series a recording
 rule can produce.
 Limit is supported starting with Prometheus &gt;= 2.31 and Thanos Ruler &gt;= 0.24.</p>
+</td>
+</tr>
+</tbody>
+</table>
+<h3 id="monitoring.coreos.com/v1.RuleMetadata">RuleMetadata
+</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.Rule">Rule</a>)
+</p>
+<div>
+<p>RuleMetadata defines the metric metadata for the time series produced by a recording rule.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>help</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>help defines the help text of the recorded time series.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>type</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>type defines the metric type of the recorded time series.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>unit</code><br/>
+<em>
+string
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>unit defines the unit of the recorded time series.</p>
 </td>
 </tr>
 </tbody>
@@ -20032,9 +20121,11 @@ precedence over the scrape class configuration.</p>
 Supported values are:
 * <code>OpenMetricsText0.0.1</code>
 * <code>OpenMetricsText1.0.0</code>
+* <code>OpenMetricsText2.0.0</code> (requires Prometheus &gt;= v3.15.0)
+* <code>OpenMetricsText2.0.0-rc</code> (requires Prometheus &gt;= v3.17.0)
 * <code>PrometheusProto</code>
 * <code>PrometheusText0.0.4</code>
-* <code>PrometheusText1.0.0</code></p>
+* <code>PrometheusText1.0.0</code> (requires Prometheus &gt;= v3.0.0)</p>
 </div>
 <table>
 <thead>
@@ -20046,6 +20137,10 @@ Supported values are:
 <tbody><tr><td><p>&#34;OpenMetricsText0.0.1&#34;</p></td>
 <td></td>
 </tr><tr><td><p>&#34;OpenMetricsText1.0.0&#34;</p></td>
+<td></td>
+</tr><tr><td><p>&#34;OpenMetricsText2.0.0&#34;</p></td>
+<td></td>
+</tr><tr><td><p>&#34;OpenMetricsText2.0.0-rc&#34;</p></td>
 <td></td>
 </tr><tr><td><p>&#34;PrometheusProto&#34;</p></td>
 <td></td>

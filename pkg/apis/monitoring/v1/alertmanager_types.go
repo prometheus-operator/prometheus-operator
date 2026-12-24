@@ -714,7 +714,7 @@ type AlertmanagerLimitsSpec struct {
 	// +optional
 	MaxSilences *int32 `json:"maxSilences,omitempty"`
 	// maxPerSilenceBytes defines the maximum size of an individual silence as stored on disk. This corresponds to the Alertmanager's
-	// `--silences.max-per-silence-bytes` flag.
+	// `--silences.max-silence-size-bytes` flag.
 	// It requires Alertmanager >= v0.28.0.
 	//
 	// +optional

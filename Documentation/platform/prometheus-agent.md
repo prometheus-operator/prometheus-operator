@@ -1,5 +1,5 @@
 ---
-weight: 204
+weight: 205
 toc: true
 title: Prometheus Agent
 menu:
@@ -24,7 +24,7 @@ metadata:
   labels:
     app.kubernetes.io/component: controller
     app.kubernetes.io/name: prometheus-operator
-    app.kubernetes.io/version: 0.95.2
+    app.kubernetes.io/version: 0.96.0
   name: prometheus-operator
 rules:
 - apiGroups:

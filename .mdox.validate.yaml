@@ -12,6 +12,9 @@ validators:
   # Ignore github.com URLs because of rate limiting (HTTP 503 errors even after retries).
   - regex: '^https?://(www\.)?github\.com'
     type: ignore
+  # Ignore Youtube links because of rate-limiting.
+  - regex: '^https://youtu.be/'
+    type: ignore
   # Ignore Slack, Medium and Twitter URLs because they reject automated requests (HTTP 403 errors).
   - regex: '^https://kubernetes\.slack\.com'
     type: ignore
