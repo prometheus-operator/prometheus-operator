@@ -277,6 +277,7 @@ func testAllNSPrometheus(t *testing.T) {
 		"PromResourceUpdate":                        testPromResourceUpdate,
 		"PromStorageLabelsAnnotations":              testPromStorageLabelsAnnotations,
 		"PromStorageUpdate":                         testPromStorageUpdate,
+		"PromStsUpdateDeniedByAdmissionPolicy":      testPromStatefulSetUpdateDeniedByAdmissionPolicy,
 		"PromReloadConfig":                          testPromReloadConfig,
 		"PromAdditionalScrapeConfig":                testPromAdditionalScrapeConfig,
 		"PromAdditionalAlertManagerConfig":          testPromAdditionalAlertManagerConfig,
