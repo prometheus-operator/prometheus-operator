@@ -287,23 +287,11 @@ func BuildCommonVolumes(p monitoringv1.PrometheusInterface, tlsSecrets *operator
 			},
 		},
 		tlsSecrets.Volume("tls-assets"),
-		{
-			Name: "config-out",
-			VolumeSource: corev1.VolumeSource{
-				EmptyDir: &corev1.EmptyDirVolumeSource{
-					// tmpfs is used here to avoid writing sensitive data into disk.
-					Medium: corev1.StorageMediumMemory,
-				},
-			},
-		},
+		operator.ConfigOutVolume(),
 	}
 
 	promVolumeMounts := []corev1.VolumeMount{
-		{
-			Name:      "config-out",
-			ReadOnly:  true,
-			MountPath: ConfOutDir,
-		},
+		operator.ConfigOutVolumeMount(ConfOutDir, true),
 		{
 			Name:      "tls-assets",
 			ReadOnly:  true,
@@ -570,10 +558,7 @@ func CreateConfigReloaderVolumeMounts() []corev1.VolumeMount {
 			Name:      "config",
 			MountPath: ConfDir,
 		},
-		{
-			Name:      "config-out",
-			MountPath: ConfOutDir,
-		},
+		operator.ConfigOutVolumeMount(ConfOutDir, false),
 	}
 }
 
@@ -586,12 +571,20 @@ func BuildWebconfig(
 		fields = cpf.Web.WebConfigFileFields
 	}
 
-	webConfig, err := webconfig.New(WebConfigDir, WebConfigSecretName(p), fields)
+	webConfig, err := webconfig.New(WebConfigDir, WebConfigSecretName(p), fields, false)
 	if err != nil {
 		return monitoringv1.Argument{}, nil, nil, err
 	}
 
-	return webConfig.GetMountParameters()
+	arg, volumes, mounts, err := webConfig.GetMountParameters()
+	if err != nil {
+		return monitoringv1.Argument{}, nil, nil, err
+	}
+	if cpf.ListenLocal && fields.TLSConfig != nil {
+		mounts = append(mounts, webConfig.ProbeClientConfigMount())
+	}
+
+	return arg, volumes, mounts, nil
 }
 
 // BuildStatefulSetService returns a governing service to be used for a statefulset.

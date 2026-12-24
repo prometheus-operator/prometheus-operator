@@ -1873,7 +1873,19 @@ var ScrapeConfigCRDTestCases = []scrapeCRDTestCase{
 				"PrometheusProto",
 				"OpenMetricsText0.0.1",
 				"OpenMetricsText1.0.0",
+				"OpenMetricsText2.0.0",
+				"OpenMetricsText2.0.0-rc",
 				"PrometheusText0.0.4",
+			},
+		},
+		expectedError: false,
+	},
+	{
+		name: "ScrapeProtocols: OpenMetrics 2.0 Protocols",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			ScrapeProtocols: []monitoringv1.ScrapeProtocol{
+				"OpenMetricsText2.0.0",
+				"OpenMetricsText2.0.0-rc",
 			},
 		},
 		expectedError: false,
@@ -1882,6 +1894,20 @@ var ScrapeConfigCRDTestCases = []scrapeCRDTestCase{
 		name: "FallbackScrapeProtocol: Valid Value",
 		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
 			FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText0_0_1),
+		},
+		expectedError: false,
+	},
+	{
+		name: "FallbackScrapeProtocol: OpenMetrics 2.0 Value",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText2_0_0),
+		},
+		expectedError: false,
+	},
+	{
+		name: "FallbackScrapeProtocol: OpenMetrics 2.0-rc Value",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			FallbackScrapeProtocol: new(monitoringv1.OpenMetricsText2_0_0_rc),
 		},
 		expectedError: false,
 	},

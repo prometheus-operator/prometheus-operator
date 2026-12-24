@@ -4,7 +4,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: alertmanagers.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -6431,7 +6431,7 @@ spec:
                   maxPerSilenceBytes:
                     description: |-
                       maxPerSilenceBytes defines the maximum size of an individual silence as stored on disk. This corresponds to the Alertmanager's
-                      `--silences.max-per-silence-bytes` flag.
+                      `--silences.max-silence-size-bytes` flag.
                       It requires Alertmanager >= v0.28.0.
                     pattern: (^0|([0-9]*[.])?[0-9]+((K|M|G|T|E|P)i?)?B)$
                     type: string

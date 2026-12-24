@@ -159,7 +159,7 @@ function(params) {
         },
       ],
       selector: {
-        matchLabels: aw._config.commonLabels,
+        matchLabels: aw._config.selectorLabels,
       },
     },
   },

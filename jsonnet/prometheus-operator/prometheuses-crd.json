@@ -4,7 +4,7 @@
   "metadata": {
     "annotations": {
       "controller-gen.kubebuilder.io/version": "v0.23.0",
-      "operator.prometheus.io/version": "0.95.2"
+      "operator.prometheus.io/version": "0.96.0"
     },
     "name": "prometheuses.monitoring.coreos.com"
   },
@@ -6733,6 +6733,7 @@
                           "properties": {
                             "batchSendDeadline": {
                               "description": "batchSendDeadline defines the maximum time a sample will wait in buffer.",
+                              "minLength": 1,
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
                             },
@@ -6778,6 +6779,16 @@
                               "description": "sampleAgeLimit drops samples older than the limit.\nIt requires Prometheus >= v2.50.0 or Thanos >= v0.32.0.",
                               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                               "type": "string"
+                            },
+                            "shardByLabels": {
+                              "description": "shardByLabels defines an optional list of label names used to assign\nseries to shards instead of hashing by internal series reference ID.\nSeries sharing the same values for these labels are grouped together,\nimproving batch locality and Remote Write 2.0 symbol-table deduplication.\n\nIt requires Prometheus >= v3.17.0. Currently not supported by Thanos.",
+                              "items": {
+                                "description": "LabelName is a valid Prometheus label name.\nFor Prometheus 3.x, a label name is valid if it contains UTF-8 characters.\nFor Prometheus 2.x, a label name is only valid if it contains ASCII characters, letters, numbers, as well as underscores.",
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "type": "array",
+                              "x-kubernetes-list-type": "set"
                             }
                           },
                           "type": "object",
@@ -7475,6 +7486,8 @@
                             "PrometheusProto",
                             "OpenMetricsText0.0.1",
                             "OpenMetricsText1.0.0",
+                            "OpenMetricsText2.0.0",
+                            "OpenMetricsText2.0.0-rc",
                             "PrometheusText0.0.4",
                             "PrometheusText1.0.0"
                           ],
@@ -7920,11 +7933,13 @@
                   "scrapeProtocols": {
                     "description": "scrapeProtocols defines the protocols to negotiate during a scrape. It tells clients the\nprotocols supported by Prometheus in order of preference (from most to least preferred).\n\nIf unset, Prometheus uses its default value.\n\nIt requires Prometheus >= v2.49.0.\n\n`PrometheusText1.0.0` requires Prometheus >= v3.0.0.",
                     "items": {
-                      "description": "ScrapeProtocol represents a protocol used by Prometheus for scraping metrics.\nSupported values are:\n* `OpenMetricsText0.0.1`\n* `OpenMetricsText1.0.0`\n* `PrometheusProto`\n* `PrometheusText0.0.4`\n* `PrometheusText1.0.0`",
+                      "description": "ScrapeProtocol represents a protocol used by Prometheus for scraping metrics.\nSupported values are:\n* `OpenMetricsText0.0.1`\n* `OpenMetricsText1.0.0`\n* `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)\n* `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)\n* `PrometheusProto`\n* `PrometheusText0.0.4`\n* `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)",
                       "enum": [
                         "PrometheusProto",
                         "OpenMetricsText0.0.1",
                         "OpenMetricsText1.0.0",
+                        "OpenMetricsText2.0.0",
+                        "OpenMetricsText2.0.0-rc",
                         "PrometheusText0.0.4",
                         "PrometheusText1.0.0"
                       ],

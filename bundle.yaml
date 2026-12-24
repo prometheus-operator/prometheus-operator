@@ -4,7 +4,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: alertmanagerconfigs.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -12592,7 +12592,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: alertmanagers.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -19019,7 +19019,7 @@ spec:
                   maxPerSilenceBytes:
                     description: |-
                       maxPerSilenceBytes defines the maximum size of an individual silence as stored on disk. This corresponds to the Alertmanager's
-                      `--silences.max-per-silence-bytes` flag.
+                      `--silences.max-silence-size-bytes` flag.
                       It requires Alertmanager >= v0.28.0.
                     pattern: (^0|([0-9]*[.])?[0-9]+((K|M|G|T|E|P)i?)?B)$
                     type: string
@@ -23064,7 +23064,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: podmonitors.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -23163,6 +23163,8 @@ spec:
                 - PrometheusProto
                 - OpenMetricsText0.0.1
                 - OpenMetricsText1.0.0
+                - OpenMetricsText2.0.0
+                - OpenMetricsText2.0.0-rc
                 - PrometheusText0.0.4
                 - PrometheusText1.0.0
                 type: string
@@ -24296,13 +24298,17 @@ spec:
                     Supported values are:
                     * `OpenMetricsText0.0.1`
                     * `OpenMetricsText1.0.0`
+                    * `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)
+                    * `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)
                     * `PrometheusProto`
                     * `PrometheusText0.0.4`
-                    * `PrometheusText1.0.0`
+                    * `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)
                   enum:
                   - PrometheusProto
                   - OpenMetricsText0.0.1
                   - OpenMetricsText1.0.0
+                  - OpenMetricsText2.0.0
+                  - OpenMetricsText2.0.0-rc
                   - PrometheusText0.0.4
                   - PrometheusText1.0.0
                   type: string
@@ -24494,7 +24500,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: probes.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -24699,6 +24705,8 @@ spec:
                 - PrometheusProto
                 - OpenMetricsText0.0.1
                 - OpenMetricsText1.0.0
+                - OpenMetricsText2.0.0
+                - OpenMetricsText2.0.0-rc
                 - PrometheusText0.0.4
                 - PrometheusText1.0.0
                 type: string
@@ -25345,13 +25353,17 @@ spec:
                     Supported values are:
                     * `OpenMetricsText0.0.1`
                     * `OpenMetricsText1.0.0`
+                    * `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)
+                    * `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)
                     * `PrometheusProto`
                     * `PrometheusText0.0.4`
-                    * `PrometheusText1.0.0`
+                    * `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)
                   enum:
                   - PrometheusProto
                   - OpenMetricsText0.0.1
                   - OpenMetricsText1.0.0
+                  - OpenMetricsText2.0.0
+                  - OpenMetricsText2.0.0-rc
                   - PrometheusText0.0.4
                   - PrometheusText1.0.0
                   type: string
@@ -25938,7 +25950,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: prometheusagents.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -32308,6 +32320,7 @@ spec:
                         batchSendDeadline:
                           description: batchSendDeadline defines the maximum time
                             a sample will wait in buffer.
+                          minLength: 1
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                         capacity:
@@ -32366,6 +32379,23 @@ spec:
                             It requires Prometheus >= v2.50.0 or Thanos >= v0.32.0.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
+                        shardByLabels:
+                          description: |-
+                            shardByLabels defines an optional list of label names used to assign
+                            series to shards instead of hashing by internal series reference ID.
+                            Series sharing the same values for these labels are grouped together,
+                            improving batch locality and Remote Write 2.0 symbol-table deduplication.
+
+                            It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+                          items:
+                            description: |-
+                              LabelName is a valid Prometheus label name.
+                              For Prometheus 3.x, a label name is valid if it contains UTF-8 characters.
+                              For Prometheus 2.x, a label name is only valid if it contains ASCII characters, letters, numbers, as well as underscores.
+                            minLength: 1
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: set
                       type: object
                       x-kubernetes-validations:
                       - message: minShards must be less than or equal to maxShards
@@ -33008,6 +33038,8 @@ spec:
                       - PrometheusProto
                       - OpenMetricsText0.0.1
                       - OpenMetricsText1.0.0
+                      - OpenMetricsText2.0.0
+                      - OpenMetricsText2.0.0-rc
                       - PrometheusText0.0.4
                       - PrometheusText1.0.0
                       type: string
@@ -33562,13 +33594,17 @@ spec:
                     Supported values are:
                     * `OpenMetricsText0.0.1`
                     * `OpenMetricsText1.0.0`
+                    * `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)
+                    * `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)
                     * `PrometheusProto`
                     * `PrometheusText0.0.4`
-                    * `PrometheusText1.0.0`
+                    * `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)
                   enum:
                   - PrometheusProto
                   - OpenMetricsText0.0.1
                   - OpenMetricsText1.0.0
+                  - OpenMetricsText2.0.0
+                  - OpenMetricsText2.0.0-rc
                   - PrometheusText0.0.4
                   - PrometheusText1.0.0
                   type: string
@@ -37981,7 +38017,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: prometheuses.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -45986,6 +46022,7 @@ spec:
                         batchSendDeadline:
                           description: batchSendDeadline defines the maximum time
                             a sample will wait in buffer.
+                          minLength: 1
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                         capacity:
@@ -46044,6 +46081,23 @@ spec:
                             It requires Prometheus >= v2.50.0 or Thanos >= v0.32.0.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
+                        shardByLabels:
+                          description: |-
+                            shardByLabels defines an optional list of label names used to assign
+                            series to shards instead of hashing by internal series reference ID.
+                            Series sharing the same values for these labels are grouped together,
+                            improving batch locality and Remote Write 2.0 symbol-table deduplication.
+
+                            It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+                          items:
+                            description: |-
+                              LabelName is a valid Prometheus label name.
+                              For Prometheus 3.x, a label name is valid if it contains UTF-8 characters.
+                              For Prometheus 2.x, a label name is only valid if it contains ASCII characters, letters, numbers, as well as underscores.
+                            minLength: 1
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: set
                       type: object
                       x-kubernetes-validations:
                       - message: minShards must be less than or equal to maxShards
@@ -46860,6 +46914,8 @@ spec:
                       - PrometheusProto
                       - OpenMetricsText0.0.1
                       - OpenMetricsText1.0.0
+                      - OpenMetricsText2.0.0
+                      - OpenMetricsText2.0.0-rc
                       - PrometheusText0.0.4
                       - PrometheusText1.0.0
                       type: string
@@ -47414,13 +47470,17 @@ spec:
                     Supported values are:
                     * `OpenMetricsText0.0.1`
                     * `OpenMetricsText1.0.0`
+                    * `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)
+                    * `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)
                     * `PrometheusProto`
                     * `PrometheusText0.0.4`
-                    * `PrometheusText1.0.0`
+                    * `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)
                   enum:
                   - PrometheusProto
                   - OpenMetricsText0.0.1
                   - OpenMetricsText1.0.0
+                  - OpenMetricsText2.0.0
+                  - OpenMetricsText2.0.0-rc
                   - PrometheusText0.0.4
                   - PrometheusText1.0.0
                   type: string
@@ -52417,7 +52477,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: prometheusrules.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -52550,6 +52610,46 @@ spec:
                               type: string
                             description: labels defines labels to add or overwrite.
                             type: object
+                          metadata:
+                            description: |-
+                              metadata defines the metric metadata for the recorded time series.
+                              Only valid for recording rules.
+
+                              It requires Prometheus >= 3.17.0.
+                              It is not supported for ThanosRuler.
+                            properties:
+                              help:
+                                description: help defines the help text of the recorded
+                                  time series.
+                                minLength: 1
+                                type: string
+                              type:
+                                description: type defines the metric type of the recorded
+                                  time series.
+                                enum:
+                                - counter
+                                - gauge
+                                - histogram
+                                - gaugehistogram
+                                - summary
+                                - info
+                                - stateset
+                                - unknown
+                                - Counter
+                                - Gauge
+                                - Histogram
+                                - GaugeHistogram
+                                - Summary
+                                - Info
+                                - Stateset
+                                - Unknown
+                                type: string
+                              unit:
+                                description: unit defines the unit of the recorded
+                                  time series.
+                                minLength: 1
+                                type: string
+                            type: object
                           record:
                             description: |-
                               record defines the name of the time series to output to. Must be a valid metric name.
@@ -52558,6 +52658,9 @@ spec:
                         required:
                         - expr
                         type: object
+                        x-kubernetes-validations:
+                        - message: metadata is only valid for recording rules
+                          rule: '!(has(self.alert) && has(self.metadata))'
                       type: array
                   required:
                   - name
@@ -52684,7 +52787,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: scrapeconfigs.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -57592,6 +57695,8 @@ spec:
                 - PrometheusProto
                 - OpenMetricsText0.0.1
                 - OpenMetricsText1.0.0
+                - OpenMetricsText2.0.0
+                - OpenMetricsText2.0.0-rc
                 - PrometheusText0.0.4
                 - PrometheusText1.0.0
                 type: string
@@ -65443,13 +65548,17 @@ spec:
                     Supported values are:
                     * `OpenMetricsText0.0.1`
                     * `OpenMetricsText1.0.0`
+                    * `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)
+                    * `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)
                     * `PrometheusProto`
                     * `PrometheusText0.0.4`
-                    * `PrometheusText1.0.0`
+                    * `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)
                   enum:
                   - PrometheusProto
                   - OpenMetricsText0.0.1
                   - OpenMetricsText1.0.0
+                  - OpenMetricsText2.0.0
+                  - OpenMetricsText2.0.0-rc
                   - PrometheusText0.0.4
                   - PrometheusText1.0.0
                   type: string
@@ -65799,7 +65908,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: servicemonitors.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -66912,6 +67021,8 @@ spec:
                 - PrometheusProto
                 - OpenMetricsText0.0.1
                 - OpenMetricsText1.0.0
+                - OpenMetricsText2.0.0
+                - OpenMetricsText2.0.0-rc
                 - PrometheusText0.0.4
                 - PrometheusText1.0.0
                 type: string
@@ -67040,13 +67151,17 @@ spec:
                     Supported values are:
                     * `OpenMetricsText0.0.1`
                     * `OpenMetricsText1.0.0`
+                    * `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)
+                    * `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)
                     * `PrometheusProto`
                     * `PrometheusText0.0.4`
-                    * `PrometheusText1.0.0`
+                    * `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)
                   enum:
                   - PrometheusProto
                   - OpenMetricsText0.0.1
                   - OpenMetricsText1.0.0
+                  - OpenMetricsText2.0.0
+                  - OpenMetricsText2.0.0-rc
                   - PrometheusText0.0.4
                   - PrometheusText1.0.0
                   type: string
@@ -67257,7 +67372,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-    operator.prometheus.io/version: 0.95.2
+    operator.prometheus.io/version: 0.96.0
   name: thanosrulers.monitoring.coreos.com
 spec:
   group: monitoring.coreos.com
@@ -72969,6 +73084,7 @@ spec:
                         batchSendDeadline:
                           description: batchSendDeadline defines the maximum time
                             a sample will wait in buffer.
+                          minLength: 1
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
                         capacity:
@@ -73027,6 +73143,23 @@ spec:
                             It requires Prometheus >= v2.50.0 or Thanos >= v0.32.0.
                           pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                           type: string
+                        shardByLabels:
+                          description: |-
+                            shardByLabels defines an optional list of label names used to assign
+                            series to shards instead of hashing by internal series reference ID.
+                            Series sharing the same values for these labels are grouped together,
+                            improving batch locality and Remote Write 2.0 symbol-table deduplication.
+
+                            It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+                          items:
+                            description: |-
+                              LabelName is a valid Prometheus label name.
+                              For Prometheus 3.x, a label name is valid if it contains UTF-8 characters.
+                              For Prometheus 2.x, a label name is only valid if it contains ASCII characters, letters, numbers, as well as underscores.
+                            minLength: 1
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: set
                       type: object
                       x-kubernetes-validations:
                       - message: minShards must be less than or equal to maxShards
@@ -77466,7 +77599,7 @@ metadata:
   labels:
     app.kubernetes.io/component: controller
     app.kubernetes.io/name: prometheus-operator
-    app.kubernetes.io/version: 0.95.2
+    app.kubernetes.io/version: 0.96.0
   name: prometheus-operator
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -77483,7 +77616,7 @@ metadata:
   labels:
     app.kubernetes.io/component: controller
     app.kubernetes.io/name: prometheus-operator
-    app.kubernetes.io/version: 0.95.2
+    app.kubernetes.io/version: 0.96.0
   name: prometheus-operator
 rules:
 - apiGroups:
@@ -77635,7 +77768,7 @@ metadata:
   labels:
     app.kubernetes.io/component: controller
     app.kubernetes.io/name: prometheus-operator
-    app.kubernetes.io/version: 0.95.2
+    app.kubernetes.io/version: 0.96.0
   name: prometheus-operator
   namespace: default
 spec:
@@ -77651,13 +77784,13 @@ spec:
       labels:
         app.kubernetes.io/component: controller
         app.kubernetes.io/name: prometheus-operator
-        app.kubernetes.io/version: 0.95.2
+        app.kubernetes.io/version: 0.96.0
     spec:
       automountServiceAccountToken: true
       containers:
       - args:
         - --kubelet-service=kube-system/kubelet
-        - --prometheus-config-reloader=quay.io/prometheus-operator/prometheus-config-reloader:v0.95.2
+        - --prometheus-config-reloader=quay.io/prometheus-operator/prometheus-config-reloader:v0.96.0
         - --watch-referenced-objects-in-all-namespaces=true
         - --disable-unmanaged-prometheus-configuration=true
         - --kubelet-endpoints=true
@@ -77665,7 +77798,7 @@ spec:
         env:
         - name: GOGC
           value: "30"
-        image: quay.io/prometheus-operator/prometheus-operator:v0.95.2
+        image: quay.io/prometheus-operator/prometheus-operator:v0.96.0
         name: prometheus-operator
         ports:
         - containerPort: 8080
@@ -77699,7 +77832,7 @@ metadata:
   labels:
     app.kubernetes.io/component: controller
     app.kubernetes.io/name: prometheus-operator
-    app.kubernetes.io/version: 0.95.2
+    app.kubernetes.io/version: 0.96.0
   name: prometheus-operator
   namespace: default
 ---
@@ -77709,7 +77842,7 @@ metadata:
   labels:
     app.kubernetes.io/component: controller
     app.kubernetes.io/name: prometheus-operator
-    app.kubernetes.io/version: 0.95.2
+    app.kubernetes.io/version: 0.96.0
   name: prometheus-operator
   namespace: default
 spec:

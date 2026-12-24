@@ -1708,15 +1708,29 @@ func TestStatefulSetUpdateStrategy(t *testing.T) {
 }
 
 func TestReadinessProbe(t *testing.T) {
+	validTLS := &monitoringv1.WebTLSConfig{
+		KeySecret: corev1.SecretKeySelector{
+			LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+			Key:                  "tls.key",
+		},
+		Cert: monitoringv1.SecretOrConfigMap{
+			Secret: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+				Key:                  "tls.crt",
+			},
+		},
+	}
+
 	for _, tc := range []struct {
-		scenario      string
-		portName      string
-		listenLocal   bool
-		routePrefix   string
-		tlsConfig     *monitoringv1.WebTLSConfig
-		expPortName   string
-		expScheme     corev1.URIScheme
-		expExecAction *corev1.ExecAction
+		scenario       string
+		portName       string
+		listenLocal    bool
+		routePrefix    string
+		tlsConfig      *monitoringv1.WebTLSConfig
+		ruleConfigMaps []string
+		expPortName    string
+		expScheme      corev1.URIScheme
+		expExecAction  *corev1.ExecAction
 	}{
 		{
 			scenario:    "default port name",
@@ -1734,7 +1748,7 @@ func TestReadinessProbe(t *testing.T) {
 		},
 		{
 			scenario:    "HTTPS when the web TLS config is set",
-			tlsConfig:   &monitoringv1.WebTLSConfig{},
+			tlsConfig:   validTLS,
 			expPortName: defaultPortName,
 			expScheme:   corev1.URISchemeHTTPS,
 		},
@@ -1743,6 +1757,21 @@ func TestReadinessProbe(t *testing.T) {
 			listenLocal:   true,
 			expPortName:   defaultPortName,
 			expExecAction: operator.ExecAction("http://localhost:10902/-/ready"),
+		},
+		{
+			scenario:      "https exec probe when listenLocal and web TLS are set",
+			listenLocal:   true,
+			tlsConfig:     validTLS,
+			expPortName:   defaultPortName,
+			expExecAction: operator.ExecAction("https://localhost:10902/-/ready"),
+		},
+		{
+			scenario:       "https exec probe when listenLocal, web TLS, and rules are set",
+			listenLocal:    true,
+			tlsConfig:      validTLS,
+			ruleConfigMaps: []string{"rules-configmap"},
+			expPortName:    defaultPortName,
+			expExecAction:  operator.ExecAction("https://localhost:10902/-/ready"),
 		},
 	} {
 		t.Run(tc.scenario, func(t *testing.T) {
@@ -1760,7 +1789,7 @@ func TestReadinessProbe(t *testing.T) {
 				}
 			}
 
-			sset, err := makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+			sset, err := makeStatefulSet(tr, defaultTestConfig, tc.ruleConfigMaps, "", &operator.ShardedSecret{})
 			require.NoError(t, err)
 
 			probe := sset.Spec.Template.Spec.Containers[0].ReadinessProbe
@@ -1854,4 +1883,85 @@ func TestGoogleIAMCredentialsVolumes(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestWebConfigMountedWithoutRules(t *testing.T) {
+	const httpConfigArg = "--http.config=/etc/thanos/web_config/web-config.yaml"
+
+	tr := &monitoringv1.ThanosRuler{
+		ObjectMeta: metav1.ObjectMeta{Name: "foo"},
+		Spec: monitoringv1.ThanosRulerSpec{
+			QueryEndpoints: emptyQueryEndpoints,
+			Web: &monitoringv1.ThanosRulerWebSpec{
+				WebConfigFileFields: monitoringv1.WebConfigFileFields{
+					TLSConfig: &monitoringv1.WebTLSConfig{
+						KeySecret: corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+							Key:                  "tls.key",
+						},
+						Cert: monitoringv1.SecretOrConfigMap{
+							Secret: &corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{Name: "some-secret"},
+								Key:                  "tls.crt",
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	sset, err := makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.Contains(t, sset.Spec.Template.Spec.Containers[0].Args, httpConfigArg)
+	requireVolume(t, sset.Spec.Template.Spec.Volumes, "web-config", "thanos-ruler-foo-web-config")
+	require.Len(t, sset.Spec.Template.Spec.Containers, 1)
+	require.Equal(t, corev1.URISchemeHTTPS, sset.Spec.Template.Spec.Containers[0].ReadinessProbe.HTTPGet.Scheme)
+
+	plain := tr.DeepCopy()
+	plain.Spec.Web = nil
+	sset, err = makeStatefulSet(plain, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.Contains(t, sset.Spec.Template.Spec.Containers[0].Args, httpConfigArg)
+	requireVolume(t, sset.Spec.Template.Spec.Volumes, "web-config", "thanos-ruler-foo-web-config")
+
+	tr.Spec.ListenLocal = true
+	sset, err = makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.Contains(t, sset.Spec.Template.Spec.Containers[0].Args, httpConfigArg)
+	require.Equal(t, operator.ExecAction("https://localhost:10902/-/ready"), sset.Spec.Template.Spec.Containers[0].ReadinessProbe.Exec)
+
+	tr.Spec.ListenLocal = false
+	tr.Spec.Version = new("v0.20.0")
+	sset, err = makeStatefulSet(tr, defaultTestConfig, nil, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.NotContains(t, sset.Spec.Template.Spec.Containers[0].Args, httpConfigArg)
+	require.Equal(t, corev1.URIScheme(""), sset.Spec.Template.Spec.Containers[0].ReadinessProbe.HTTPGet.Scheme)
+
+	tr.Spec.Version = nil
+	sset, err = makeStatefulSet(tr, defaultTestConfig, []string{"rules-configmap"}, "", &operator.ShardedSecret{})
+	require.NoError(t, err)
+	require.Equal(t, "config-reloader", sset.Spec.Template.Spec.Containers[1].Name)
+	require.Contains(t, sset.Spec.Template.Spec.Containers[1].Args, "--web-config-file=/etc/thanos/web_config/web-config.yaml")
+	requireVolumeMount(t, sset.Spec.Template.Spec.Containers[1].VolumeMounts, "web-config")
+}
+
+func requireVolume(t *testing.T, volumes []corev1.Volume, name, secretName string) {
+	t.Helper()
+	for _, volume := range volumes {
+		if volume.Name == name && volume.Secret != nil && volume.Secret.SecretName == secretName {
+			return
+		}
+	}
+	require.Failf(t, "missing volume", "volume %s from secret %s not found", name, secretName)
+}
+
+func requireVolumeMount(t *testing.T, mounts []corev1.VolumeMount, name string) {
+	t.Helper()
+	for _, mount := range mounts {
+		if mount.Name == name {
+			return
+		}
+	}
+	require.Failf(t, "missing volume mount", "volume mount %s not found", name)
 }

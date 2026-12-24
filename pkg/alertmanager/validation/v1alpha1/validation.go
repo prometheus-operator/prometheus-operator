@@ -346,6 +346,12 @@ func validateEmailConfig(configs []monitoringv1alpha1.EmailConfig) error {
 					return fmt.Errorf("duplicate header %q", normalized)
 				}
 				normalizedHeaders[normalized] = struct{}{}
+
+				// Alertmanager sets these headers itself when threading is
+				// enabled and rejects the configuration otherwise.
+				if conf.Threading != nil && (normalized == "references" || normalized == "in-reply-to") {
+					return fmt.Errorf("header %q conflicts with 'threading'", h.Key)
+				}
 			}
 		}
 
