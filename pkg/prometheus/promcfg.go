@@ -47,6 +47,7 @@ import (
 	namespacelabeler "github.com/prometheus-operator/prometheus-operator/pkg/namespacelabeler"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
 	"github.com/prometheus-operator/prometheus-operator/pkg/prometheus/validation"
+	"github.com/prometheus-operator/prometheus-operator/pkg/webconfig"
 )
 
 const (
@@ -489,6 +490,21 @@ func (cg *ConfigGenerator) addExtraScrapeMetrics(cfg yaml.MapSlice, extraScrapeM
 	return cg.WithMinimumVersion("3.10.0").AppendMapItem(cfg, "extra_scrape_metrics", *extraScrapeMetrics)
 }
 
+// scrapeProtocolMinVersion returns the minimum Prometheus version supporting
+// the scrape protocol, or an empty string when there's no specific requirement.
+func scrapeProtocolMinVersion(sp monitoringv1.ScrapeProtocol) string {
+	switch sp {
+	case monitoringv1.PrometheusText1_0_0:
+		return "3.0.0"
+	case monitoringv1.OpenMetricsText2_0_0:
+		return "3.15.0"
+	case monitoringv1.OpenMetricsText2_0_0_rc:
+		return "3.17.0"
+	default:
+		return ""
+	}
+}
+
 // addScrapeProtocols adds the scrape_protocols field into the configuration.
 func (cg *ConfigGenerator) addScrapeProtocols(cfg yaml.MapSlice, scrapeProtocols []monitoringv1.ScrapeProtocol) yaml.MapSlice {
 	if len(scrapeProtocols) == 0 {
@@ -497,9 +513,8 @@ func (cg *ConfigGenerator) addScrapeProtocols(cfg yaml.MapSlice, scrapeProtocols
 
 	sps := make([]string, 0, len(scrapeProtocols))
 	for _, sp := range scrapeProtocols {
-		// PrometheusText1.0.0 requires Prometheus v3.0.0 at least.
-		if sp == monitoringv1.PrometheusText1_0_0 && !cg.WithMinimumVersion("3.0.0-rc.0").IsCompatible() {
-			cg.Warn(fmt.Sprintf("scrapeProtocol=%s", monitoringv1.PrometheusText1_0_0))
+		if v := scrapeProtocolMinVersion(sp); v != "" && !cg.WithMinimumVersion(v).IsCompatible() {
+			cg.Warn(fmt.Sprintf("scrapeProtocol=%s", sp))
 			continue
 		}
 
@@ -515,7 +530,12 @@ func (cg *ConfigGenerator) addFallbackScrapeProtocol(cfg yaml.MapSlice, fallback
 		return cfg
 	}
 
-	return cg.WithMinimumVersion("3.0.0").AppendMapItem(cfg, "fallback_scrape_protocol", fallbackScrapeProtocol)
+	cg = cg.WithMinimumVersion("3.0.0")
+	if v := scrapeProtocolMinVersion(*fallbackScrapeProtocol); v != "" {
+		cg = cg.WithMinimumVersion(v)
+	}
+
+	return cg.AppendMapItem(cfg, "fallback_scrape_protocol", fallbackScrapeProtocol)
 }
 
 // AddHonorLabels adds the honor_labels field into scrape configurations.
@@ -1463,12 +1483,24 @@ func (cg *ConfigGenerator) BuildProbes() (*corev1.Probe, *corev1.Probe, *corev1.
 
 func (cg *ConfigGenerator) buildProbeHandler(probePath string) corev1.ProbeHandler {
 	cpf := cg.prom.GetCommonPrometheusFields()
+	// Web configuration requires Prometheus >= 2.24.0. IsCompatible()
+	// without a minimum version does not check that.
+	webTLS := cpf.Web != nil && cpf.Web.TLSConfig != nil && cg.WithMinimumVersion("2.24.0").IsCompatible()
 
 	probePath = path.Clean(cpf.WebRoutePrefix() + probePath)
 	handler := corev1.ProbeHandler{}
 	if cpf.ListenLocal {
+		scheme := "http"
+		var httpConfigFile string
+		// Match the HTTPGet probe: web TLS makes the server speak HTTPS.
+		// promtool still verifies certificates, so give it a client config
+		// that skips verification, the same way the kubelet HTTPS probe does.
+		if webTLS {
+			scheme = "https"
+			httpConfigFile = path.Join(WebConfigDir, webconfig.ProbeClientConfigFile)
+		}
 		probeURL := url.URL{
-			Scheme: "http",
+			Scheme: scheme,
 			Host:   "localhost:9090",
 			Path:   probePath,
 		}
@@ -1476,7 +1508,7 @@ func (cg *ConfigGenerator) buildProbeHandler(probePath string) corev1.ProbeHandl
 		// available in distroless images that lack curl/wget. Older versions and
 		// the config-reloader keep the shell-based ExecAction.
 		if cg.WithMinimumVersion("2.44.0").IsCompatible() {
-			handler.Exec = operator.PromtoolExecAction(probeURL.String())
+			handler.Exec = operator.PromtoolExecAction(probeURL.String(), httpConfigFile)
 		} else {
 			handler.Exec = operator.ExecAction(probeURL.String())
 		}
@@ -1488,7 +1520,7 @@ func (cg *ConfigGenerator) buildProbeHandler(probePath string) corev1.ProbeHandl
 		Path: probePath,
 		Port: intstr.FromString(cpf.PortName),
 	}
-	if cpf.Web != nil && cpf.Web.TLSConfig != nil && cg.IsCompatible() {
+	if webTLS {
 		handler.HTTPGet.Scheme = corev1.URISchemeHTTPS
 	}
 
@@ -3187,6 +3219,10 @@ func (cg *ConfigGenerator) generateRemoteWriteConfig(spec monitoringv1.RemoteWri
 
 		if spec.QueueConfig.SampleAgeLimit != nil {
 			queueConfig = cg.WithMinimumVersion("2.50.0").AppendMapItem(queueConfig, "sample_age_limit", string(*spec.QueueConfig.SampleAgeLimit))
+		}
+
+		if len(spec.QueueConfig.ShardByLabels) > 0 {
+			queueConfig = cg.WithMinimumVersion("3.17.0").AppendMapItem(queueConfig, "shard_by_labels", spec.QueueConfig.ShardByLabels)
 		}
 
 		cfg = append(cfg, yaml.MapItem{Key: "queue_config", Value: queueConfig})

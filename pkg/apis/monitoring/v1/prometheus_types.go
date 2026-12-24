@@ -38,18 +38,22 @@ const (
 // Supported values are:
 // * `OpenMetricsText0.0.1`
 // * `OpenMetricsText1.0.0`
+// * `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)
+// * `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)
 // * `PrometheusProto`
 // * `PrometheusText0.0.4`
-// * `PrometheusText1.0.0`
-// +kubebuilder:validation:Enum=PrometheusProto;OpenMetricsText0.0.1;OpenMetricsText1.0.0;PrometheusText0.0.4;PrometheusText1.0.0
+// * `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)
+// +kubebuilder:validation:Enum=PrometheusProto;OpenMetricsText0.0.1;OpenMetricsText1.0.0;OpenMetricsText2.0.0;OpenMetricsText2.0.0-rc;PrometheusText0.0.4;PrometheusText1.0.0
 type ScrapeProtocol string
 
 const (
-	PrometheusProto      ScrapeProtocol = "PrometheusProto"
-	PrometheusText0_0_4  ScrapeProtocol = "PrometheusText0.0.4"
-	PrometheusText1_0_0  ScrapeProtocol = "PrometheusText1.0.0"
-	OpenMetricsText0_0_1 ScrapeProtocol = "OpenMetricsText0.0.1"
-	OpenMetricsText1_0_0 ScrapeProtocol = "OpenMetricsText1.0.0"
+	PrometheusProto         ScrapeProtocol = "PrometheusProto"
+	PrometheusText0_0_4     ScrapeProtocol = "PrometheusText0.0.4"
+	PrometheusText1_0_0     ScrapeProtocol = "PrometheusText1.0.0"
+	OpenMetricsText0_0_1    ScrapeProtocol = "OpenMetricsText0.0.1"
+	OpenMetricsText1_0_0    ScrapeProtocol = "OpenMetricsText1.0.0"
+	OpenMetricsText2_0_0    ScrapeProtocol = "OpenMetricsText2.0.0"
+	OpenMetricsText2_0_0_rc ScrapeProtocol = "OpenMetricsText2.0.0-rc"
 )
 
 // RuntimeConfig configures the values for the process behavior.
@@ -2023,7 +2027,7 @@ type QueueConfig struct {
 	MaxSamplesPerSend int `json:"maxSamplesPerSend,omitempty"`
 	// batchSendDeadline defines the maximum time a sample will wait in buffer.
 	// +optional
-	BatchSendDeadline *Duration `json:"batchSendDeadline,omitempty"`
+	BatchSendDeadline *NonEmptyDuration `json:"batchSendDeadline,omitempty"`
 	// maxRetries defines the maximum number of times to retry a batch on recoverable errors.
 	// +optional
 	MaxRetries int `json:"maxRetries,omitempty"`
@@ -2048,6 +2052,17 @@ type QueueConfig struct {
 	//
 	// +optional
 	SampleAgeLimit *Duration `json:"sampleAgeLimit,omitempty"`
+	// shardByLabels defines an optional list of label names used to assign
+	// series to shards instead of hashing by internal series reference ID.
+	// Series sharing the same values for these labels are grouped together,
+	// improving batch locality and Remote Write 2.0 symbol-table deduplication.
+	//
+	// It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+	//
+	// +kubebuilder:validation:items:MinLength=1
+	// +listType=set
+	// +optional
+	ShardByLabels []LabelName `json:"shardByLabels,omitempty"`
 }
 
 // Sigv4 defines AWS's Signature Verification 4 signing process to

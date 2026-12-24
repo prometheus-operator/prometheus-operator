@@ -376,8 +376,39 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 	// The first argument to thanos must be "rule" to start thanos ruler, e.g. "thanos rule --data-dir..."
 	containerArgs = append([]string{"rule"}, containerArgs...)
 
-	var configReloaderWebConfigFile string
-	var additionalContainers []corev1.Container
+	var (
+		configReloaderWebConfigFile string
+		webConfigMounts             []corev1.VolumeMount
+		additionalContainers        []corev1.Container
+	)
+
+	// Mount the web config for every Thanos version that supports it.
+	// The readiness probe uses HTTPS whenever web TLS is set, including
+	// when no rules are selected. Keeping the file mounted also avoids
+	// a rollout when switching between HTTP and HTTPS.
+	if version.GTE(semver.MustParse("0.21.0")) {
+		var fields monitoringv1.WebConfigFileFields
+		if tr.Spec.Web != nil {
+			fields = tr.Spec.Web.WebConfigFileFields
+		}
+
+		webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(tr.Name), fields, false)
+		if err != nil {
+			return nil, err
+		}
+
+		confArg, configVol, configMount, err := webConfig.GetMountParameters()
+		if err != nil {
+			return nil, err
+		}
+		containerArgs = append(containerArgs, fmt.Sprintf("--http.config=%s", confArg.Value))
+		trVolumes = append(trVolumes, configVol...)
+		trVolumeMounts = append(trVolumeMounts, configMount...)
+
+		configReloaderWebConfigFile = confArg.Value
+		webConfigMounts = configMount
+	}
+
 	if len(ruleConfigMapNames) != 0 {
 		var (
 			watchedDirectories         []string
@@ -396,29 +427,7 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 			})
 			watchedDirectories = append(watchedDirectories, mountPath)
 		}
-
-		if version.GTE(semver.MustParse("0.21.0")) {
-			var fields monitoringv1.WebConfigFileFields
-			if tr.Spec.Web != nil {
-				fields = tr.Spec.Web.WebConfigFileFields
-			}
-
-			webConfig, err := webconfig.New(webConfigDir, webConfigSecretName(tr.Name), fields)
-			if err != nil {
-				return nil, err
-			}
-
-			confArg, configVol, configMount, err := webConfig.GetMountParameters()
-			if err != nil {
-				return nil, err
-			}
-			containerArgs = append(containerArgs, fmt.Sprintf("--http.config=%s", confArg.Value))
-			trVolumes = append(trVolumes, configVol...)
-			trVolumeMounts = append(trVolumeMounts, configMount...)
-
-			configReloaderWebConfigFile = confArg.Value
-			configReloaderVolumeMounts = append(configReloaderVolumeMounts, configMount...)
-		}
+		configReloaderVolumeMounts = append(configReloaderVolumeMounts, webConfigMounts...)
 
 		additionalContainers = append(
 			additionalContainers,
@@ -667,9 +676,13 @@ func makeReadinessProbe(listenLocal bool, portName string, isHTTPS bool) *corev1
 	}
 
 	if listenLocal {
+		scheme := "http"
+		if isHTTPS {
+			scheme = "https"
+		}
 		probe.ProbeHandler = corev1.ProbeHandler{
 			Exec: operator.ExecAction((&url.URL{
-				Scheme: "http",
+				Scheme: scheme,
 				Host:   "localhost:10902",
 				Path:   readinessProbePath,
 			}).String()),

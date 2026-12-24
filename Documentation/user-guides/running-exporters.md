@@ -1,8 +1,3 @@
-<br>
-<div class="alert alert-info" role="alert">
-    <i class="fa fa-exclamation-triangle"></i><b> Note:</b> Starting with v0.39.0, Prometheus Operator requires use of Kubernetes v1.16.x and up.
-</div>
-
 # Running Exporters
 
 Running exporters and scraping them with Prometheus configured by the prometheus-operator.

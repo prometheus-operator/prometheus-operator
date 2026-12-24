@@ -76,8 +76,7 @@ func (rn ResourceNamer) UniqueDNS1123Label(name string) (string, error) {
 		return "", err
 	}
 
-	h := fmt.Sprintf("-%x", xxh.Sum64())
-	h = h[:9]
+	h := hashSuffix(xxh.Sum64())
 
 	name = rn.sanitizedLabel(name)
 
@@ -86,11 +85,15 @@ func (rn ResourceNamer) UniqueDNS1123Label(name string) (string, error) {
 	}
 
 	name = name + h
-	if errs := validation.IsDNS1123Label(name); len(errs) > 0 {
-		return "", errors.New(strings.Join(errs, ","))
+	if err := isValidDNS1123Label(name); err != nil {
+		return "", err
 	}
 
-	return name, isValidDNS1123Label(name)
+	return name, nil
+}
+
+func hashSuffix(sum uint64) string {
+	return fmt.Sprintf("-%08x", sum)[:9]
 }
 
 // DNS1123VolumeName returns name when it is already a DNS-1123 label.
@@ -112,7 +115,7 @@ func (rn ResourceNamer) DNS1123Label(name string) (string, error) {
 	name = rn.sanitizedLabel(name)
 
 	if len(name) > validation.DNS1123LabelMaxLength {
-		name = name[:validation.DNS1123LabelMaxLength]
+		name = strings.TrimRight(name[:validation.DNS1123LabelMaxLength], "-")
 	}
 
 	return name, isValidDNS1123Label(name)

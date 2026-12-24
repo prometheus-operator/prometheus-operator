@@ -204,6 +204,8 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &monitoringv1.RuleApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("RuleGroup"):
 		return &monitoringv1.RuleGroupApplyConfiguration{}
+	case v1.SchemeGroupVersion.WithKind("RuleMetadata"):
+		return &monitoringv1.RuleMetadataApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("Rules"):
 		return &monitoringv1.RulesApplyConfiguration{}
 	case v1.SchemeGroupVersion.WithKind("RulesAlert"):

@@ -38,9 +38,10 @@ func TestPrometheusRuleCRDValidation(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name          string
-		promRuleSpec  monitoringv1.PrometheusRuleSpec
-		expectedError bool
+		name               string
+		promRuleSpec       monitoringv1.PrometheusRuleSpec
+		expectedError      bool
+		expectedErrMessage string
 	}{
 		{
 			name: "duplicate-rule-name",
@@ -191,6 +192,88 @@ func TestPrometheusRuleCRDValidation(t *testing.T) {
 			},
 			expectedError: true,
 		},
+		{
+			name: "alerting-rule-with-metadata",
+			promRuleSpec: monitoringv1.PrometheusRuleSpec{
+				Groups: []monitoringv1.RuleGroup{
+					{
+						Name: "test",
+						Rules: []monitoringv1.Rule{
+							{
+								Alert: "alert1",
+								Expr:  intstr.FromString("vector(0)"),
+								Metadata: &monitoringv1.RuleMetadata{
+									Help: "help text",
+								},
+							},
+						},
+					},
+				},
+			},
+			expectedError:      true,
+			expectedErrMessage: "metadata is only valid for recording rules",
+		},
+		{
+			name: "recording-rule-with-metadata",
+			promRuleSpec: monitoringv1.PrometheusRuleSpec{
+				Groups: []monitoringv1.RuleGroup{
+					{
+						Name: "test",
+						Rules: []monitoringv1.Rule{
+							{
+								Record: "rule1",
+								Expr:   intstr.FromString("vector(0)"),
+								Metadata: &monitoringv1.RuleMetadata{
+									Help: "help text",
+									Type: "counter",
+									Unit: "seconds",
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "recording-rule-capitalized-metadata-type",
+			promRuleSpec: monitoringv1.PrometheusRuleSpec{
+				Groups: []monitoringv1.RuleGroup{
+					{
+						Name: "test",
+						Rules: []monitoringv1.Rule{
+							{
+								Record: "rule1",
+								Expr:   intstr.FromString("vector(0)"),
+								Metadata: &monitoringv1.RuleMetadata{
+									Type: "Counter",
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "recording-rule-invalid-metadata-type",
+			promRuleSpec: monitoringv1.PrometheusRuleSpec{
+				Groups: []monitoringv1.RuleGroup{
+					{
+						Name: "test",
+						Rules: []monitoringv1.Rule{
+							{
+								Record: "rule1",
+								Expr:   intstr.FromString("vector(0)"),
+								Metadata: &monitoringv1.RuleMetadata{
+									Type: "invalid",
+								},
+							},
+						},
+					},
+				},
+			},
+			expectedError:      true,
+			expectedErrMessage: "Unsupported value",
+		},
 	}
 
 	for _, test := range tests {
@@ -210,8 +293,16 @@ func TestPrometheusRuleCRDValidation(t *testing.T) {
 				return
 			}
 
+			if !test.expectedError {
+				t.Fatalf("expected no error but got %v", err)
+			}
+
 			if !apierrors.IsInvalid(err) {
 				t.Fatalf("expected Invalid error but got %v", err)
+			}
+
+			if test.expectedErrMessage != "" {
+				require.Contains(t, err.Error(), test.expectedErrMessage)
 			}
 		})
 	}
