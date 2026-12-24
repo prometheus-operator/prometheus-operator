@@ -116,16 +116,19 @@ func isImmutableFieldError(err error) (bool, []string) {
 	immutable := false
 	failMsgs := make([]string, 0, len(sErr.ErrStatus.Details.Causes))
 	for _, cause := range sErr.ErrStatus.Details.Causes {
-		failMsgs = append(failMsgs, cause.Message)
+		immutableCause := false
 
-		if cause.Type == metav1.CauseTypeForbidden && cause.Field == "spec" {
-			immutable = true
+		switch cause.Type {
+		case metav1.CauseTypeForbidden:
+			immutableCause = cause.Field == "spec"
+		case metav1.CauseTypeFieldValueInvalid:
+			immutableCause = strings.HasPrefix(cause.Field, "spec.") &&
+				strings.Contains(cause.Message, apivalidation.FieldImmutableErrorMsg)
 		}
 
-		if cause.Type == metav1.CauseTypeFieldValueInvalid &&
-			strings.HasPrefix(cause.Field, "spec.") &&
-			strings.Contains(cause.Message, apivalidation.FieldImmutableErrorMsg) {
+		if immutableCause {
 			immutable = true
+			failMsgs = append(failMsgs, cause.Message)
 		}
 	}
 
