@@ -6892,6 +6892,20 @@ ByteSize
 It requires Alertmanager &gt;= v0.28.0.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>maxAlertsPerAlertname</code><br/>
+<em>
+int32
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>maxAlertsPerAlertname defines the maximum number of alerts per alertname.
+This corresponds to the Alertmanager&rsquo;s <code>--alerts.per-alertname-limit</code> flag.
+It requires Alertmanager &gt;= v0.31.0.</p>
+</td>
+</tr>
 </tbody>
 </table>
 <h3 id="monitoring.coreos.com/v1.AlertmanagerSpec">AlertmanagerSpec

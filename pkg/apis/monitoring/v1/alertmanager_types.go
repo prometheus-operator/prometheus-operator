@@ -719,6 +719,13 @@ type AlertmanagerLimitsSpec struct {
 	//
 	// +optional
 	MaxPerSilenceBytes *ByteSize `json:"maxPerSilenceBytes,omitempty"`
+	// maxAlertsPerAlertname defines the maximum number of alerts per alertname.
+	// This corresponds to the Alertmanager's `--alerts.per-alertname-limit` flag.
+	// It requires Alertmanager >= v0.31.0.
+	//
+	// +kubebuilder:validation:Minimum:=0
+	// +optional
+	MaxAlertsPerAlertname *int32 `json:"maxAlertsPerAlertname,omitempty"`
 }
 
 // AutoGomemlimitSpec defines the automatic GOMEMLIMIT command line flags when starting Alertmanager.
