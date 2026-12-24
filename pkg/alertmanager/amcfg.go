@@ -2375,6 +2375,22 @@ func (tc *tlsConfig) sanitize(amVersion semver.Version, logger *slog.Logger) err
 		return fmt.Errorf("'ca', 'cert' or 'key' set in 'tls_config' but supported in Alertmanager >= 0.26.0 only")
 	}
 
+	for _, f := range []struct{ inline, file, name string }{
+		{tc.CA, tc.CAFile, "ca"},
+		{tc.Cert, tc.CertFile, "cert"},
+		{tc.Key, tc.KeyFile, "key"},
+	} {
+		if f.inline != "" && f.file != "" {
+			return fmt.Errorf("at most one of '%s' and '%s_file' must be set in 'tls_config'", f.name, f.name)
+		}
+	}
+
+	hasCert := tc.Cert != "" || tc.CertFile != ""
+	hasKey := tc.Key != "" || tc.KeyFile != ""
+	if hasCert != hasKey {
+		return fmt.Errorf("'cert' (or 'cert_file') and 'key' (or 'key_file') must be set together in 'tls_config'")
+	}
+
 	if tc.MinVersion != "" && !amVersion.GTE(semver.MustParse("0.25.0")) {
 		msg := "'min_version' set in 'tls_config' but supported in Alertmanager >= 0.25.0 only - dropping field from provided config"
 		logger.Warn(msg, "current_version", amVersion.String())

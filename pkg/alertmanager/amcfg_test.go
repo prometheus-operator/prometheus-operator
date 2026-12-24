@@ -7015,6 +7015,61 @@ func TestHTTPClientConfig(t *testing.T) {
 			golden: "test_inline_tls_config_ca_cert_and_key_are_kept_for_supported_versions.golden",
 		},
 		{
+			name:           "Test tls_config ca and ca_file are mutually exclusive",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					CA:     "ca-pem",
+					CAFile: "/etc/ca.pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test tls_config cert and cert_file are mutually exclusive",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					Cert:     "cert-pem",
+					CertFile: "/etc/cert.pem",
+					Key:      "key-pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test tls_config key and key_file are mutually exclusive",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					Cert:    "cert-pem",
+					Key:     "key-pem",
+					KeyFile: "/etc/key.pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test tls_config cert without key causes error",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					Cert: "cert-pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test tls_config key_file without cert causes error",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					KeyFile: "/etc/key.pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
 			name:           "Test inline tls_config ca causes error for unsupported versions",
 			againstVersion: tlsInlineNotAllowed,
 			in: &httpClientConfig{
