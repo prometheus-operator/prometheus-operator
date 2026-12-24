@@ -3456,7 +3456,7 @@ var KumaSDTestCases = []scrapeCRDTestCase{
 			KumaSDConfigs: []monitoringv1alpha1.KumaSDConfig{
 				{
 					Server:       "http://example.com",
-					FetchTimeout: ptr.To(monitoringv1.Duration("60g")),
+					FetchTimeout: ptr.To(monitoringv1.NonEmptyDuration("60g")),
 				},
 			},
 		},
@@ -3468,11 +3468,23 @@ var KumaSDTestCases = []scrapeCRDTestCase{
 			KumaSDConfigs: []monitoringv1alpha1.KumaSDConfig{
 				{
 					Server:       "http://example.com",
-					FetchTimeout: ptr.To(monitoringv1.Duration("60s")),
+					FetchTimeout: ptr.To(monitoringv1.NonEmptyDuration("60s")),
 				},
 			},
 		},
 		expectedError: false,
+	},
+	{
+		name: "Empty FetchTimeout",
+		scrapeConfigSpec: monitoringv1alpha1.ScrapeConfigSpec{
+			KumaSDConfigs: []monitoringv1alpha1.KumaSDConfig{
+				{
+					Server:       "http://example.com",
+					FetchTimeout: ptr.To(monitoringv1.NonEmptyDuration("")),
+				},
+			},
+		},
+		expectedError: true,
 	},
 	{
 		name: "FollowRedirects True",

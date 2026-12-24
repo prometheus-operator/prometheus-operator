@@ -199,12 +199,16 @@ func (prs *PrometheusRuleSelector) sanitizePrometheusRulesSpec(promRuleSpec moni
 	return dropEmptyRuleDurations(promRuleSpec)
 }
 
-// dropEmptyRuleDurations turns empty interval and for values into nil so they
-// are omitted from generated YAML. Prometheus rejects an empty duration.
+// dropEmptyRuleDurations turns empty interval, query offset, and for values
+// into nil so they are omitted from generated YAML. Prometheus rejects an
+// empty duration.
 func dropEmptyRuleDurations(spec monitoringv1.PrometheusRuleSpec) monitoringv1.PrometheusRuleSpec {
 	for i := range spec.Groups {
 		if spec.Groups[i].Interval != nil && *spec.Groups[i].Interval == "" {
 			spec.Groups[i].Interval = nil
+		}
+		if spec.Groups[i].QueryOffset != nil && *spec.Groups[i].QueryOffset == "" {
+			spec.Groups[i].QueryOffset = nil
 		}
 
 		for j := range spec.Groups[i].Rules {

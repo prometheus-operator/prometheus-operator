@@ -3406,7 +3406,7 @@ func (in *RuleGroup) DeepCopyInto(out *RuleGroup) {
 	}
 	if in.QueryOffset != nil {
 		in, out := &in.QueryOffset, &out.QueryOffset
-		*out = new(Duration)
+		*out = new(NonEmptyDuration)
 		**out = **in
 	}
 	if in.Rules != nil {

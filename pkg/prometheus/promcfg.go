@@ -4424,7 +4424,7 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 				})
 			}
 
-			if config.FetchTimeout != nil {
+			if nonEmptyDuration(config.FetchTimeout) {
 				configs[i] = append(configs[i], yaml.MapItem{
 					Key:   "fetch_timeout",
 					Value: config.FetchTimeout,

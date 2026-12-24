@@ -1008,7 +1008,7 @@ type KumaSDConfig struct {
 	RefreshInterval *v1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// fetchTimeout defines the time after which the monitoring assignments are refreshed.
 	// +optional
-	FetchTimeout *v1.Duration `json:"fetchTimeout,omitempty"`
+	FetchTimeout *v1.NonEmptyDuration `json:"fetchTimeout,omitempty"`
 	// ProxyConfig allows customizing the proxy behaviour for this scrape config.
 	// +optional
 	v1.ProxyConfig `json:",inline"`

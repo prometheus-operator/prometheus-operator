@@ -1812,6 +1812,46 @@ func TestEmptyDurationsAreOmitted(t *testing.T) {
 		require.NoError(t, err)
 		require.Contains(t, string(out), "refresh_interval: 30s")
 	})
+
+	t.Run("empty kuma fetch timeout", func(t *testing.T) {
+		p := defaultPrometheus()
+		cg := mustNewConfigGenerator(t, p)
+		empty := monitoringv1.NonEmptyDuration("")
+		set := monitoringv1.NonEmptyDuration("5s")
+		store := (&assets.StoreBuilder{}).ForNamespace("ns")
+
+		emptyCfg := &monitoringv1alpha1.ScrapeConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "empty-fetch", Namespace: "ns"},
+			Spec: monitoringv1alpha1.ScrapeConfigSpec{
+				KumaSDConfigs: []monitoringv1alpha1.KumaSDConfig{{
+					Server:       "http://127.0.0.1:5681",
+					FetchTimeout: &empty,
+				}},
+			},
+		}
+		got, err := cg.generateScrapeConfig(emptyCfg, store, 1)
+		require.NoError(t, err)
+		out, err := yaml.Marshal(got)
+		require.NoError(t, err)
+		require.Contains(t, string(out), "kuma_sd_configs")
+		require.Contains(t, string(out), "http://127.0.0.1:5681")
+		require.NotContains(t, string(out), "fetch_timeout")
+
+		setCfg := &monitoringv1alpha1.ScrapeConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "set-fetch", Namespace: "ns"},
+			Spec: monitoringv1alpha1.ScrapeConfigSpec{
+				KumaSDConfigs: []monitoringv1alpha1.KumaSDConfig{{
+					Server:       "http://127.0.0.1:5681",
+					FetchTimeout: &set,
+				}},
+			},
+		}
+		got, err = cg.generateScrapeConfig(setCfg, store, 1)
+		require.NoError(t, err)
+		out, err = yaml.Marshal(got)
+		require.NoError(t, err)
+		require.Contains(t, string(out), "fetch_timeout: 5s")
+	})
 }
 
 func TestAdditionalAlertRelabelConfigs(t *testing.T) {
@@ -11001,7 +11041,7 @@ func TestScrapeConfigSpecConfigWithKumaSD(t *testing.T) {
 						EnableHTTP2:     new(true),
 						Server:          "http://127.0.0.1:5681",
 						ClientID:        new("client"),
-						FetchTimeout:    (*monitoringv1.Duration)(new("5s")),
+						FetchTimeout:    (*monitoringv1.NonEmptyDuration)(new("5s")),
 						RefreshInterval: (*monitoringv1.NonEmptyDuration)(new("30s")),
 					},
 				},

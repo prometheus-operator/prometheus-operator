@@ -1318,7 +1318,7 @@ func (in *KumaSDConfig) DeepCopyInto(out *KumaSDConfig) {
 	}
 	if in.FetchTimeout != nil {
 		in, out := &in.FetchTimeout, &out.FetchTimeout
-		*out = new(v1.Duration)
+		*out = new(v1.NonEmptyDuration)
 		**out = **in
 	}
 	in.ProxyConfig.DeepCopyInto(&out.ProxyConfig)
