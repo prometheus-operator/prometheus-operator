@@ -5596,6 +5596,12 @@
                   "limits": {
                     "description": "limits defines the limits command line flags when starting Alertmanager.",
                     "properties": {
+                      "maxAlertsPerAlertname": {
+                        "description": "maxAlertsPerAlertname defines the maximum number of alerts per alertname.\nThis corresponds to the Alertmanager's `--alerts.per-alertname-limit` flag.\nIt requires Alertmanager >= v0.31.0.",
+                        "format": "int32",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
                       "maxPerSilenceBytes": {
                         "description": "maxPerSilenceBytes defines the maximum size of an individual silence as stored on disk. This corresponds to the Alertmanager's\n`--silences.max-silence-size-bytes` flag.\nIt requires Alertmanager >= v0.28.0.",
                         "pattern": "(^0|([0-9]*[.])?[0-9]+((K|M|G|T|E|P)i?)?B)$",

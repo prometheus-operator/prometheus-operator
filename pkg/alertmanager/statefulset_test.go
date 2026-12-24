@@ -723,6 +723,66 @@ func TestMakeStatefulSetSpecMaxSilences(t *testing.T) {
 	}
 }
 
+func TestMakeStatefulSetSpecMaxAlertsPerAlertname(t *testing.T) {
+	tt := []struct {
+		scenario       string
+		version        string
+		limits         *monitoringv1.AlertmanagerLimitsSpec
+		expectedArg    string
+		expectArgFound bool
+	}{
+		{
+			scenario:       "no maxAlertsPerAlertname by default",
+			version:        operator.DefaultAlertmanagerVersion,
+			limits:         nil,
+			expectArgFound: false,
+		}, {
+			scenario: "no maxAlertsPerAlertname for old version",
+			version:  "0.30.1",
+			limits: &monitoringv1.AlertmanagerLimitsSpec{
+				MaxAlertsPerAlertname: new(int32(100)),
+			},
+			expectArgFound: false,
+		}, {
+			scenario: "maxAlertsPerAlertname arg set for minimum version",
+			version:  "0.31.0",
+			limits: &monitoringv1.AlertmanagerLimitsSpec{
+				MaxAlertsPerAlertname: new(int32(100)),
+			},
+			expectedArg:    "--alerts.per-alertname-limit=100",
+			expectArgFound: true,
+		}, {
+			scenario: "maxAlertsPerAlertname arg set if specified",
+			version:  operator.DefaultAlertmanagerVersion,
+			limits: &monitoringv1.AlertmanagerLimitsSpec{
+				MaxAlertsPerAlertname: new(int32(100)),
+			},
+			expectedArg:    "--alerts.per-alertname-limit=100",
+			expectArgFound: true,
+		},
+	}
+
+	for _, ts := range tt {
+		t.Run(ts.scenario, func(t *testing.T) {
+			a := monitoringv1.Alertmanager{}
+			a.Spec.Replicas = new(int32(1))
+
+			a.Spec.Version = ts.version
+			a.Spec.Limits = ts.limits
+
+			ss, err := makeStatefulSetSpec(nil, &a, defaultTestConfig, "", &operator.ShardedSecret{})
+			require.NoError(t, err)
+
+			args := ss.Template.Spec.Containers[0].Args
+			got := slices.ContainsFunc(args, containsString("--alerts.per-alertname-limit"))
+			require.Equal(t, ts.expectArgFound, got, "expected alertmanager args %v alerts.per-alertname-limit to be %v but is %v", args, ts.expectArgFound, got)
+			if ts.expectArgFound {
+				require.Contains(t, args, ts.expectedArg)
+			}
+		})
+	}
+}
+
 func TestMakeStatefulSetSpecMaxPerSilenceBytes(t *testing.T) {
 	tt := []struct {
 		scenario                    string
