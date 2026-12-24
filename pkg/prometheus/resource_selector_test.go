@@ -2234,6 +2234,82 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			valid: false,
 		},
 		{
+			scenario: "Kubernetes SD config with Pod role and Node selector",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
+					{
+						Role: monitoringv1alpha1.KubernetesRolePod,
+						AttachMetadata: &monitoringv1alpha1.AttachMetadata{
+							Node: new(true),
+						},
+						Selectors: []monitoringv1alpha1.K8SSelectorConfig{
+							{
+								Role:  monitoringv1alpha1.KubernetesRolePod,
+								Field: new("status.phase=Running"),
+							},
+							{
+								Role:  monitoringv1alpha1.KubernetesRoleNode,
+								Label: new("topology.kubernetes.io/zone=zone-a"),
+							},
+						},
+					},
+				}
+			},
+			valid: true,
+		},
+		{
+			scenario: "Kubernetes SD config with Pod role and Node selector with Prometheus 3.11.0",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
+					{
+						Role: monitoringv1alpha1.KubernetesRolePod,
+						Selectors: []monitoringv1alpha1.K8SSelectorConfig{
+							{
+								Role:  monitoringv1alpha1.KubernetesRoleNode,
+								Field: new("metadata.name=node-1"),
+							},
+						},
+					},
+				}
+			},
+			promVersion: "3.11.0",
+			valid:       true,
+		},
+		{
+			scenario: "Kubernetes SD config with Pod role and Node selector with Prometheus older than 3.11.0",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
+					{
+						Role: monitoringv1alpha1.KubernetesRolePod,
+						Selectors: []monitoringv1alpha1.K8SSelectorConfig{
+							{
+								Role:  monitoringv1alpha1.KubernetesRoleNode,
+								Label: new("topology.kubernetes.io/zone=zone-a"),
+							},
+						},
+					},
+				}
+			},
+			promVersion: "3.10.0",
+			valid:       false,
+		},
+		{
+			scenario: "Kubernetes SD config with Service role and Node selector",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
+					{
+						Role: monitoringv1alpha1.KubernetesRoleService,
+						Selectors: []monitoringv1alpha1.K8SSelectorConfig{
+							{
+								Role: monitoringv1alpha1.KubernetesRoleNode,
+							},
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
 			scenario: "Kubernetes SD config with Role Pod",
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.KubernetesSDConfigs = []monitoringv1alpha1.KubernetesSDConfig{
