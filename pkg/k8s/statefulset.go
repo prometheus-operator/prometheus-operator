@@ -76,18 +76,13 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 	}
 
 	// When trying to update immutable fields, the API server returns a 422 status code.
-	sErr, ok := err.(*apierrors.StatusError)
-	if !ok || !isImmutableFieldError(sErr) {
+	immutable, failMsgs := isImmutableFieldError(err)
+	if !immutable {
 		return fmt.Errorf("failed to update StatefulSet: %w", err)
 	}
 
-	// Gather the reason(s) why the update failed.
-	failMsg := make([]string, len(sErr.ErrStatus.Details.Causes))
-	for i, cause := range sErr.ErrStatus.Details.Causes {
-		failMsg[i] = cause.Message
-	}
 	if onDeleteFunc != nil {
-		onDeleteFunc(strings.Join(failMsg, ", "))
+		onDeleteFunc(strings.Join(failMsgs, ", "))
 	}
 
 	return ssetClient.Delete(ctx, sset.GetName(), metav1.DeleteOptions{PropagationPolicy: new(metav1.DeletePropagationForeground)})
@@ -97,33 +92,44 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 // Invalid status because it modifies an immutable field. The cause shape is
 // version-dependent: "FieldValueForbidden" on "spec" through Kubernetes v1.36,
 // and one "FieldValueInvalid" cause per immutable field from v1.37 onwards.
+// When the function returns true, the second return value holds the reason(s)
+// why the update failed.
 //
 // A 422 status code can also result from admission plugins (e.g.
 // ValidatingAdmissionPolicy) or webhooks rejecting the update. Only
 // delete the StatefulSet when the error is caused by the modification of
 // an immutable field.
-func isImmutableFieldError(sErr *apierrors.StatusError) bool {
+func isImmutableFieldError(err error) (bool, []string) {
+	sErr, ok := err.(*apierrors.StatusError)
+	if !ok {
+		return false, nil
+	}
+
 	if sErr.ErrStatus.Code != 422 || sErr.ErrStatus.Reason != metav1.StatusReasonInvalid {
-		return false
+		return false, nil
 	}
 
 	if sErr.ErrStatus.Details == nil {
-		return false
+		return false, nil
 	}
 
+	immutable := false
+	failMsgs := make([]string, 0, len(sErr.ErrStatus.Details.Causes))
 	for _, cause := range sErr.ErrStatus.Details.Causes {
+		failMsgs = append(failMsgs, cause.Message)
+
 		if cause.Type == metav1.CauseTypeForbidden && cause.Field == "spec" {
-			return true
+			immutable = true
 		}
 
 		if cause.Type == metav1.CauseTypeFieldValueInvalid &&
 			strings.HasPrefix(cause.Field, "spec.") &&
 			strings.Contains(cause.Message, apivalidation.FieldImmutableErrorMsg) {
-			return true
+			immutable = true
 		}
 	}
 
-	return false
+	return immutable, failMsgs
 }
 
 // updateStatefulSet updates a StatefulSet resource preserving custom labels and annotations from the current resource.
