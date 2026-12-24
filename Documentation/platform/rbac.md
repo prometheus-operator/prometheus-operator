@@ -175,7 +175,7 @@ rules:
 
 > Note: A cluster admin is required to create this `ClusterRole` and create a `ClusterRoleBinding` or `RoleBinding` to the `ServiceAccount` used by the Prometheus Operator `Pod`. The `ServiceAccount` used by the Prometheus Operator `Pod` can be specified in the `Deployment` object used to deploy it.
 
-The Prometheus Operator watches its custom resources, so it needs `get`, `list` and `watch` on all of them:
+The Prometheus Operator needs `get`, `list` and `watch` permissions on the custom resources it reconciles:
 
 * `alertmanagers`
 * `alertmanagerconfigs`
@@ -188,17 +188,21 @@ The Prometheus Operator watches its custom resources, so it needs `get`, `list` 
 * `servicemonitors`
 * `thanosrulers`
 
-It never creates, updates or deletes these objects. It writes their `status` subresource, and it patches `alertmanagers`, `prometheusagents`, `prometheuses` and `thanosrulers` to add and remove the finalizer it uses to clean up status on deletion. The `update` permission on `<resource>/finalizers` is needed when the [OwnerReferencesPermissionEnforcement](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#ownerreferencespermissionenforcement) admission controller is enabled (for example on OpenShift), because the operator sets `blockOwnerDeletion` on the objects it creates.
+It never creates, updates or deletes these objects. It writes their `status` subresource, and it patches `alertmanagers`, `prometheusagents`, `prometheuses` and `thanosrulers` to add and remove the finalizer used to clean up the status of configuration resources upon deletion. The `update` permission on `<resource>/finalizers` is needed when the [OwnerReferencesPermissionEnforcement](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#ownerreferencespermissionenforcement) admission controller is enabled (for example on OpenShift), because the operator sets `blockOwnerDeletion` on the objects it creates.
 
 The operator materializes Alertmanager, Prometheus, PrometheusAgent and ThanosRuler objects as `statefulsets`, therefore all changes to these objects result in a change to the matching `statefulsets`, which means all actions must be permitted.
 
 Additionally as the Prometheus Operator generates configurations, it needs to `get`, `list`, `watch`, `create`, `update` and `delete` `configmaps` and `secrets`.
 
-The operator needs to `list pods` to compute the replica counts in the status of the workload resources. When the operator runs with `--repair-policy-for-statefulsets=evict` it also needs `create` on `pods/eviction`, and with `--repair-policy-for-statefulsets=delete` it needs `delete` on `pods`. These rules are not part of the `ClusterRole` above, which matches the default policy (`none`).
+The operator needs to `list` `pods` to compute the replica counts in the status of the workload resources. When the operator runs with `--repair-policy-for-statefulsets=evict` it also needs `create` on `pods/eviction`, and with `--repair-policy-for-statefulsets=delete` it needs `delete` on `pods`. These rules are not part of the `ClusterRole` above, which matches the default policy (`none`).
 
-The Prometheus Operator reconciles `services` called `prometheus-operated`, `alertmanager-operated` and `thanos-ruler-operated`, which are used as governing `Service`s for the `StatefulSet`s. To perform this reconciliation it needs the permission to `get`, `create`, `update` and `delete` these `services`.
+The Prometheus Operator reconciles `services` called `prometheus-operated`, `alertmanager-operated` and `thanos-ruler-operated`, which are used as governing `Service`s for the `StatefulSet`s, unless a custom governing service is set in `spec.serviceName`. To perform this reconciliation it needs the permission to `get`, `create`, `update` and `delete` these `services`.
 
-As the kubelet is currently not self-hosted, the Prometheus Operator has a feature to synchronize the IPs of the kubelets into an `Endpoints` object, which requires access to `list` and `watch` of `nodes` (kubelets) and `get`, `create`, `update` and `delete` for the `endpoints` resource. When the operator runs with `--kubelet-endpointslice=true`, it also needs `get`, `list`, `create`, `update` and `delete` on `endpointslices` in the `discovery.k8s.io` API group.
+Optionally the Prometheus Operator has a feature to synchronize the IP addresses of the kubelets into `Endpoints` and/or `EndpointSlice` objects. It then requires:
+
+* `list` and `watch` of `nodes` (kubelets).
+* `get`, `create`, `update` and `delete` for the `endpoints` resources when the operator runs with `--kubelet-endpoints=true`.
+* `get`, `list`, `create`, `update` and `delete` on `endpointslices` in the `discovery.k8s.io` API group when the operator runs with `--kubelet-endpointslice=true`.
 
 ## Prometheus RBAC
 
