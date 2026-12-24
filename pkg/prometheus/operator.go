@@ -231,6 +231,10 @@ func (cg *ConfigGenerator) validateRemoteWriteSpec(spec monitoringv1.RemoteWrite
 		return err
 	}
 
+	if err := validateRemoteTimeout(spec.RemoteTimeout); err != nil {
+		return err
+	}
+
 	if err := validateQueueConfig(spec.QueueConfig); err != nil {
 		return fmt.Errorf("queueConfig: %w", err)
 	}
@@ -280,6 +284,26 @@ func validateRemoteHeaders(headers map[string]string) error {
 		if reservedRemoteHeaders.Has(h) {
 			return fmt.Errorf("headers: %q is a reserved header and can't be set", header)
 		}
+	}
+
+	return nil
+}
+
+// validateRemoteTimeout returns an error if the timeout of a remote write or
+// remote read configuration isn't greater than zero. Every request would fail
+// with such a timeout.
+func validateRemoteTimeout(timeout *monitoringv1.NonEmptyDuration) error {
+	if timeout == nil {
+		return nil
+	}
+
+	d, err := model.ParseDuration(string(*timeout))
+	if err != nil {
+		return fmt.Errorf("invalid remoteTimeout: %w", err)
+	}
+
+	if d <= 0 {
+		return fmt.Errorf("remoteTimeout (%s) must be greater than 0", *timeout)
 	}
 
 	return nil

@@ -76,7 +76,7 @@ type RemoteWriteSpecApplyConfiguration struct {
 	// It requires Prometheus >= v2.40.0 or Thanos >= v0.30.0.
 	SendNativeHistograms *bool `json:"sendNativeHistograms,omitempty"`
 	// remoteTimeout defines the timeout for requests to the remote write endpoint.
-	RemoteTimeout *monitoringv1.Duration `json:"remoteTimeout,omitempty"`
+	RemoteTimeout *monitoringv1.NonEmptyDuration `json:"remoteTimeout,omitempty"`
 	// headers defines the custom HTTP headers to be sent along with each remote write request.
 	// Be aware that headers that are set by Prometheus itself can't be overwritten.
 	//
@@ -217,7 +217,7 @@ func (b *RemoteWriteSpecApplyConfiguration) WithSendNativeHistograms(value bool)
 // WithRemoteTimeout sets the RemoteTimeout field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RemoteTimeout field is set to the value of the last call.
-func (b *RemoteWriteSpecApplyConfiguration) WithRemoteTimeout(value monitoringv1.Duration) *RemoteWriteSpecApplyConfiguration {
+func (b *RemoteWriteSpecApplyConfiguration) WithRemoteTimeout(value monitoringv1.NonEmptyDuration) *RemoteWriteSpecApplyConfiguration {
 	b.RemoteTimeout = &value
 	return b
 }
