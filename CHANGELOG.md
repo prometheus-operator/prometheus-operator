@@ -1,6 +1,46 @@
-## UNRELEASED
+## 0.96.0 / 2026-12-14
 
-* [FEATURE] Add `autoGomemlimit` field to the `Alertmanager` CRD to configure the `--auto-gomemlimit` command-line flags. It requires Alertmanager >= v0.35.0.
+> [!NOTE]
+> Support for Prometheus v2 will be dropped after two more releases, see https://github.com/prometheus-operator/prometheus-operator/issues/9002.
+
+* [CHANGE] Promote the `StatusForConfigurationResources` feature gate to Beta. It is now enabled by default, so the operator updates the status subresource of configuration resources unless the gate is explicitly disabled. #8999
+* [CHANGE] Update the PromQL parser to v3.16.0 which enables duration expressions as well as smoothed and anchored range selector modifiers by default with no way to disable them. In addition the `duration-expression-parsing` and `extended-range-selectors` values for the `--promql-options` argument of the admission webhook are deprecated and may be removed in a future version. It is highly recommended to upgrade Prometheus resources to a version >= v3.16.0 since older versions may reject rules using these features. #9070
+* [FEATURE] Add `autoGomemlimit` field to the `Alertmanager` CRD to configure the `--auto-gomemlimit` command-line flag. It requires Alertmanager >= v0.35.0. #8978
+* [FEATURE] Add `corsOrigin` field to the `Alertmanager` CRD to configure the `--web.cors.origin` flag. It requires Alertmanager >= v0.34.2. #8933
+* [FEATURE] Add `ruleConfigMapsMinimumCount` field to the `Prometheus` CRD. It reserves rule ConfigMap volume mounts so a Pod rollout is not required when the number of generated rule ConfigMaps changes within that minimum. #8927
+* [FEATURE] Add `postUpdatesToThread` field to the Slack receiver in the `AlertmanagerConfig` CRD. #8986
+* [FEATURE] Add `messageText` field to the Rocket.Chat receiver in the `AlertmanagerConfig` CRD. It requires Alertmanager >= v0.35.0. #8995
+* [FEATURE] Add `serviceName` field to SigV4 configuration for remote-write endpoints. It requires Prometheus >= v3.5.0 or Thanos >= v0.40.0. #8831
+* [FEATURE] Add `mode` field to remote-write configuration for Remote Write 2.0. It requires Prometheus >= v3.17.0. #9028
+* [FEATURE] Add `shardByLabels` field to remote-write `queueConfig`. It requires Prometheus >= v3.17.0 and is not supported by Thanos. #9079 #9097
+* [FEATURE] Add `googleIAM` authentication to remote-write configuration. It requires Prometheus >= v2.55.0 or Thanos >= v0.37.0. #9027
+* [ENHANCEMENT] Support the `metadata` field for the incident.io receiver in the Alertmanager configuration Secret. It requires Alertmanager >= v0.35.0. #8979
+* [ENHANCEMENT] Support the `timeout` field for the Telegram receiver in the Alertmanager configuration Secret. It requires Alertmanager >= v0.35.0. #9049
+* [ENHANCEMENT] Support the `message_text` field for the Rocket.Chat receiver in the Alertmanager configuration Secret. It requires Alertmanager >= v0.35.0. #8980
+* [ENHANCEMENT] Add a readiness probe to the Thanos Ruler container. #9030
+* [ENHANCEMENT] Log missing permissions on startup when running with the `PrometheusAgentDaemonSet` feature gate enabled. #8998
+* [ENHANCEMENT] Support for unquoted UTF-8 names in `PrometheusRule` expressions (Prometheus only, it requires the `promql-unquoted-utf8-names` feature to be enabled) and in the admission webhook (`--promql-options=unquoted-utf8-names` argument). #9070
+* [BUGFIX] Probe Prometheus with `promtool` when `listenLocal` is enabled, so health checks succeed on distroless images. It requires Prometheus >= v2.44.0. #8672
+* [BUGFIX] Reject configmap/secret key references for TLS key, certificate and certificate authority which resolve to empty strings. #9056
+* [BUGFIX] Reject secret key references for OAuth2 client credentials which resolve to empty strings. #9047
+* [BUGFIX] Accept Alertmanager route label values that use templates Alertmanager itself accepts when loading configuration. #9020
+* [BUGFIX] Preserve empty `regex` values in generated relabel configurations. #9029
+* [BUGFIX] Drop the Telegram `message_thread_id` field for Alertmanager versions older than v0.28.0. #9026
+* [BUGFIX] Reconcile the StatefulSet owner reference when a `Prometheus`, `PrometheusAgent`, `Alertmanager`, or `ThanosRuler` resource is recreated while the previous StatefulSet still exists. #8961
+* [BUGFIX] Do not report a `Prometheus` resource as available while at least one of its StatefulSets is terminating. #8984
+* [BUGFIX] Reject reserved headers in remote-write and remote-read configurations. #8991
+* [BUGFIX] Reject duplicate names in remote-write and remote-read configurations. #8994
+* [BUGFIX] Validate `relabelConfigs` on remote-write endpoints. #8970
+* [BUGFIX] Do not mount an empty key Secret when the web TLS configuration uses `keyFile`. #8964
+* [BUGFIX] Return a clear error when `relabel_configs` in an additional scrape configuration is not a list. #8973
+* [BUGFIX] Reject MSTeams receivers with an empty webhook URL. #8958
+* [BUGFIX] Fix service discovery version checks for the `ScrapeConfig` CRD. #8983
+* [BUGFIX] Drop Discord receiver fields that the selected Alertmanager version does not support. #8965
+* [BUGFIX] Omit unset Rocket.Chat action fields that Alertmanager rejects when loading configuration. #9081
+* [BUGFIX] Reject invalid regular expressions in the matchers of the `AlertmanagerConfig` CRD. #9071
+* [BUGFIX] Accept `PrometheusRule` resources with PromQL expressions requiring specific features to be enabled in Prometheus. #9072
+* [BUGFIX] Keep rule ConfigMap volume names within 63 characters so long `Prometheus` or `ThanosRuler` names still produce valid pod specs. #9067
+* [BUGFIX] Reject remote-write `queueConfig` and `metadataConfig` settings that Prometheus rejects. #9025
 
 ## 0.95.2 / 2026-11-10
 

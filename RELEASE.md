@@ -16,36 +16,36 @@ Following [Prometheus](https://github.com/prometheus/prometheus/blob/main/RELEAS
 
 The release cycle for cutting releases is every 6 weeks
 
-| Release | Date of release (year-month-day) | Release shepherd                          |
-|---------|----------------------------------|-------------------------------------------|
-| v0.97   | 2027-01-06                       | **searching for volunteer**               |
-| v0.96   | 2026-11-25                       | **searching for volunteer**               |
-| v0.95   | 2026-10-14                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.94   | 2026-09-02                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.93   | 2026-07-22                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.92   | 2026-06-10                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.91   | 2026-04-29                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.90   | 2026-03-18                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.89   | 2026-02-04                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.88   | 2025-12-24                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.87   | 2025-11-12                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.86   | 2025-10-01                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.85   | 2025-08-20                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.84   | 2025-07-09                       | M Viswanath Sai (Github: @mviswanathsai)  |
-| v0.83   | 2025-05-28                       | M Viswanath Sai (Github: @mviswanathsai)  |
-| v0.82   | 2025-04-16                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.81   | 2025-03-05                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.80   | 2025-01-22                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.79   | 2024-12-11                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.78   | 2024-10-30                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.77   | 2024-09-18                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.76   | 2024-08-07                       | Nicolas Takashi (Github: @nicolastakashi) |
-| v0.75   | 2024-06-26                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.74   | 2024-05-15                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.73   | 2024-04-03                       | Jayapriya Pai (Github: @slashpai)         |
-| v0.72   | 2024-02-21                       | Arthur Sens (Github: @ArthurSens)         |
-| v0.71   | 2024-01-10                       | Simon Pasquier (GitHub: @simonpasquier)   |
-| v0.70   | 2023-11-29                       | Pawel Krupa (GitHub: @paulfantom)         |
+| Release | Date of release (year-month-day) | Release shepherd                         |
+|---------|----------------------------------|------------------------------------------|
+| v0.107  | 2028-03-20                       | **searching for volunteer**              |
+| v0.106  | 2028-02-07                       | **searching for volunteer**              |
+| v0.105  | 2027-12-27                       | **searching for volunteer**              |
+| v0.104  | 2027-11-15                       | **searching for volunteer**              |
+| v0.103  | 2027-10-04                       | **searching for volunteer**              |
+| v0.102  | 2027-08-23                       | **searching for volunteer**              |
+| v0.101  | 2027-07-12                       | **searching for volunteer**              |
+| v0.100  | 2027-05-31                       | **searching for volunteer**              |
+| v0.99   | 2027-04-19                       | **searching for volunteer**              |
+| v0.98   | 2027-03-08                       | Jayapriya Pai (Github: @slashpai)        |
+| v0.97   | 2027-01-25                       | Simon Pasquier (GitHub: @simonpasquier)  |
+| v0.96   | 2026-12-14                       | Jayapriya Pai (Github: @slashpai)        |
+| v0.95   | 2026-10-14                       | Simon Pasquier (GitHub: @simonpasquier)  |
+| v0.94   | 2026-09-02                       | Jayapriya Pai (Github: @slashpai)        |
+| v0.93   | 2026-07-22                       | Simon Pasquier (GitHub: @simonpasquier)  |
+| v0.92   | 2026-06-10                       | Jayapriya Pai (Github: @slashpai)        |
+| v0.91   | 2026-04-29                       | Simon Pasquier (GitHub: @simonpasquier)  |
+| v0.90   | 2026-03-18                       | Jayapriya Pai (Github: @slashpai)        |
+| v0.89   | 2026-02-04                       | Simon Pasquier (GitHub: @simonpasquier)  |
+| v0.88   | 2025-12-24                       | Jayapriya Pai (Github: @slashpai)        |
+| v0.87   | 2025-11-12                       | Simon Pasquier (GitHub: @simonpasquier)  |
+| v0.86   | 2025-10-01                       | Jayapriya Pai (Github: @slashpai)        |
+| v0.85   | 2025-08-20                       | Simon Pasquier (GitHub: @simonpasquier)  |
+| v0.84   | 2025-07-09                       | M Viswanath Sai (Github: @mviswanathsai) |
+| v0.83   | 2025-05-28                       | M Viswanath Sai (Github: @mviswanathsai) |
+| v0.82   | 2025-04-16                       | Jayapriya Pai (Github: @slashpai)        |
+| v0.81   | 2025-03-05                       | Simon Pasquier (GitHub: @simonpasquier)  |
+| v0.80   | 2025-01-22                       | Jayapriya Pai (Github: @slashpai)        |
 
 If any of the maintainers is interested in volunteering please create a pull request against the [prometheus-operator/prometheus-operator](https://github.com/prometheus-operator/prometheus-operator) repository and propose yourself for the release series of your choice.
 
@@ -160,12 +160,12 @@ We have observed in the past that if we create a draft release and publish it la
 
 Go to https://github.com/prometheus-operator/prometheus-operator/releases/new, associate the new release with the before pushed tag, paste in changes made to `CHANGELOG.md` and click "Publish release".
 
-Once release is published, [release job](https://github.com/prometheus-operator/prometheus-operator/actions/workflows/release.yaml) will be triggered to upload assets to the newly created release.
+Once release is published, the [release workflow](https://github.com/prometheus-operator/prometheus-operator/actions/workflows/release.yaml) uploads assets to the newly created release. The [update website workflow](https://github.com/prometheus-operator/prometheus-operator/actions/workflows/update-website.yaml) opens a pull request to publish that version on the website.
 
 For patch releases, submit a pull request to merge back the release branch into the `main` branch.
 
 ## Update website
 
-Bump the operator's version in the [website](https://github.com/prometheus-operator/website/blob/main/data/prometheusOperator.json) repository.
+Review and merge the website pull request opened by the [update website](https://github.com/prometheus-operator/prometheus-operator/actions/workflows/update-website.yaml) workflow. If it did not run, trigger it manually with the release version.
 
 Take a breath. You're done releasing.

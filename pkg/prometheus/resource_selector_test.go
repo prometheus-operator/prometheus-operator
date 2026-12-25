@@ -27,7 +27,6 @@ import (
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/kubernetes/fake"
 	"k8s.io/client-go/tools/cache"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -2719,7 +2718,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 				sc.DNSSDConfigs = []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeA),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeA),
 					},
 				}
 			},
@@ -2732,7 +2731,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 				sc.DNSSDConfigs = []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeMX),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeMX),
 						Port:  new(int32(9900)),
 					},
 				}
@@ -2746,7 +2745,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 				sc.DNSSDConfigs = []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeA),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeA),
 						Port:  new(int32(9900)),
 					},
 				}
@@ -2760,7 +2759,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 				sc.DNSSDConfigs = []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeA),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeA),
 						Port:  new(int32(9900)),
 					},
 				}
@@ -2773,7 +2772,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 				sc.DNSSDConfigs = []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeNS),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeNS),
 						Port:  new(int32(9900)),
 					},
 				}
@@ -2787,7 +2786,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 				sc.DNSSDConfigs = []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeMX),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeMX),
 						Port:  new(int32(9900)),
 					},
 				}
@@ -2801,7 +2800,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 				sc.DNSSDConfigs = []monitoringv1alpha1.DNSSDConfig{
 					{
 						Names: []string{"node.demo.do.prometheus.io"},
-						Type:  ptr.To(monitoringv1alpha1.DNSRecordTypeA),
+						Type:  new(monitoringv1alpha1.DNSRecordTypeA),
 						Port:  new(int32(9900)),
 					},
 				}
@@ -2931,7 +2930,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 								},
 							},
 						},
-						RefreshInterval: ptr.To(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.Duration("30s")),
 						EnableHTTP2:     new(true),
 					},
 				}
@@ -3010,7 +3009,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeOAuth),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeOAuth),
 						TenantID:             new("BBBB222B-B2B2-2B22-B222-2BB2222BB2B2"),
 						ClientID:             new("333333CC-3C33-3333-CCC3-33C3CCCCC33C"),
 					},
@@ -3023,7 +3022,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeOAuth),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeOAuth),
 						ClientID:             new("333333CC-3C33-3333-CCC3-33C3CCCCC33C"),
 						ClientSecret: &corev1.SecretKeySelector{
 							LocalObjectReference: corev1.LocalObjectReference{
@@ -3041,7 +3040,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeOAuth),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeOAuth),
 						TenantID:             new("BBBB222B-B2B2-2B22-B222-2BB2222BB2B2"),
 						ClientSecret: &corev1.SecretKeySelector{
 							LocalObjectReference: corev1.LocalObjectReference{
@@ -3059,7 +3058,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
 					},
 				}
 			},
@@ -3070,7 +3069,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 					},
 				}
 			},
@@ -3082,7 +3081,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeSDK),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
 					},
 				}
 			},
@@ -3094,7 +3093,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
 						ResourceGroup:        new("my-resource-group"),
 					},
 				}
@@ -3107,7 +3106,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
 						ResourceGroup:        new("my-resource-group"),
 					},
 				}
@@ -3183,7 +3182,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeWorkloadIdentity),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeWorkloadIdentity),
 					},
 				}
 			},
@@ -3195,7 +3194,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
 					{
-						AuthenticationMethod: ptr.To(monitoringv1alpha1.AuthMethodTypeWorkloadIdentity),
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeWorkloadIdentity),
 					},
 				}
 			},
@@ -4572,7 +4571,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 
 						Zone:       new("beijing-1"),
 						Port:       new(int32(23456)),
-						ApiURL:     ptr.To(monitoringv1alpha1.URL("https://api.scaleway.com/")),
+						ApiURL:     new(monitoringv1alpha1.URL("https://api.scaleway.com/")),
 						NameFilter: new("name"),
 						TagsFilter: []string{"aa", "bb"},
 					},

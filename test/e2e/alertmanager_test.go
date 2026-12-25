@@ -39,7 +39,6 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/util/wait"
 	certutil "k8s.io/client-go/util/cert"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -1191,7 +1190,7 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 						},
 						Key: testingSecretKey,
 					},
-					URL: ptr.To(monitoringv1alpha1.URL("https://pagerduty.example.com")),
+					URL: new(monitoringv1alpha1.URL("https://pagerduty.example.com")),
 				}},
 				SlackConfigs: []monitoringv1alpha1.SlackConfig{{
 					APIURL: &corev1.SecretKeySelector{
@@ -1304,7 +1303,7 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 					},
 				}},
 				TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{
-					APIURL: ptr.To(monitoringv1alpha1.URL("https://telegram.api.url")),
+					APIURL: new(monitoringv1alpha1.URL("https://telegram.api.url")),
 					BotToken: &corev1.SecretKeySelector{
 						LocalObjectReference: corev1.LocalObjectReference{
 							Name: telegramTestingSecret,
@@ -1335,7 +1334,7 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 					},
 				},
 				WebexConfigs: []monitoringv1alpha1.WebexConfig{{
-					APIURL:  ptr.To(monitoringv1alpha1.URL("https://webex.api.url")),
+					APIURL:  new(monitoringv1alpha1.URL("https://webex.api.url")),
 					RoomID:  "testingRoomID",
 					Message: new("testingMessage"),
 					HTTPConfig: &monitoringv1alpha1.HTTPConfig{
@@ -1369,7 +1368,7 @@ func testAlertmanagerConfigCRD(t *testing.T) {
 					Title: new("Alert"),
 				}},
 				RocketChatConfigs: []monitoringv1alpha1.RocketChatConfig{{
-					APIURL: ptr.To(monitoringv1alpha1.URL("https://rocketchat.api.url")),
+					APIURL: new(monitoringv1alpha1.URL("https://rocketchat.api.url")),
 					Token: corev1.SecretKeySelector{
 						Key:                  "token",
 						LocalObjectReference: corev1.LocalObjectReference{Name: "rocketchat"},
@@ -1885,35 +1884,35 @@ func testAlertmanagerConfigRouteValidation(t *testing.T) {
 			name: "valid-group-interval-seconds",
 			route: &monitoringv1alpha1.Route{
 				Receiver:      "e2e",
-				GroupInterval: ptr.To(monitoringv1.NonEmptyDuration("30s")),
+				GroupInterval: new(monitoringv1.NonEmptyDuration("30s")),
 			},
 		},
 		{
 			name: "valid-group-interval-minutes",
 			route: &monitoringv1alpha1.Route{
 				Receiver:      "e2e",
-				GroupInterval: ptr.To(monitoringv1.NonEmptyDuration("8m")),
+				GroupInterval: new(monitoringv1.NonEmptyDuration("8m")),
 			},
 		},
 		{
 			name: "valid-group-interval-complex",
 			route: &monitoringv1alpha1.Route{
 				Receiver:      "e2e",
-				GroupInterval: ptr.To(monitoringv1.NonEmptyDuration("1h10m15s")),
+				GroupInterval: new(monitoringv1.NonEmptyDuration("1h10m15s")),
 			},
 		},
 		{
 			name: "valid-group-interval-all-units",
 			route: &monitoringv1alpha1.Route{
 				Receiver:      "e2e",
-				GroupInterval: ptr.To(monitoringv1.NonEmptyDuration("1y2w3d4h5m6s7ms")),
+				GroupInterval: new(monitoringv1.NonEmptyDuration("1y2w3d4h5m6s7ms")),
 			},
 		},
 		{
 			name: "invalid-group-interval-missing-unit",
 			route: &monitoringv1alpha1.Route{
 				Receiver:      "e2e",
-				GroupInterval: ptr.To(monitoringv1.NonEmptyDuration("500")),
+				GroupInterval: new(monitoringv1.NonEmptyDuration("500")),
 			},
 			expectedError: true,
 		},
@@ -1921,7 +1920,7 @@ func testAlertmanagerConfigRouteValidation(t *testing.T) {
 			name: "invalid-group-interval-wrong-unit",
 			route: &monitoringv1alpha1.Route{
 				Receiver:      "e2e",
-				GroupInterval: ptr.To(monitoringv1.NonEmptyDuration("30sec")),
+				GroupInterval: new(monitoringv1.NonEmptyDuration("30sec")),
 			},
 			expectedError: true,
 		},
@@ -1929,7 +1928,7 @@ func testAlertmanagerConfigRouteValidation(t *testing.T) {
 			name: "invalid-group-interval-invalid-format",
 			route: &monitoringv1alpha1.Route{
 				Receiver:      "e2e",
-				GroupInterval: ptr.To(monitoringv1.NonEmptyDuration("invalid")),
+				GroupInterval: new(monitoringv1.NonEmptyDuration("invalid")),
 			},
 			expectedError: true,
 		},
@@ -1940,21 +1939,21 @@ func testAlertmanagerConfigRouteValidation(t *testing.T) {
 			name: "valid-repeat-interval-hours",
 			route: &monitoringv1alpha1.Route{
 				Receiver:       "e2e",
-				RepeatInterval: ptr.To(monitoringv1.NonEmptyDuration("4h")),
+				RepeatInterval: new(monitoringv1.NonEmptyDuration("4h")),
 			},
 		},
 		{
 			name: "valid-repeat-interval-complex",
 			route: &monitoringv1alpha1.Route{
 				Receiver:       "e2e",
-				RepeatInterval: ptr.To(monitoringv1.NonEmptyDuration("2d12h30m")),
+				RepeatInterval: new(monitoringv1.NonEmptyDuration("2d12h30m")),
 			},
 		},
 		{
 			name: "invalid-repeat-interval-missing-unit",
 			route: &monitoringv1alpha1.Route{
 				Receiver:       "e2e",
-				RepeatInterval: ptr.To(monitoringv1.NonEmptyDuration("3600")),
+				RepeatInterval: new(monitoringv1.NonEmptyDuration("3600")),
 			},
 			expectedError: true,
 		},
@@ -1962,7 +1961,7 @@ func testAlertmanagerConfigRouteValidation(t *testing.T) {
 			name: "invalid-repeat-interval-wrong-unit",
 			route: &monitoringv1alpha1.Route{
 				Receiver:       "e2e",
-				RepeatInterval: ptr.To(monitoringv1.NonEmptyDuration("4hrs")),
+				RepeatInterval: new(monitoringv1.NonEmptyDuration("4hrs")),
 			},
 			expectedError: true,
 		},
@@ -1973,8 +1972,8 @@ func testAlertmanagerConfigRouteValidation(t *testing.T) {
 			name: "valid-both-intervals",
 			route: &monitoringv1alpha1.Route{
 				Receiver:       "e2e",
-				GroupInterval:  ptr.To(monitoringv1.NonEmptyDuration("5m")),
-				RepeatInterval: ptr.To(monitoringv1.NonEmptyDuration("4h")),
+				GroupInterval:  new(monitoringv1.NonEmptyDuration("5m")),
+				RepeatInterval: new(monitoringv1.NonEmptyDuration("4h")),
 			},
 		},
 		//
@@ -2293,9 +2292,9 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
 				},
 				Key: "apikey",
 			},
-			PagerdutyURL: ptr.To(monitoringv1.URL("https://pagerduty.url")),
+			PagerdutyURL: new(monitoringv1.URL("https://pagerduty.url")),
 			TelegramConfig: &monitoringv1.GlobalTelegramConfig{
-				APIURL: ptr.To(monitoringv1.URL("https://telegram.api.url")),
+				APIURL: new(monitoringv1.URL("https://telegram.api.url")),
 				BotToken: &corev1.SecretKeySelector{
 					LocalObjectReference: corev1.LocalObjectReference{
 						Name: "telegram",
@@ -2304,7 +2303,7 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
 				},
 			},
 			WeChatConfig: &monitoringv1.GlobalWeChatConfig{
-				APIURL: ptr.To(monitoringv1.URL("https://wechat.api.url")),
+				APIURL: new(monitoringv1.URL("https://wechat.api.url")),
 				APISecret: &corev1.SecretKeySelector{
 					LocalObjectReference: corev1.LocalObjectReference{
 						Name: "wechat",
@@ -2314,7 +2313,7 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
 				APICorpID: new("abc123"),
 			},
 			VictorOpsConfig: &monitoringv1.GlobalVictorOpsConfig{
-				APIURL: ptr.To(monitoringv1.URL("https://victorops.api.url")),
+				APIURL: new(monitoringv1.URL("https://victorops.api.url")),
 				APIKey: &corev1.SecretKeySelector{
 					LocalObjectReference: corev1.LocalObjectReference{
 						Name: "victorops",
@@ -2323,10 +2322,10 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
 				},
 			},
 			JiraConfig: &monitoringv1.GlobalJiraConfig{
-				APIURL: ptr.To(monitoringv1.URL("https://jira.api.url")),
+				APIURL: new(monitoringv1.URL("https://jira.api.url")),
 			},
 			RocketChatConfig: &monitoringv1.GlobalRocketChatConfig{
-				APIURL: ptr.To(monitoringv1.URL("https://rocketchat.api.url")),
+				APIURL: new(monitoringv1.URL("https://rocketchat.api.url")),
 				Token: &corev1.SecretKeySelector{
 					LocalObjectReference: corev1.LocalObjectReference{
 						Name: "rocketchat",
@@ -2341,7 +2340,7 @@ func testUserDefinedAlertmanagerConfigFromCustomResource(t *testing.T) {
 				},
 			},
 			WebexConfig: &monitoringv1.GlobalWebexConfig{
-				APIURL: ptr.To(monitoringv1.URL("https://webex.api.url")),
+				APIURL: new(monitoringv1.URL("https://webex.api.url")),
 			},
 			MattermostConfig: &monitoringv1.GlobalMattermostConfig{
 				WebhookURL: &corev1.SecretKeySelector{
@@ -3074,7 +3073,7 @@ func testAlertmanagerCRDValidation(t *testing.T) {
 			name: "valid-dns-policy-and-config",
 			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
 				Replicas:  &replicas,
-				DNSPolicy: ptr.To(monitoringv1.DNSPolicy("ClusterFirst")),
+				DNSPolicy: new(monitoringv1.DNSPolicy("ClusterFirst")),
 				DNSConfig: &monitoringv1.PodDNSConfig{
 					Nameservers: []string{"8.8.8.8"},
 					Options: []monitoringv1.PodDNSConfigOption{
@@ -3091,7 +3090,7 @@ func testAlertmanagerCRDValidation(t *testing.T) {
 			name: "invalid-dns-policy",
 			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
 				Replicas:  &replicas,
-				DNSPolicy: ptr.To(monitoringv1.DNSPolicy("InvalidPolicy")),
+				DNSPolicy: new(monitoringv1.DNSPolicy("InvalidPolicy")),
 			},
 			expectedError: true,
 		},
@@ -3099,7 +3098,7 @@ func testAlertmanagerCRDValidation(t *testing.T) {
 			name: "valid-dns-config",
 			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
 				Replicas:  &replicas,
-				DNSPolicy: ptr.To(monitoringv1.DNSPolicy("ClusterFirst")),
+				DNSPolicy: new(monitoringv1.DNSPolicy("ClusterFirst")),
 				DNSConfig: &monitoringv1.PodDNSConfig{
 					Nameservers: []string{"8.8.4.4"},
 					Searches:    []string{"svc.cluster.local"},
@@ -3121,7 +3120,7 @@ func testAlertmanagerCRDValidation(t *testing.T) {
 			name: "invalid-dns-config-nameservers",
 			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
 				Replicas:  &replicas,
-				DNSPolicy: ptr.To(monitoringv1.DNSPolicy("ClusterFirst")),
+				DNSPolicy: new(monitoringv1.DNSPolicy("ClusterFirst")),
 				DNSConfig: &monitoringv1.PodDNSConfig{
 					Nameservers: []string{""}, // Empty string violates MinLength constraint
 				},
@@ -3132,7 +3131,7 @@ func testAlertmanagerCRDValidation(t *testing.T) {
 			name: "invalid-dns-config-options",
 			alertmanagerSpec: monitoringv1.AlertmanagerSpec{
 				Replicas:  &replicas,
-				DNSPolicy: ptr.To(monitoringv1.DNSPolicy("ClusterFirst")),
+				DNSPolicy: new(monitoringv1.DNSPolicy("ClusterFirst")),
 				DNSConfig: &monitoringv1.PodDNSConfig{
 					Options: []monitoringv1.PodDNSConfigOption{
 						{

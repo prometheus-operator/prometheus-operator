@@ -58,7 +58,6 @@ const (
 	clusterTLSConfigDir                = "/etc/alertmanager/cluster_tls_config"
 	alertmanagerConfigVolumeName       = "config-volume"
 	alertmanagerConfigDir              = "/etc/alertmanager/config"
-	alertmanagerConfigOutVolumeName    = "config-out"
 	alertmanagerConfigOutDir           = "/etc/alertmanager/config_out"
 	alertmanagerConfigFile             = "alertmanager.yaml"
 	alertmanagerConfigFileCompressed   = "alertmanager.yaml.gz"
@@ -342,7 +341,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 
 		if !limits.MaxPerSilenceBytes.IsEmpty() {
 			vBytes, _ := units.ParseBase2Bytes(string(*limits.MaxPerSilenceBytes))
-			amArgs = append(amArgs, monitoringv1.Argument{Name: "silences.max-per-silence-bytes", Value: fmt.Sprintf("%d", int64(vBytes))})
+			amArgs = append(amArgs, monitoringv1.Argument{Name: "silences.max-silence-size-bytes", Value: fmt.Sprintf("%d", int64(vBytes))})
 		}
 	}
 
@@ -546,15 +545,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			},
 		},
 		tlsSecrets.Volume(tlsAssetsVolumeName),
-		{
-			Name: alertmanagerConfigOutVolumeName,
-			VolumeSource: corev1.VolumeSource{
-				EmptyDir: &corev1.EmptyDirVolumeSource{
-					// tmpfs is used here to avoid writing sensitive data into disk.
-					Medium: corev1.StorageMediumMemory,
-				},
-			},
-		},
+		operator.ConfigOutVolume(),
 	}
 
 	volName := volumeName(a.Name)
@@ -569,11 +560,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			Name:      alertmanagerConfigVolumeName,
 			MountPath: alertmanagerConfigDir,
 		},
-		{
-			Name:      alertmanagerConfigOutVolumeName,
-			ReadOnly:  true,
-			MountPath: alertmanagerConfigOutDir,
-		},
+		operator.ConfigOutVolumeMount(alertmanagerConfigOutDir, true),
 		{
 			Name:      tlsAssetsVolumeName,
 			ReadOnly:  true,
@@ -595,10 +582,7 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			MountPath: alertmanagerConfigDir,
 			ReadOnly:  true,
 		},
-		{
-			Name:      alertmanagerConfigOutVolumeName,
-			MountPath: alertmanagerConfigOutDir,
-		},
+		operator.ConfigOutVolumeMount(alertmanagerConfigOutDir, false),
 	}
 
 	amCfg := a.Spec.AlertmanagerConfiguration

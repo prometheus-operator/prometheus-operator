@@ -121,7 +121,14 @@ func NewPrometheusRuleSelector(ruleFormat RuleConfigurationFormat, version strin
 	}, nil
 }
 
+// generateRulesConfiguration enforces the namespace label (if configured),
+// validates the rule and returns its serialized configuration.
 func (prs *PrometheusRuleSelector) generateRulesConfiguration(promRule *monitoringv1.PrometheusRule) (string, error) {
+	p := parser.NewParser(prs.parserOptions)
+	if err := prs.nsLabeler.EnforceNamespaceLabel(promRule, p); err != nil {
+		return "", fmt.Errorf("failed to enforce namespace label: %w", err)
+	}
+
 	logger := prs.logger.With("prometheusrule", promRule.Name, "prometheusrule-namespace", promRule.Namespace)
 	promRuleSpec := promRule.Spec
 
@@ -158,6 +165,7 @@ func (prs *PrometheusRuleSelector) sanitizePrometheusRulesSpec(promRuleSpec moni
 	minVersionLimits := semver.MustParse("2.31.0")
 	minVersionQueryOffset := semver.MustParse("2.53.0")
 	minVersionRuleGroupLabels := semver.MustParse("3.0.0")
+	minVersionRuleMetadata := semver.MustParse("3.17.0")
 	component := "Prometheus"
 
 	if prs.ruleFormat == ThanosFormat {
@@ -193,6 +201,19 @@ func (prs *PrometheusRuleSelector) sanitizePrometheusRulesSpec(promRuleSpec moni
 			if promRuleSpec.Groups[i].Rules[j].KeepFiringFor != nil && prs.version.LT(minVersionKeepFiringFor) {
 				promRuleSpec.Groups[i].Rules[j].KeepFiringFor = nil
 				logger.Warn(fmt.Sprintf("ignoring 'keep_firing_for' not supported by %s", component), "minimum_version", minVersionKeepFiringFor)
+			}
+
+			if promRuleSpec.Groups[i].Rules[j].Metadata != nil {
+				if prs.ruleFormat == ThanosFormat {
+					promRuleSpec.Groups[i].Rules[j].Metadata = nil
+					logger.Warn("ignoring 'metadata' not supported by Thanos")
+				} else if prs.version.LT(minVersionRuleMetadata) {
+					promRuleSpec.Groups[i].Rules[j].Metadata = nil
+					logger.Warn(fmt.Sprintf("ignoring 'metadata' not supported by %s", component), "minimum_version", minVersionRuleMetadata)
+				} else {
+					// Prometheus only accepts lowercase metric types.
+					promRuleSpec.Groups[i].Rules[j].Metadata.Type = strings.ToLower(promRuleSpec.Groups[i].Rules[j].Metadata.Type)
+				}
 			}
 		}
 	}
@@ -256,28 +277,29 @@ func (prs *PrometheusRuleSelector) Select(namespaces []string) (PrometheusRuleSe
 		}
 	}
 
+	return prs.selectRules(promRules), nil
+}
+
+// selectRules validates the listed PrometheusRules and generates the rule
+// files for the valid ones. Every rule with a valid key is recorded in the
+// selection (accepted or rejected) so that metrics and status reporting
+// account for all of them.
+func (prs *PrometheusRuleSelector) selectRules(promRules map[string]*monitoringv1.PrometheusRule) PrometheusRuleSelection {
 	var (
 		marshalRules    = make(map[string]string, len(promRules))
 		rules           = make(TypedResourcesSelection[*monitoringv1.PrometheusRule], len(promRules))
 		namespacedNames = make([]string, 0, len(promRules))
+		accessor        = NewAccessor(prs.logger)
 	)
 
-	accessor := NewAccessor(prs.logger)
-
 	for ruleName, promRule := range promRules {
-		var err error
-		var content string
-		if err := prs.nsLabeler.EnforceNamespaceLabel(promRule); err != nil {
-			continue
-		}
-
 		k, ok := accessor.MetaNamespaceKey(promRule)
 		if !ok {
 			continue
 		}
 
 		var reason string
-		content, err = prs.generateRulesConfiguration(promRule)
+		content, err := prs.generateRulesConfiguration(promRule)
 		if err != nil {
 			prs.logger.Warn(
 				"skipping prometheusrule",
@@ -310,7 +332,7 @@ func (prs *PrometheusRuleSelector) Select(namespaces []string) (PrometheusRuleSe
 	return PrometheusRuleSelection{
 		selection: rules,
 		ruleFiles: marshalRules,
-	}, nil
+	}
 }
 
 // PrometheusRuleSyncer knows how to synchronize ConfigMaps holding

@@ -56,7 +56,7 @@ func main() {
 
 	flagset.Float64Var(&memlimitRatio, "auto-gomemlimit-ratio", defaultGOMemlimitRatio, "The ratio of reserved GOMEMLIMIT memory to the detected maximum container or system memory. The value should be greater than 0.0 and less than 1.0. Default: 0.0 (disabled).")
 	flagset.StringVar(&nameValidationScheme, "name-validation-scheme", defaultValidationScheme, "The name validation scheme to use ('legacy' or 'utf8').")
-	flagset.StringVar(&promqlOptionsStr, "promql-options", "", "Comma-separated list of PromQL parser options to enable. Valid values: experimental-functions, duration-expression-parsing, extended-range-selectors, binop-fill-modifiers.")
+	flagset.StringVar(&promqlOptionsStr, "promql-options", "", "Comma-separated list of PromQL parser options to enable. Valid values: experimental-functions, binop-fill-modifiers, unquoted-utf8-names.")
 
 	_ = flagset.Parse(os.Args[1:])
 
@@ -86,19 +86,24 @@ func main() {
 
 	var parserOptions parser.Options
 	for opt := range strings.SplitSeq(promqlOptionsStr, ",") {
-		switch strings.TrimSpace(opt) {
+		opt = strings.TrimSpace(opt)
+		switch opt {
 		case "":
-			// skip empty string (flag not set)
+			// skip empty string (flag not set).
 		case "experimental-functions":
 			parserOptions.EnableExperimentalFunctions = true
 		case "duration-expression-parsing":
-			parserOptions.ExperimentalDurationExpr = true
+			// The flag is enabled by default since Prometheus v3.14.0.
+			logger.Warn("deprecated -promql-options value, it is now a no-op", "value", opt)
 		case "extended-range-selectors":
-			parserOptions.EnableExtendedRangeSelectors = true
+			// The flag is enabled by default since Prometheus v3.16.0.
+			logger.Warn("deprecated -promql-options value, it is now a no-op", "value", opt)
+		case "unquoted-utf8-names":
+			parserOptions.EnableUnquotedUTF8Names = true
 		case "binop-fill-modifiers":
 			parserOptions.EnableBinopFillModifiers = true
 		default:
-			logger.Error("invalid -promql-options value", "value", opt, "supported", []string{"experimental-functions", "duration-expression-parsing", "extended-range-selectors", "binop-fill-modifiers"})
+			logger.Error("invalid -promql-options value", "value", opt, "supported", []string{"experimental-functions", "binop-fill-modifiers", "unquoted-utf8-names"})
 			os.Exit(1)
 		}
 	}

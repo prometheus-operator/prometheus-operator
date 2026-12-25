@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/blang/semver/v4"
+	"github.com/prometheus/alertmanager/config/common"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,7 +33,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
-	"k8s.io/utils/ptr"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -211,7 +211,7 @@ func TestCreateStatefulSetInputHashClusterTLSConfig(t *testing.T) {
 func allowAllFileSystemAM() *monitoringv1.Alertmanager {
 	return &monitoringv1.Alertmanager{
 		Spec: monitoringv1.AlertmanagerSpec{
-			AlertmanagerConfigFileSystemMode: ptr.To(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
+			AlertmanagerConfigFileSystemMode: new(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
 		},
 	}
 }
@@ -279,6 +279,82 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 				},
 			},
 			ok: true,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "route-with-valid-regexp-matcher",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+						Matchers: []monitoringv1alpha1.Matcher{
+							{
+								Name:      "severity",
+								Value:     "critical|warning",
+								MatchType: monitoringv1alpha1.MatchRegexp,
+							},
+						},
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+					}},
+				},
+			},
+			ok: true,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "route-with-invalid-regexp-matcher",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+						Matchers: []monitoringv1alpha1.Matcher{
+							{
+								Name:      "severity",
+								Value:     "(",
+								MatchType: monitoringv1alpha1.MatchRegexp,
+							},
+						},
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+					}},
+				},
+			},
+			ok: false,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "inhibit-rule-with-invalid-regexp-matcher",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					InhibitRules: []monitoringv1alpha1.InhibitRule{
+						{
+							SourceMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:      "alertname",
+									Value:     "(",
+									MatchType: monitoringv1alpha1.MatchRegexp,
+								},
+							},
+							TargetMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:  "alertname",
+									Value: "TargetDown",
+								},
+							},
+						},
+					},
+				},
+			},
+			ok: false,
 		},
 		{
 			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
@@ -593,7 +669,7 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 						WeChatConfigs: []monitoringv1alpha1.WeChatConfig{
 							{
 								CorpID: new("testingCorpID"),
-								APIURL: ptr.To(monitoringv1alpha1.URL("http://::invalid-url")),
+								APIURL: new(monitoringv1alpha1.URL("http://::invalid-url")),
 							},
 						},
 					}},
@@ -1443,6 +1519,35 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 		{
 			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
 				ObjectMeta: metav1.ObjectMeta{
+					Name:      "telegram-with-empty-bottoken",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						TelegramConfigs: []monitoringv1alpha1.TelegramConfig{
+							{
+								BotToken: &corev1.SecretKeySelector{
+									Key: "empty",
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "secret",
+									},
+								},
+								ChatID: 1234,
+							},
+						},
+					}},
+				},
+			},
+			version: &version26,
+			ok:      false,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
 					Name:      "telegram-with-bottoken-and-bottokenfile",
 					Namespace: "ns1",
 				},
@@ -1753,7 +1858,7 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 			if tc.version != nil {
 				amVersion = *tc.version
 			}
-			err := checkAlertmanagerConfigResource(context.Background(), allowAllFileSystemAM(), tc.amConfig, amVersion, store)
+			err := checkAlertmanagerConfigResource(context.Background(), &ConfigBuilder{am: allowAllFileSystemAM(), amVersion: amVersion, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, tc.amConfig)
 			if tc.ok {
 				require.NoError(t, err)
 				return
@@ -1853,51 +1958,51 @@ func TestCheckAlertmanagerConfigFileSystemAccess(t *testing.T) {
 	}{
 		{
 			name:    "AllowAll allows telegram file reference",
-			mode:    ptr.To(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
 			amc:     withFileRef,
 			wantErr: false,
 		},
 		{
 			name:    "AllowAll allows pushover file reference",
-			mode:    ptr.To(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.AllowAllAlertmanagerConfigFileSystemMode),
 			amc:     withPushoverFileRef,
 			wantErr: false,
 		},
 		{
 			name:    "DenyAll denies telegram file reference",
-			mode:    ptr.To(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
 			amc:     withFileRef,
 			wantErr: true,
 		},
 		{
 			name:    "DenyAll denies pushover file reference",
-			mode:    ptr.To(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
 			amc:     withPushoverFileRef,
 			wantErr: true,
 		},
 		{
 			name:    "DenyAll accepts config without file reference",
-			mode:    ptr.To(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
+			mode:    new(monitoringv1.DenyAllAlertmanagerConfigFileSystemMode),
 			amc:     withoutFileRef,
 			wantErr: false,
 		},
 		{
 			name:     "FromAlertmanagerConfigMatcherStrategy with None allows",
-			mode:     ptr.To(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
+			mode:     new(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
 			strategy: monitoringv1.NoneConfigMatcherStrategyType,
 			amc:      withFileRef,
 			wantErr:  false,
 		},
 		{
 			name:     "FromAlertmanagerConfigMatcherStrategy with OnNamespace denies non-global",
-			mode:     ptr.To(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
+			mode:     new(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
 			strategy: monitoringv1.OnNamespaceConfigMatcherStrategyType,
 			amc:      withFileRef,
 			wantErr:  true,
 		},
 		{
 			name:     "FromAlertmanagerConfigMatcherStrategy with OnNamespaceExcept denies other namespaces",
-			mode:     ptr.To(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
+			mode:     new(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode),
 			strategy: monitoringv1.OnNamespaceExceptForAlertmanagerNamespaceConfigMatcherStrategyType,
 			amc:      withFileRef,
 			wantErr:  true,
@@ -1912,7 +2017,7 @@ func TestCheckAlertmanagerConfigFileSystemAccess(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			am := newAM(tc.mode, tc.strategy)
-			err := checkAlertmanagerConfigResource(context.Background(), am, tc.amc, version, store)
+			err := checkAlertmanagerConfigResource(context.Background(), &ConfigBuilder{am: am, amVersion: version, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, tc.amc)
 			if tc.wantErr {
 				require.Error(t, err)
 				// The failure must wrap the filesystem denial sentinel error.
@@ -1924,10 +2029,10 @@ func TestCheckAlertmanagerConfigFileSystemAccess(t *testing.T) {
 	}
 
 	t.Run("OnNamespaceExcept allows Alertmanager namespace", func(t *testing.T) {
-		am := newAM(ptr.To(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode), monitoringv1.OnNamespaceExceptForAlertmanagerNamespaceConfigMatcherStrategyType)
+		am := newAM(new(monitoringv1.FromAlertmanagerConfigMatcherStrategyAlertmanagerConfigFileSystemMode), monitoringv1.OnNamespaceExceptForAlertmanagerNamespaceConfigMatcherStrategyType)
 		amc := withFileRef.DeepCopy()
 		amc.Namespace = am.Namespace
-		require.NoError(t, checkAlertmanagerConfigResource(context.Background(), am, amc, version, store))
+		require.NoError(t, checkAlertmanagerConfigResource(context.Background(), &ConfigBuilder{am: am, amVersion: version, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, amc))
 	})
 }
 
@@ -1987,7 +2092,7 @@ func TestCheckWebexAlertmanagerConfigEmptyCredentials(t *testing.T) {
 				},
 			}
 
-			err := checkAlertmanagerConfigResource(context.Background(), allowAllFileSystemAM(), config, version, store)
+			err := checkAlertmanagerConfigResource(context.Background(), &ConfigBuilder{am: allowAllFileSystemAM(), amVersion: version, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, config)
 			if tc.expectErr {
 				require.Error(t, err)
 				return
@@ -2144,7 +2249,7 @@ func TestCheckOpsGenieAlertmanagerConfig(t *testing.T) {
 			if tc.version != nil {
 				amVersion = *tc.version
 			}
-			err := checkAlertmanagerConfigResource(context.Background(), allowAllFileSystemAM(), tc.amConfig, amVersion, store)
+			err := checkAlertmanagerConfigResource(context.Background(), &ConfigBuilder{am: allowAllFileSystemAM(), amVersion: amVersion, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, tc.amConfig)
 			if tc.ok {
 				require.NoError(t, err)
 				return
@@ -2396,7 +2501,7 @@ func TestCheckDiscordAlertmanagerConfig(t *testing.T) {
 									LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
 									Key:                  "key1",
 								},
-								AvatarURL: ptr.To(monitoringv1alpha1.URL("https://example.com/avatar.png")),
+								AvatarURL: new(monitoringv1alpha1.URL("https://example.com/avatar.png")),
 							},
 						},
 					}},
@@ -2420,7 +2525,7 @@ func TestCheckDiscordAlertmanagerConfig(t *testing.T) {
 									LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
 									Key:                  "key1",
 								},
-								AvatarURL: ptr.To(monitoringv1alpha1.URL("https://example.com/avatar.png")),
+								AvatarURL: new(monitoringv1alpha1.URL("https://example.com/avatar.png")),
 							},
 						},
 					}},
@@ -2437,7 +2542,7 @@ func TestCheckDiscordAlertmanagerConfig(t *testing.T) {
 			if tc.version != nil {
 				amVersion = *tc.version
 			}
-			err := checkAlertmanagerConfigResource(context.Background(), allowAllFileSystemAM(), tc.amConfig, amVersion, store)
+			err := checkAlertmanagerConfigResource(context.Background(), &ConfigBuilder{am: allowAllFileSystemAM(), amVersion: amVersion, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, tc.amConfig)
 			if tc.ok {
 				require.NoError(t, err)
 				return
@@ -2533,7 +2638,7 @@ func TestCheckRocketChatAlertmanagerConfig(t *testing.T) {
 				amVersion = *tc.version
 			}
 
-			err := checkAlertmanagerConfigResource(context.Background(), allowAllFileSystemAM(), tc.amConfig, amVersion, store)
+			err := checkAlertmanagerConfigResource(context.Background(), &ConfigBuilder{am: allowAllFileSystemAM(), amVersion: amVersion, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, tc.amConfig)
 			if tc.ok {
 				require.NoError(t, err)
 				return
@@ -2876,7 +2981,7 @@ func TestCheckWebhookAlertmanagerConfig(t *testing.T) {
 			if tc.version != nil {
 				amVersion = *tc.version
 			}
-			err := checkAlertmanagerConfigResource(context.Background(), allowAllFileSystemAM(), tc.amConfig, amVersion, store)
+			err := checkAlertmanagerConfigResource(context.Background(), &ConfigBuilder{am: allowAllFileSystemAM(), amVersion: amVersion, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, tc.amConfig)
 			if tc.ok {
 				require.NoError(t, err)
 				return
@@ -3028,7 +3133,7 @@ func TestCheckSNSAlertmanagerConfig(t *testing.T) {
 			if tc.version != nil {
 				amVersion = *tc.version
 			}
-			err := checkAlertmanagerConfigResource(context.Background(), allowAllFileSystemAM(), tc.amConfig, amVersion, store)
+			err := checkAlertmanagerConfigResource(context.Background(), &ConfigBuilder{am: allowAllFileSystemAM(), amVersion: amVersion, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, tc.amConfig)
 			if tc.ok {
 				require.NoError(t, err)
 				return
@@ -3040,6 +3145,234 @@ func TestCheckSNSAlertmanagerConfig(t *testing.T) {
 				return
 			}
 			require.Error(t, err)
+		})
+	}
+}
+
+// globalWithDefaults returns a global configuration that provides every
+// default a receiver may leave unset, so that tests of the other checks don't
+// depend on it.
+func globalWithDefaults() *globalConfig {
+	return &globalConfig{
+		SMTPFrom:         "a@example.com",
+		SMTPSmarthost:    common.HostPort{Host: "smtp.example.com", Port: "25"},
+		SlackAPIURLFile:  "/etc/slack",
+		OpsGenieAPIKey:   "key",
+		VictorOpsAPIKey:  "key",
+		WeChatAPISecret:  "secret",
+		TelegramBotToken: "token",
+		WeChatAPICorpID:  "corp",
+	}
+}
+
+func TestCheckAlertmanagerConfigResourceGlobalFields(t *testing.T) {
+	amc := &monitoringv1alpha1.AlertmanagerConfig{
+		ObjectMeta: metav1.ObjectMeta{Name: "amc", Namespace: "ns"},
+		Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+			Receivers: []monitoringv1alpha1.Receiver{{
+				Name:         "r",
+				SlackConfigs: []monitoringv1alpha1.SlackConfig{{}},
+			}},
+		},
+	}
+
+	c := fake.NewSimpleClientset()
+	store := assets.NewStoreBuilder(c.CoreV1(), c.CoreV1())
+	version, err := semver.ParseTolerant(operator.DefaultAlertmanagerVersion)
+	require.NoError(t, err)
+
+	cb := &ConfigBuilder{am: allowAllFileSystemAM(), amVersion: version, store: store}
+	require.ErrorContains(t, checkAlertmanagerConfigResource(t.Context(), cb, amc), "slackConfigs[0]: apiURL")
+
+	cb.cfg = &alertmanagerConfig{Global: &globalConfig{SlackAPIURLFile: "/etc/slack"}}
+	require.NoError(t, checkAlertmanagerConfigResource(t.Context(), cb, amc))
+}
+
+func TestCheckGlobalConfigFields(t *testing.T) {
+	secret := &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "s"}, Key: "k"}
+
+	for _, tc := range []struct {
+		name     string
+		receiver monitoringv1alpha1.Receiver
+		global   *globalConfig
+		err      string
+	}{
+		{
+			name:     "slack without apiURL and without global",
+			receiver: monitoringv1alpha1.Receiver{SlackConfigs: []monitoringv1alpha1.SlackConfig{{}}},
+			err:      "slackConfigs[0]: apiURL",
+		},
+		{
+			name:     "slack with apiURL",
+			receiver: monitoringv1alpha1.Receiver{SlackConfigs: []monitoringv1alpha1.SlackConfig{{APIURL: secret}}},
+		},
+		{
+			name:     "slack with global api url file",
+			receiver: monitoringv1alpha1.Receiver{SlackConfigs: []monitoringv1alpha1.SlackConfig{{}}},
+			global:   &globalConfig{SlackAPIURLFile: "/etc/slack"},
+		},
+		{
+			name:     "opsgenie without apiKey and without global",
+			receiver: monitoringv1alpha1.Receiver{OpsGenieConfigs: []monitoringv1alpha1.OpsGenieConfig{{}}},
+			err:      "opsGenieConfigs[0]: apiKey",
+		},
+		{
+			name:     "opsgenie with global api key",
+			receiver: monitoringv1alpha1.Receiver{OpsGenieConfigs: []monitoringv1alpha1.OpsGenieConfig{{}}},
+			global:   &globalConfig{OpsGenieAPIKey: "key"},
+		},
+		{
+			name:     "victorops without apiKey and without global",
+			receiver: monitoringv1alpha1.Receiver{VictorOpsConfigs: []monitoringv1alpha1.VictorOpsConfig{{}}},
+			err:      "victorOpsConfigs[0]: apiKey",
+		},
+		{
+			name:     "victorops with global api key",
+			receiver: monitoringv1alpha1.Receiver{VictorOpsConfigs: []monitoringv1alpha1.VictorOpsConfig{{}}},
+			global:   &globalConfig{VictorOpsAPIKey: "key"},
+		},
+		{
+			name:     "wechat without apiSecret and without global",
+			receiver: monitoringv1alpha1.Receiver{WeChatConfigs: []monitoringv1alpha1.WeChatConfig{{CorpID: new("corp")}}},
+			err:      "weChatConfigs[0]: apiSecret",
+		},
+		{
+			name:     "wechat without corpID and without global",
+			receiver: monitoringv1alpha1.Receiver{WeChatConfigs: []monitoringv1alpha1.WeChatConfig{{APISecret: secret}}},
+			err:      "weChatConfigs[0]: corpID",
+		},
+		{
+			name:     "wechat with global secret and corp id",
+			receiver: monitoringv1alpha1.Receiver{WeChatConfigs: []monitoringv1alpha1.WeChatConfig{{}}},
+			global:   &globalConfig{WeChatAPISecret: "secret", WeChatAPICorpID: "corp"},
+		},
+		{
+			name:     "telegram without botToken and without global",
+			receiver: monitoringv1alpha1.Receiver{TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{ChatID: 1}}},
+			err:      "telegramConfigs[0]: botToken or botTokenFile",
+		},
+		{
+			name:     "telegram with botToken",
+			receiver: monitoringv1alpha1.Receiver{TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{ChatID: 1, BotToken: secret}}},
+		},
+		{
+			name:     "telegram with botTokenFile",
+			receiver: monitoringv1alpha1.Receiver{TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{ChatID: 1, BotTokenFile: new("/etc/token")}}},
+		},
+		{
+			name:     "telegram with global bot token file",
+			receiver: monitoringv1alpha1.Receiver{TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{ChatID: 1}}},
+			global:   &globalConfig{TelegramBotTokenFile: "/etc/token"},
+		},
+		{
+			name:     "email without smarthost and without global",
+			receiver: monitoringv1alpha1.Receiver{EmailConfigs: []monitoringv1alpha1.EmailConfig{{From: new("a@example.com")}}},
+			err:      "emailConfigs[0]: smarthost",
+		},
+		{
+			name:     "email without from and without global",
+			receiver: monitoringv1alpha1.Receiver{EmailConfigs: []monitoringv1alpha1.EmailConfig{{Smarthost: new("smtp.example.com:25")}}},
+			err:      "emailConfigs[0]: from",
+		},
+		{
+			name:     "email with global smarthost and from",
+			receiver: monitoringv1alpha1.Receiver{EmailConfigs: []monitoringv1alpha1.EmailConfig{{}}},
+			global:   &globalConfig{SMTPFrom: "a@example.com", SMTPSmarthost: common.HostPort{Host: "smtp.example.com", Port: "25"}},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.receiver.Name = "r"
+			amc := &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{Name: "amc", Namespace: "ns"},
+				Spec:       monitoringv1alpha1.AlertmanagerConfigSpec{Receivers: []monitoringv1alpha1.Receiver{tc.receiver}},
+			}
+
+			cb := &ConfigBuilder{cfg: &alertmanagerConfig{Global: tc.global}}
+
+			err := checkGlobalConfigFields(cb, amc)
+			if tc.err == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tc.err)
+		})
+	}
+}
+
+func TestCheckAlertmanagerConfigEmptySecrets(t *testing.T) {
+	version, err := semver.ParseTolerant(operator.DefaultAlertmanagerVersion)
+	require.NoError(t, err)
+
+	secret := &corev1.SecretKeySelector{
+		LocalObjectReference: corev1.LocalObjectReference{Name: "s"},
+		Key:                  "k",
+	}
+	emptySecret := &corev1.SecretKeySelector{
+		LocalObjectReference: corev1.LocalObjectReference{Name: "s"},
+		Key:                  "empty",
+	}
+
+	for _, tc := range []struct {
+		name      string
+		receiver  monitoringv1alpha1.Receiver
+		expectErr bool
+	}{
+		{
+			name:     "slack apiURL",
+			receiver: monitoringv1alpha1.Receiver{SlackConfigs: []monitoringv1alpha1.SlackConfig{{APIURL: secret}}},
+		},
+		{
+			name:      "slack empty apiURL",
+			receiver:  monitoringv1alpha1.Receiver{SlackConfigs: []monitoringv1alpha1.SlackConfig{{APIURL: emptySecret}}},
+			expectErr: true,
+		},
+		{
+			name:     "opsgenie apiKey",
+			receiver: monitoringv1alpha1.Receiver{OpsGenieConfigs: []monitoringv1alpha1.OpsGenieConfig{{APIKey: secret}}},
+		},
+		{
+			name:      "opsgenie empty apiKey",
+			receiver:  monitoringv1alpha1.Receiver{OpsGenieConfigs: []monitoringv1alpha1.OpsGenieConfig{{APIKey: emptySecret}}},
+			expectErr: true,
+		},
+		{
+			name:     "victorops apiKey",
+			receiver: monitoringv1alpha1.Receiver{VictorOpsConfigs: []monitoringv1alpha1.VictorOpsConfig{{APIKey: secret, RoutingKey: "rk"}}},
+		},
+		{
+			name:      "victorops empty apiKey",
+			receiver:  monitoringv1alpha1.Receiver{VictorOpsConfigs: []monitoringv1alpha1.VictorOpsConfig{{APIKey: emptySecret, RoutingKey: "rk"}}},
+			expectErr: true,
+		},
+		{
+			name:     "wechat apiSecret",
+			receiver: monitoringv1alpha1.Receiver{WeChatConfigs: []monitoringv1alpha1.WeChatConfig{{APISecret: secret}}},
+		},
+		{
+			name:      "wechat empty apiSecret",
+			receiver:  monitoringv1alpha1.Receiver{WeChatConfigs: []monitoringv1alpha1.WeChatConfig{{APISecret: emptySecret}}},
+			expectErr: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := fake.NewClientset(&corev1.Secret{
+				ObjectMeta: metav1.ObjectMeta{Name: "s", Namespace: "ns"},
+				Data:       map[string][]byte{"k": []byte("https://example.com/value"), "empty": {}},
+			})
+			store := assets.NewStoreBuilder(c.CoreV1(), c.CoreV1())
+
+			tc.receiver.Name = "r"
+			amc := &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{Namespace: "ns"},
+				Spec:       monitoringv1alpha1.AlertmanagerConfigSpec{Receivers: []monitoringv1alpha1.Receiver{tc.receiver}},
+			}
+
+			err := checkAlertmanagerConfigResource(t.Context(), &ConfigBuilder{am: allowAllFileSystemAM(), amVersion: version, store: store, cfg: &alertmanagerConfig{Global: globalWithDefaults()}}, amc)
+			if tc.expectErr {
+				require.ErrorContains(t, err, "value cannot be empty")
+				return
+			}
+			require.NoError(t, err)
 		})
 	}
 }

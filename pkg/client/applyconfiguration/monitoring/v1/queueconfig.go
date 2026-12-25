@@ -30,8 +30,12 @@ type QueueConfigApplyConfiguration struct {
 	// dropping them.
 	Capacity *int `json:"capacity,omitempty"`
 	// minShards defines the minimum number of shards, i.e. amount of concurrency.
+	//
+	// If unset or zero, the operator assumes 1.
 	MinShards *int `json:"minShards,omitempty"`
 	// maxShards defines the maximum number of shards, i.e. amount of concurrency.
+	//
+	// If unset or zero, the operator assumes 50.
 	MaxShards *int `json:"maxShards,omitempty"`
 	// maxSamplesPerSend defines the maximum number of samples per send.
 	MaxSamplesPerSend *int `json:"maxSamplesPerSend,omitempty"`
@@ -40,8 +44,12 @@ type QueueConfigApplyConfiguration struct {
 	// maxRetries defines the maximum number of times to retry a batch on recoverable errors.
 	MaxRetries *int `json:"maxRetries,omitempty"`
 	// minBackoff defines the initial retry delay. Gets doubled for every retry.
+	//
+	// If unset, the operator assumes 30ms.
 	MinBackoff *monitoringv1.Duration `json:"minBackoff,omitempty"`
 	// maxBackoff defines the maximum retry delay.
+	//
+	// If unset, the operator assumes 5s.
 	MaxBackoff *monitoringv1.Duration `json:"maxBackoff,omitempty"`
 	// retryOnRateLimit defines the retry upon receiving a 429 status code from the remote-write storage.
 	//
@@ -51,6 +59,13 @@ type QueueConfigApplyConfiguration struct {
 	// sampleAgeLimit drops samples older than the limit.
 	// It requires Prometheus >= v2.50.0 or Thanos >= v0.32.0.
 	SampleAgeLimit *monitoringv1.Duration `json:"sampleAgeLimit,omitempty"`
+	// shardByLabels defines an optional list of label names used to assign
+	// series to shards instead of hashing by internal series reference ID.
+	// Series sharing the same values for these labels are grouped together,
+	// improving batch locality and Remote Write 2.0 symbol-table deduplication.
+	//
+	// It requires Prometheus >= v3.17.0. Currently not supported by Thanos.
+	ShardByLabels []monitoringv1.LabelName `json:"shardByLabels,omitempty"`
 }
 
 // QueueConfigApplyConfiguration constructs a declarative configuration of the QueueConfig type for use with
@@ -136,5 +151,15 @@ func (b *QueueConfigApplyConfiguration) WithRetryOnRateLimit(value bool) *QueueC
 // If called multiple times, the SampleAgeLimit field is set to the value of the last call.
 func (b *QueueConfigApplyConfiguration) WithSampleAgeLimit(value monitoringv1.Duration) *QueueConfigApplyConfiguration {
 	b.SampleAgeLimit = &value
+	return b
+}
+
+// WithShardByLabels adds the given value to the ShardByLabels field in the declarative configuration
+// and returns the receiver, so that objects can be build by chaining "With" function invocations.
+// If called multiple times, values provided by each call will be appended to the ShardByLabels field.
+func (b *QueueConfigApplyConfiguration) WithShardByLabels(values ...monitoringv1.LabelName) *QueueConfigApplyConfiguration {
+	for i := range values {
+		b.ShardByLabels = append(b.ShardByLabels, values[i])
+	}
 	return b
 }

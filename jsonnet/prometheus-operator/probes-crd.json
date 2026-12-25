@@ -4,7 +4,7 @@
   "metadata": {
     "annotations": {
       "controller-gen.kubebuilder.io/version": "v0.23.0",
-      "operator.prometheus.io/version": "0.95.2"
+      "operator.prometheus.io/version": "0.96.0"
     },
     "name": "probes.monitoring.coreos.com"
   },
@@ -170,6 +170,8 @@
                       "PrometheusProto",
                       "OpenMetricsText0.0.1",
                       "OpenMetricsText1.0.0",
+                      "OpenMetricsText2.0.0",
+                      "OpenMetricsText2.0.0-rc",
                       "PrometheusText0.0.4",
                       "PrometheusText1.0.0"
                     ],
@@ -792,11 +794,13 @@
                   "scrapeProtocols": {
                     "description": "scrapeProtocols defines the protocols to negotiate during a scrape. It tells clients the\nprotocols supported by Prometheus in order of preference (from most to least preferred).\n\nIf unset, Prometheus uses its default value.\n\nIt requires Prometheus >= v2.49.0.",
                     "items": {
-                      "description": "ScrapeProtocol represents a protocol used by Prometheus for scraping metrics.\nSupported values are:\n* `OpenMetricsText0.0.1`\n* `OpenMetricsText1.0.0`\n* `PrometheusProto`\n* `PrometheusText0.0.4`\n* `PrometheusText1.0.0`",
+                      "description": "ScrapeProtocol represents a protocol used by Prometheus for scraping metrics.\nSupported values are:\n* `OpenMetricsText0.0.1`\n* `OpenMetricsText1.0.0`\n* `OpenMetricsText2.0.0` (requires Prometheus >= v3.15.0)\n* `OpenMetricsText2.0.0-rc` (requires Prometheus >= v3.17.0)\n* `PrometheusProto`\n* `PrometheusText0.0.4`\n* `PrometheusText1.0.0` (requires Prometheus >= v3.0.0)",
                       "enum": [
                         "PrometheusProto",
                         "OpenMetricsText0.0.1",
                         "OpenMetricsText1.0.0",
+                        "OpenMetricsText2.0.0",
+                        "OpenMetricsText2.0.0-rc",
                         "PrometheusText0.0.4",
                         "PrometheusText1.0.0"
                       ],

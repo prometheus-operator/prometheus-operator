@@ -11,11 +11,6 @@ draft: false
 description: Guide to exposing Prometheus and Alertmanager in Kubernetes using NodePort, ClusterIP, or Ingress for external access.
 ---
 
-<br>
-<div class="alert alert-info" role="alert">
-    <i class="fa fa-exclamation-triangle"></i><b> Note:</b> Starting with v0.39.0, Prometheus Operator requires use of Kubernetes v1.16.x and up.
-</div>
-
 # Exposing Prometheus and Alertmanager
 
 The Prometheus Operator takes care of operating Prometheus and Alertmanagers clusters. Kubernetes provides several ways to expose these clusters to the outside world. This document outlines best practices and caveats for exposing Prometheus and Alertmanager clusters.
@@ -221,25 +216,32 @@ spec:
 A corresponding Ingress object would be:
 
 ```yaml
-apiVersion: extensions/v1
+apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: monitoring
   annotations:
-    ingress.kubernetes.io/whitelist-source-range: 10.0.0.0/16 # change this range to admin IPs
+    nginx.ingress.kubernetes.io/whitelist-source-range: 10.0.0.0/16 # change this range to admin IPs
     nginx.ingress.kubernetes.io/rewrite-target: /$2
 spec:
+  ingressClassName: nginx
   rules:
   - http:
       paths:
       - backend:
-          serviceName: prometheus-main
-          servicePort: 9090
+          service:
+            name: prometheus-main
+            port:
+              number: 9090
         path: /prometheus(/|$)(.*)
+        pathType: ImplementationSpecific
       - backend:
-          serviceName: alertmanager-main
-          servicePort: 9093
+          service:
+            name: alertmanager-main
+            port:
+              number: 9093
         path: /alertmanager(/|$)(.*)
+        pathType: ImplementationSpecific
 ```
 
 Finally, the Prometheus and `Alertmanager` objects must be created, specifying the `externalUrl` at which they will be found.

@@ -35,6 +35,7 @@ import (
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/k8s"
 	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
+	prompkg "github.com/prometheus-operator/prometheus-operator/pkg/prometheus"
 	"github.com/prometheus-operator/prometheus-operator/pkg/webconfig"
 )
 
@@ -44,6 +45,7 @@ const (
 	storageDir                = "/thanos/data"
 	webConfigDir              = "/etc/thanos/web_config"
 	tlsAssetsDir              = "/etc/thanos/certs"
+	googleIAMDir              = "/etc/thanos/google-iam"
 	governingServiceName      = "thanos-ruler-operated"
 	defaultPortName           = "web"
 	defaultRetention          = "24h"
@@ -309,6 +311,15 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 		MountPath: tlsAssetsDir,
 	})
 
+	if operator.PrometheusVersionForThanos(version).GTE(semver.MustParse(prompkg.GoogleIAMMinVersion)) {
+		googleIAMVolumes, googleIAMMounts, err := prompkg.BuildGoogleIAMVolumes(tr.Spec.RemoteWrite, googleIAMDir)
+		if err != nil {
+			return nil, err
+		}
+		trVolumes = append(trVolumes, googleIAMVolumes...)
+		trVolumeMounts = append(trVolumeMounts, googleIAMMounts...)
+	}
+
 	isHTTPS := tr.Spec.Web != nil && tr.Spec.Web.TLSConfig != nil && version.GTE(semver.MustParse("0.21.0"))
 
 	thanosrulerURIScheme := "http"
@@ -374,9 +385,13 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 		)
 
 		for _, name := range ruleConfigMapNames {
+			volName, err := k8s.DNS1123VolumeName(name)
+			if err != nil {
+				return nil, err
+			}
 			mountPath := rulesDir + "/" + name
 			configReloaderVolumeMounts = append(configReloaderVolumeMounts, corev1.VolumeMount{
-				Name:      name,
+				Name:      volName,
 				MountPath: mountPath,
 			})
 			watchedDirectories = append(watchedDirectories, mountPath)
@@ -459,8 +474,12 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 	})
 
 	for _, name := range ruleConfigMapNames {
+		volName, err := k8s.DNS1123VolumeName(name)
+		if err != nil {
+			return nil, err
+		}
 		trVolumes = append(trVolumes, corev1.Volume{
-			Name: name,
+			Name: volName,
 			VolumeSource: corev1.VolumeSource{
 				ConfigMap: &corev1.ConfigMapVolumeSource{
 					LocalObjectReference: corev1.LocalObjectReference{
@@ -471,7 +490,7 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 			},
 		})
 		trVolumeMounts = append(trVolumeMounts, corev1.VolumeMount{
-			Name:      name,
+			Name:      volName,
 			MountPath: rulesDir + "/" + name,
 			ReadOnly:  true,
 		})
