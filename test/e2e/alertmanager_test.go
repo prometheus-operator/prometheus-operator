@@ -2216,8 +2216,81 @@ func testAlertmanagerConfigReceiverValidationWithGlobalConfig(t *testing.T) {
 			},
 		},
 	}
+	alertmanager.Spec.AlertmanagerConfigSelector = &metav1.LabelSelector{
+		MatchLabels: map[string]string{"e2e-global-config": "true"},
+	}
 
 	ctx := context.Background()
+
+	for _, cm := range []corev1.ConfigMap{
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "webhook-client-id"},
+			Data:       map[string]string{"test": "clientID"},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "template2"},
+			Data:       map[string]string{"template2.tmpl": "template2"},
+		},
+	} {
+		_, err = framework.KubeClient.CoreV1().ConfigMaps(ns).Create(ctx, &cm, metav1.CreateOptions{})
+		require.NoError(t, err)
+	}
+
+	for _, sec := range []corev1.Secret{
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "smtp-auth"},
+			Data: map[string][]byte{
+				"password": []byte("password"),
+				"secret":   []byte("secret"),
+			},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "webhook-client-secret"},
+			Data:       map[string][]byte{"test": []byte("clientSecret")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "template1"},
+			Data:       map[string][]byte{"template1.tmpl": []byte("template1")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "victorops"},
+			Data:       map[string][]byte{"apikey": []byte("abcdef1234567890")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "wechat"},
+			Data:       map[string][]byte{"apisecret": []byte("abcdef1234567890")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "rocketchat"},
+			Data: map[string][]byte{
+				"token":   []byte("abcdef1234567890"),
+				"tokenid": []byte("abc123"),
+			},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "mattermost"},
+			Data:       map[string][]byte{"webhookurl": []byte("https://mattermost.webhook.url")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "slack"},
+			Data:       map[string][]byte{"apiurl": []byte("https://slack.api.url")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "opsgenie"},
+			Data: map[string][]byte{
+				"apiurl": []byte("https://opsgenie.api.url"),
+				"apikey": []byte("abcdef1234567890"),
+			},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "telegram"},
+			Data:       map[string][]byte{"bottoken": []byte("123456:abcdef1234567890")},
+		},
+	} {
+		_, err = framework.KubeClient.CoreV1().Secrets(ns).Create(ctx, &sec, metav1.CreateOptions{})
+		require.NoError(t, err)
+	}
+
 	_, err = framework.CreateAlertmanagerAndWaitUntilReady(ctx, alertmanager)
 	require.NoError(t, err)
 
@@ -2234,7 +2307,70 @@ func testAlertmanagerConfigReceiverValidationWithGlobalConfig(t *testing.T) {
 				Name:            "e2e",
 				OpsGenieConfigs: []monitoringv1alpha1.OpsGenieConfig{{Message: new("Alert Opsgenie")}},
 			}},
-			expectedYAMLConfig: "expected config",
+			expectedYAMLConfig: fmt.Sprintf(`global:
+  resolve_timeout: 30s
+  http_config:
+    oauth2:
+      client_id: clientID
+      client_secret: clientSecret
+      scopes:
+      - any
+      token_url: https://test.com
+      endpoint_params:
+        some: value
+    follow_redirects: true
+  smtp_from: from
+  smtp_hello: smtp.example.org
+  smtp_smarthost: smtp.example.org:587
+  smtp_auth_username: dev@smtp.example.org
+  smtp_auth_password: password
+  smtp_auth_secret: secret
+  smtp_auth_identity: dev@smtp.example.org
+  smtp_require_tls: true
+  smtp_force_implicit_tls: true
+  slack_api_url: https://slack.api.url
+  pagerduty_url: https://pagerduty.url
+  opsgenie_api_url: https://opsgenie.api.url
+  opsgenie_api_key: abcdef1234567890
+  wechat_api_url: https://wechat.api.url
+  wechat_api_secret: abcdef1234567890
+  wechat_api_corp_id: abc123
+  victorops_api_url: https://victorops.api.url
+  victorops_api_key: abcdef1234567890
+  telegram_api_url: https://telegram.api.url
+  telegram_bot_token: 123456:abcdef1234567890
+  webex_api_url: https://webex.api.url
+  jira_api_url: https://jira.api.url
+  rocketchat_api_url: https://rocketchat.api.url
+  rocketchat_token: abcdef1234567890
+  rocketchat_token_id: abc123
+  mattermost_webhook_url: https://mattermost.webhook.url
+route:
+  receiver: %[1]s/user-amconfig/null
+  routes:
+  - receiver: %[1]s/%[2]s/e2e
+    matchers:
+    - namespace="%[1]s"
+    continue: true
+  - receiver: %[1]s/user-amconfig/null
+    matchers:
+    - mykey="myvalue-1"
+inhibit_rules:
+- target_matchers:
+  - mykey="myvalue-2"
+  source_matchers:
+  - mykey="myvalue-1"
+  equal:
+  - equalkey
+receivers:
+- name: %[1]s/user-amconfig/null
+- name: %[1]s/%[2]s/e2e
+  opsgenie_configs:
+  - message: Alert Opsgenie
+templates:
+- /etc/alertmanager/templates/template1.tmpl
+- /etc/alertmanager/templates/template2.tmpl
+`, ns, name),
 		},
 	}
 
@@ -2246,6 +2382,7 @@ func testAlertmanagerConfigReceiverValidationWithGlobalConfig(t *testing.T) {
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      name,
 					Namespace: ns,
+					Labels:    map[string]string{"e2e-global-config": "true"},
 				},
 				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
 					Route: &monitoringv1alpha1.Route{
