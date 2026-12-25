@@ -2053,6 +2053,383 @@ func testAlertmanagerConfigReceiverValidation(t *testing.T) {
 	}
 }
 
+func testAlertmanagerConfigReceiverValidationWithGlobalConfig(t *testing.T) {
+	t.Parallel()
+
+	testCtx := framework.NewTestCtx(t)
+	defer testCtx.Cleanup(t)
+	ns := framework.CreateNamespace(context.Background(), t, testCtx)
+
+	alertmanager := framework.MakeBasicAlertmanager(ns, "user-amconfig", 1)
+	alertmanagerConfig, err := framework.CreateAlertmanagerConfig(context.Background(), ns, "user-amconfig")
+	require.NoError(t, err)
+
+	alertmanager.Spec.AlertmanagerConfiguration = &monitoringv1.AlertmanagerConfiguration{
+		Name: alertmanagerConfig.Name,
+		Global: &monitoringv1.AlertmanagerGlobalConfig{
+			SMTPConfig: &monitoringv1.GlobalSMTPConfig{
+				From: new("from"),
+				SmartHost: &monitoringv1.HostPort{
+					Host: "smtp.example.org",
+					Port: "587",
+				},
+				Hello:        new("smtp.example.org"),
+				AuthUsername: new("dev@smtp.example.org"),
+				AuthPassword: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "smtp-auth",
+					},
+					Key: "password",
+				},
+				AuthIdentity: new("dev@smtp.example.org"),
+				AuthSecret: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "smtp-auth",
+					},
+					Key: "secret",
+				},
+				RequireTLS:       new(true),
+				ForceImplicitTLS: new(true),
+			},
+			ResolveTimeout: "30s",
+			HTTPConfigWithProxy: &monitoringv1.HTTPConfigWithProxy{
+				HTTPConfig: monitoringv1.HTTPConfig{
+					HTTPConfigWithoutTLS: monitoringv1.HTTPConfigWithoutTLS{
+						OAuth2: &monitoringv1.OAuth2{
+							ClientID: monitoringv1.SecretOrConfigMap{
+								ConfigMap: &corev1.ConfigMapKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "webhook-client-id",
+									},
+									Key: "test",
+								},
+							},
+							ClientSecret: corev1.SecretKeySelector{
+								LocalObjectReference: corev1.LocalObjectReference{
+									Name: "webhook-client-secret",
+								},
+								Key: "test",
+							},
+							TokenURL: "https://test.com",
+							Scopes:   []string{"any"},
+							EndpointParams: map[string]string{
+								"some": "value",
+							},
+						},
+						FollowRedirects: new(true),
+					},
+				},
+			},
+			SlackAPIURL: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{
+					Name: "slack",
+				},
+				Key: "apiurl",
+			},
+			OpsGenieAPIURL: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{
+					Name: "opsgenie",
+				},
+				Key: "apiurl",
+			},
+			OpsGenieAPIKey: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{
+					Name: "opsgenie",
+				},
+				Key: "apikey",
+			},
+			PagerdutyURL: new(monitoringv1.URL("https://pagerduty.url")),
+			TelegramConfig: &monitoringv1.GlobalTelegramConfig{
+				APIURL: new(monitoringv1.URL("https://telegram.api.url")),
+				BotToken: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "telegram",
+					},
+					Key: "bottoken",
+				},
+			},
+			WeChatConfig: &monitoringv1.GlobalWeChatConfig{
+				APIURL: new(monitoringv1.URL("https://wechat.api.url")),
+				APISecret: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "wechat",
+					},
+					Key: "apisecret",
+				},
+				APICorpID: new("abc123"),
+			},
+			VictorOpsConfig: &monitoringv1.GlobalVictorOpsConfig{
+				APIURL: new(monitoringv1.URL("https://victorops.api.url")),
+				APIKey: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "victorops",
+					},
+					Key: "apikey",
+				},
+			},
+			JiraConfig: &monitoringv1.GlobalJiraConfig{
+				APIURL: new(monitoringv1.URL("https://jira.api.url")),
+			},
+			RocketChatConfig: &monitoringv1.GlobalRocketChatConfig{
+				APIURL: new(monitoringv1.URL("https://rocketchat.api.url")),
+				Token: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "rocketchat",
+					},
+					Key: "token",
+				},
+				TokenID: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "rocketchat",
+					},
+					Key: "tokenid",
+				},
+			},
+			WebexConfig: &monitoringv1.GlobalWebexConfig{
+				APIURL: new(monitoringv1.URL("https://webex.api.url")),
+			},
+			MattermostConfig: &monitoringv1.GlobalMattermostConfig{
+				WebhookURL: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "mattermost",
+					},
+					Key: "webhookurl",
+				},
+			},
+		},
+		Templates: []monitoringv1.SecretOrConfigMap{
+			{
+				Secret: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "template1",
+					},
+					Key: "template1.tmpl",
+				},
+			},
+			{
+				ConfigMap: &corev1.ConfigMapKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{
+						Name: "template2",
+					},
+					Key: "template2.tmpl",
+				},
+			},
+		},
+	}
+	alertmanager.Spec.AlertmanagerConfigSelector = &metav1.LabelSelector{
+		MatchLabels: map[string]string{"e2e-global-config": "true"},
+	}
+
+	ctx := context.Background()
+
+	for _, cm := range []corev1.ConfigMap{
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "webhook-client-id"},
+			Data:       map[string]string{"test": "clientID"},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "template2"},
+			Data:       map[string]string{"template2.tmpl": "template2"},
+		},
+	} {
+		_, err = framework.KubeClient.CoreV1().ConfigMaps(ns).Create(ctx, &cm, metav1.CreateOptions{})
+		require.NoError(t, err)
+	}
+
+	for _, sec := range []corev1.Secret{
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "smtp-auth"},
+			Data: map[string][]byte{
+				"password": []byte("password"),
+				"secret":   []byte("secret"),
+			},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "webhook-client-secret"},
+			Data:       map[string][]byte{"test": []byte("clientSecret")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "template1"},
+			Data:       map[string][]byte{"template1.tmpl": []byte("template1")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "victorops"},
+			Data:       map[string][]byte{"apikey": []byte("abcdef1234567890")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "wechat"},
+			Data:       map[string][]byte{"apisecret": []byte("abcdef1234567890")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "rocketchat"},
+			Data: map[string][]byte{
+				"token":   []byte("abcdef1234567890"),
+				"tokenid": []byte("abc123"),
+			},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "mattermost"},
+			Data:       map[string][]byte{"webhookurl": []byte("https://mattermost.webhook.url")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "slack"},
+			Data:       map[string][]byte{"apiurl": []byte("https://slack.api.url")},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "opsgenie"},
+			Data: map[string][]byte{
+				"apiurl": []byte("https://opsgenie.api.url"),
+				"apikey": []byte("abcdef1234567890"),
+			},
+		},
+		{
+			ObjectMeta: metav1.ObjectMeta{Name: "telegram"},
+			Data:       map[string][]byte{"bottoken": []byte("123456:abcdef1234567890")},
+		},
+	} {
+		_, err = framework.KubeClient.CoreV1().Secrets(ns).Create(ctx, &sec, metav1.CreateOptions{})
+		require.NoError(t, err)
+	}
+
+	_, err = framework.CreateAlertmanagerAndWaitUntilReady(ctx, alertmanager)
+	require.NoError(t, err)
+
+	name := "test"
+
+	tests := []struct {
+		name               string
+		receivers          []monitoringv1alpha1.Receiver
+		expectedYAMLConfig string
+	}{
+		{
+			name: "opsgenie-no-api-url",
+			receivers: []monitoringv1alpha1.Receiver{{
+				Name:            "e2e",
+				OpsGenieConfigs: []monitoringv1alpha1.OpsGenieConfig{{Message: new("Alert Opsgenie")}},
+			}},
+			expectedYAMLConfig: fmt.Sprintf(`global:
+  resolve_timeout: 30s
+  http_config:
+    oauth2:
+      client_id: clientID
+      client_secret: clientSecret
+      scopes:
+      - any
+      token_url: https://test.com
+      endpoint_params:
+        some: value
+    follow_redirects: true
+  smtp_from: from
+  smtp_hello: smtp.example.org
+  smtp_smarthost: smtp.example.org:587
+  smtp_auth_username: dev@smtp.example.org
+  smtp_auth_password: password
+  smtp_auth_secret: secret
+  smtp_auth_identity: dev@smtp.example.org
+  smtp_require_tls: true
+  smtp_force_implicit_tls: true
+  slack_api_url: https://slack.api.url
+  pagerduty_url: https://pagerduty.url
+  opsgenie_api_url: https://opsgenie.api.url
+  opsgenie_api_key: abcdef1234567890
+  wechat_api_url: https://wechat.api.url
+  wechat_api_secret: abcdef1234567890
+  wechat_api_corp_id: abc123
+  victorops_api_url: https://victorops.api.url
+  victorops_api_key: abcdef1234567890
+  telegram_api_url: https://telegram.api.url
+  telegram_bot_token: 123456:abcdef1234567890
+  webex_api_url: https://webex.api.url
+  jira_api_url: https://jira.api.url
+  rocketchat_api_url: https://rocketchat.api.url
+  rocketchat_token: abcdef1234567890
+  rocketchat_token_id: abc123
+  mattermost_webhook_url: https://mattermost.webhook.url
+route:
+  receiver: %[1]s/user-amconfig/null
+  routes:
+  - receiver: %[1]s/%[2]s/e2e
+    matchers:
+    - namespace="%[1]s"
+    continue: true
+  - receiver: %[1]s/user-amconfig/null
+    matchers:
+    - mykey="myvalue-1"
+inhibit_rules:
+- target_matchers:
+  - mykey="myvalue-2"
+  source_matchers:
+  - mykey="myvalue-1"
+  equal:
+  - equalkey
+receivers:
+- name: %[1]s/user-amconfig/null
+- name: %[1]s/%[2]s/e2e
+  opsgenie_configs:
+  - message: Alert Opsgenie
+templates:
+- /etc/alertmanager/templates/template1.tmpl
+- /etc/alertmanager/templates/template2.tmpl
+`, ns, name),
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			amConfig := &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      name,
+					Namespace: ns,
+					Labels:    map[string]string{"e2e-global-config": "true"},
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "e2e",
+					},
+
+					Receivers: test.receivers,
+				},
+			}
+
+			_, err := framework.MonClientV1alpha1.AlertmanagerConfigs(ns).Create(context.Background(), amConfig, metav1.CreateOptions{})
+
+			require.NoError(t, err)
+
+			// Wait for the change above to take effect.
+			var lastErr error
+			err = wait.PollUntilContextTimeout(context.Background(), 5*time.Second, 2*time.Minute, false, func(ctx context.Context) (bool, error) {
+				cfgSecret, err := framework.KubeClient.CoreV1().Secrets(ns).Get(ctx, "alertmanager-user-amconfig-generated", metav1.GetOptions{})
+				if apierrors.IsNotFound(err) {
+					lastErr = err
+					return false, nil
+				}
+				if err != nil {
+					return false, err
+				}
+
+				if cfgSecret.Data["alertmanager.yaml.gz"] == nil {
+					lastErr = errors.New("'alertmanager.yaml.gz' key is missing")
+					return false, nil
+				}
+
+				uncompressed, err := operator.GunzipConfig(cfgSecret.Data["alertmanager.yaml.gz"])
+				require.NoError(t, err)
+
+				if diff := cmp.Diff(uncompressed, test.expectedYAMLConfig); diff != "" {
+					lastErr = fmt.Errorf("got(-), want(+):\n%s", diff)
+					return false, nil
+				}
+
+				return true, nil
+			})
+
+			require.NoError(t, err, "%v: %v", err, lastErr)
+		})
+	}
+}
+
 func testUserDefinedAlertmanagerConfigFromSecret(t *testing.T) {
 	// Don't run Alertmanager tests in parallel. See
 	// https://github.com/prometheus/alertmanager/issues/1835 for details.
