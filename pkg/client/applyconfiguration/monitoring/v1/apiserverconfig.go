@@ -48,9 +48,10 @@ type APIServerConfigApplyConfiguration struct {
 	// Cannot be set at the same time as `basicAuth`, `bearerToken`, or
 	// `bearerTokenFile`.
 	Authorization *AuthorizationApplyConfiguration `json:"authorization,omitempty"`
-	// bearerToken is deprecated: this will be removed in a future release.
-	// *Warning: this field shouldn't be used because the token value appears
-	// in clear-text. Prefer using `authorization`.*
+	// bearerToken is deprecated and ignored. Use `authorization` instead.
+	//
+	// *Warning: this field shouldn't be used because the value is exposed
+	// as clear-text in the resource definition.*
 	BearerToken *string `json:"bearerToken,omitempty"`
 	// Optional ProxyConfig.
 	ProxyConfigApplyConfiguration `json:""`

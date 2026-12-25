@@ -979,7 +979,7 @@
                         "type": "object"
                       },
                       "bearerToken": {
-                        "description": "bearerToken is deprecated: this will be removed in a future release.\n *Warning: this field shouldn't be used because the token value appears\nin clear-text. Prefer using `authorization`.*",
+                        "description": "bearerToken is deprecated and ignored. Use `authorization` instead.\n\n*Warning: this field shouldn't be used because the value is exposed\nas clear-text in the resource definition.*",
                         "type": "string"
                       },
                       "bearerTokenFile": {
