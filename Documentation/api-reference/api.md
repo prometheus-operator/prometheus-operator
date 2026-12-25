@@ -13625,6 +13625,17 @@ Compared to Duration,  NonEmptyDuration enforces a minimum length of 1.
 Supported units: y, w, d, h, m, s, ms
 Examples: <code>30s</code>, <code>1m</code>, <code>1h20m15s</code>, <code>15d</code></p>
 </div>
+<h3 id="monitoring.coreos.com/v1.NonEmptyGoDuration">NonEmptyGoDuration
+(<code>string</code> alias)</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1alpha1.TelegramConfig">TelegramConfig</a>, <a href="#monitoring.coreos.com/v1beta1.TelegramConfig">TelegramConfig</a>)
+</p>
+<div>
+<p>GoDuration is a valid time duration that can be parsed by Go&rsquo;s time.ParseDuration() function.
+Compared to GoDuration,  NonEmptyGoDuration enforces a minimum length of 1.
+Supported units: h, m, s, ms
+Examples: <code>45ms</code>, <code>30s</code>, <code>1m</code>, <code>1h20m15s</code></p>
+</div>
 <h3 id="monitoring.coreos.com/v1.OAuth2">OAuth2
 </h3>
 <p>
@@ -38170,6 +38181,23 @@ HTTPConfig
 <p>httpConfig defines the HTTP client configuration for Telegram API requests.</p>
 </td>
 </tr>
+<tr>
+<td>
+<code>timeout</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.NonEmptyGoDuration">
+NonEmptyGoDuration
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>timeout defines the maximum time to wait for a telegram request to complete,
+before failing the request. The default value is 0s (no timeout).
+NOTE: This will have no effect if set higher than the group_interval.
+It requires Alertmanager &gt;= 0.35.0.</p>
+</td>
+</tr>
 </tbody>
 </table>
 <h3 id="monitoring.coreos.com/v1alpha1.ThreadByDateType">ThreadByDateType
@@ -42898,6 +42926,23 @@ HTTPConfig
 <td>
 <em>(Optional)</em>
 <p>httpConfig defines the HTTP client configuration for Telegram API requests.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>timeout</code><br/>
+<em>
+<a href="#monitoring.coreos.com/v1.NonEmptyGoDuration">
+NonEmptyGoDuration
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>timeout defines the maximum time to wait for a telegram request to complete,
+before failing the request. The default value is 0s (no timeout).
+NOTE: This will have no effect if set higher than the group_interval.
+It requires Alertmanager &gt;= 0.35.0.</p>
 </td>
 </tr>
 </tbody>

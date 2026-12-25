@@ -3,5 +3,5 @@ receivers:
   telegram_configs:
   - bot_token: test
     chat_id: 12345
-    timeout: 1m
+    timeout: 1m0s
 templates: []
