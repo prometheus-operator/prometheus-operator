@@ -6946,6 +6946,9 @@ func TestHTTPClientConfig(t *testing.T) {
 	httpConfigHeadersAllowed := semver.Version{Major: 0, Minor: 28}
 	httpConfigHeadersNotAllowed := semver.Version{Major: 0, Minor: 27}
 
+	tlsInlineAllowed := semver.Version{Major: 0, Minor: 26}
+	tlsInlineNotAllowed := semver.Version{Major: 0, Minor: 25}
+
 	// test the http config independently since all receivers rely on same behaviour
 	for _, tc := range []struct {
 		name           string
@@ -6995,6 +6998,83 @@ func TestHTTPClientConfig(t *testing.T) {
 					Type:            "any",
 					Credentials:     "some",
 					CredentialsFile: "/must/drop",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test inline tls_config ca, cert and key are kept for supported versions",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					CA:   "ca-pem",
+					Cert: "cert-pem",
+					Key:  "key-pem",
+				},
+			},
+			golden: "test_inline_tls_config_ca_cert_and_key_are_kept_for_supported_versions.golden",
+		},
+		{
+			name:           "Test tls_config ca and ca_file are mutually exclusive",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					CA:     "ca-pem",
+					CAFile: "/etc/ca.pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test tls_config cert and cert_file are mutually exclusive",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					Cert:     "cert-pem",
+					CertFile: "/etc/cert.pem",
+					Key:      "key-pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test tls_config key and key_file are mutually exclusive",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					Cert:    "cert-pem",
+					Key:     "key-pem",
+					KeyFile: "/etc/key.pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test tls_config cert without key causes error",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					Cert: "cert-pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test tls_config key_file without cert causes error",
+			againstVersion: tlsInlineAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					KeyFile: "/etc/key.pem",
+				},
+			},
+			expectErr: true,
+		},
+		{
+			name:           "Test inline tls_config ca causes error for unsupported versions",
+			againstVersion: tlsInlineNotAllowed,
+			in: &httpClientConfig{
+				TLSConfig: &tlsConfig{
+					CA: "ca-pem",
 				},
 			},
 			expectErr: true,
@@ -10319,6 +10399,32 @@ func TestLoadConfig(t *testing.T) {
 				Templates: []string{},
 			},
 			golden: "Discord_url_field.golden",
+		},
+		{
+			name: "inline tls_config ca field",
+			expected: &alertmanagerConfig{
+				Global: nil,
+				Route: &route{
+					Receiver: "webhook",
+				},
+				Receivers: []*receiver{
+					{
+						Name: "webhook",
+						WebhookConfigs: []*webhookConfig{
+							{
+								URL: "https://example.com/hook",
+								HTTPConfig: &httpClientConfig{
+									TLSConfig: &tlsConfig{
+										CA: "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n",
+									},
+								},
+							},
+						},
+					},
+				},
+				Templates: []string{},
+			},
+			golden: "Inline_tls_config_ca_field.golden",
 		},
 	}
 
