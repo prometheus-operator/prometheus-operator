@@ -13617,13 +13617,24 @@ It requires Prometheus &gt;= v3.0.0.</p>
 <h3 id="monitoring.coreos.com/v1.NonEmptyDuration">NonEmptyDuration
 (<code>string</code> alias)</h3>
 <p>
-(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.QueueConfig">QueueConfig</a>, <a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1alpha1.Route">Route</a>, <a href="#monitoring.coreos.com/v1alpha1.TelegramConfig">TelegramConfig</a>, <a href="#monitoring.coreos.com/v1beta1.Route">Route</a>, <a href="#monitoring.coreos.com/v1beta1.TelegramConfig">TelegramConfig</a>)
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.QueueConfig">QueueConfig</a>, <a href="#monitoring.coreos.com/v1.Rule">Rule</a>, <a href="#monitoring.coreos.com/v1alpha1.Route">Route</a>, <a href="#monitoring.coreos.com/v1beta1.Route">Route</a>)
 </p>
 <div>
 <p>NonEmptyDuration is a valid time duration that can be parsed by Prometheus model.ParseDuration() function.
 Compared to Duration,  NonEmptyDuration enforces a minimum length of 1.
 Supported units: y, w, d, h, m, s, ms
 Examples: <code>30s</code>, <code>1m</code>, <code>1h20m15s</code>, <code>15d</code></p>
+</div>
+<h3 id="monitoring.coreos.com/v1.NonEmptyGoDuration">NonEmptyGoDuration
+(<code>string</code> alias)</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1alpha1.TelegramConfig">TelegramConfig</a>, <a href="#monitoring.coreos.com/v1beta1.TelegramConfig">TelegramConfig</a>)
+</p>
+<div>
+<p>GoDuration is a valid time duration that can be parsed by Go&rsquo;s time.ParseDuration() function.
+Compared to GoDuration,  NonEmptyGoDuration enforces a minimum length of 1.
+Supported units: h, m, s, ms
+Examples: <code>45ms</code>, <code>30s</code>, <code>1m</code>, <code>1h20m15s</code></p>
 </div>
 <h3 id="monitoring.coreos.com/v1.OAuth2">OAuth2
 </h3>
@@ -38174,8 +38185,8 @@ HTTPConfig
 <td>
 <code>timeout</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
-NonEmptyDuration
+<a href="#monitoring.coreos.com/v1.NonEmptyGoDuration">
+NonEmptyGoDuration
 </a>
 </em>
 </td>
@@ -42921,8 +42932,8 @@ HTTPConfig
 <td>
 <code>timeout</code><br/>
 <em>
-<a href="#monitoring.coreos.com/v1.NonEmptyDuration">
-NonEmptyDuration
+<a href="#monitoring.coreos.com/v1.NonEmptyGoDuration">
+NonEmptyGoDuration
 </a>
 </em>
 </td>
