@@ -177,16 +177,21 @@ var podResourcesTestCases = []struct {
 }
 
 func existingPodTemplate() corev1.PodTemplateSpec {
+	// The claim must not be kept because the desired pod doesn't define it.
+	prometheusResources := cpuRequest("2")
+	prometheusResources.Claims = []corev1.ResourceClaim{{Name: "gpu"}}
+
 	return corev1.PodTemplateSpec{
 		Spec: corev1.PodSpec{
-			Resources: new(cpuRequest("10")),
+			ResourceClaims: []corev1.PodResourceClaim{{Name: "gpu", ResourceClaimTemplateName: new("gpu")}},
+			Resources:      new(cpuRequest("10")),
 			InitContainers: []corev1.Container{
 				{Name: "init-config-reloader", Image: "reloader:v1", Resources: cpuRequest("2")},
 			},
 			Containers: []corev1.Container{
 				{Name: "config-reloader", Image: "reloader:v1"},
 				{Name: "removed-sidecar", Image: "sidecar:v1", Resources: cpuRequest("2")},
-				{Name: "prometheus", Image: "prometheus:v1", Resources: cpuRequest("2")},
+				{Name: "prometheus", Image: "prometheus:v1", Resources: prometheusResources},
 			},
 		},
 	}

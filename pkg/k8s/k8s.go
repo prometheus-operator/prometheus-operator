@@ -340,9 +340,13 @@ func copyPodResources(desired *corev1.PodSpec, existing corev1.PodSpec) {
 	copyContainerResources(desired.Containers, existing.Containers)
 }
 
-// copyContainerResources copies the resources of the existing containers into
-// the desired containers which have the same name. The other containers keep
-// their desired resources.
+// copyContainerResources copies the requests and limits of the existing
+// containers into the desired containers which have the same name. The other
+// containers keep their desired resources.
+//
+// The claims aren't copied because they refer to the resource claims of the pod
+// specification, which are still reconciled. The API server would reject the
+// update.
 func copyContainerResources(desired, existing []corev1.Container) {
 	resources := make(map[string]corev1.ResourceRequirements, len(existing))
 	for _, c := range existing {
@@ -351,7 +355,8 @@ func copyContainerResources(desired, existing []corev1.Container) {
 
 	for i := range desired {
 		if r, found := resources[desired[i].Name]; found {
-			desired[i].Resources = r
+			desired[i].Resources.Requests = r.Requests
+			desired[i].Resources.Limits = r.Limits
 		}
 	}
 }
