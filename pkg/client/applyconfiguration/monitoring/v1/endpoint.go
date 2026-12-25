@@ -279,6 +279,14 @@ func (b *EndpointApplyConfiguration) WithEnableHTTP2(value bool) *EndpointApplyC
 	return b
 }
 
+// WithHTTPHeaders sets the HTTPHeaders field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the HTTPHeaders field is set to the value of the last call.
+func (b *EndpointApplyConfiguration) WithHTTPHeaders(value monitoringv1.HTTPHeaders) *EndpointApplyConfiguration {
+	b.HTTPConfigWithoutTLSApplyConfiguration.HTTPHeaders = &value
+	return b
+}
+
 // WithTLSConfig sets the TLSConfig field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the TLSConfig field is set to the value of the last call.

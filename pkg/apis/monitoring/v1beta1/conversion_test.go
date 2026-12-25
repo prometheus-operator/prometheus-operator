@@ -18,6 +18,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	corev1 "k8s.io/api/core/v1"
+
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	"github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
 )
@@ -95,6 +97,71 @@ func TestAlertmanagerConfigConversion(t *testing.T) {
 			},
 		},
 		{
+			name: "webhook with http headers",
+			v1beta1Spec: AlertmanagerConfigSpec{
+				Receivers: []Receiver{{
+					Name: "webhook",
+					WebhookConfigs: []WebhookConfig{{
+						URL:        new("http://example.com"),
+						HTTPConfig: &HTTPConfig{HTTPHeaders: testHTTPHeaders()},
+					}},
+				}},
+			},
+			v1alpha1Spec: v1alpha1.AlertmanagerConfigSpec{
+				Receivers: []v1alpha1.Receiver{{
+					Name: "webhook",
+					WebhookConfigs: []v1alpha1.WebhookConfig{{
+						URL:        new("http://example.com"),
+						HTTPConfig: &v1alpha1.HTTPConfig{HTTPHeaders: testHTTPHeaders()},
+					}},
+				}},
+			},
+		},
+		{
+			name: "http headers with other http config fields",
+			v1beta1Spec: AlertmanagerConfigSpec{
+				Receivers: []Receiver{{
+					Name: "webhook",
+					WebhookConfigs: []WebhookConfig{{
+						HTTPConfig: &HTTPConfig{
+							FollowRedirects: new(true),
+							HTTPHeaders:     testHTTPHeaders(),
+						},
+					}},
+				}},
+			},
+			v1alpha1Spec: v1alpha1.AlertmanagerConfigSpec{
+				Receivers: []v1alpha1.Receiver{{
+					Name: "webhook",
+					WebhookConfigs: []v1alpha1.WebhookConfig{{
+						HTTPConfig: &v1alpha1.HTTPConfig{
+							FollowRedirects: new(true),
+							HTTPHeaders:     testHTTPHeaders(),
+						},
+					}},
+				}},
+			},
+		},
+		{
+			name: "http headers on other receiver types",
+			v1beta1Spec: AlertmanagerConfigSpec{
+				Receivers: []Receiver{{
+					Name:            "multi",
+					SlackConfigs:    []SlackConfig{{HTTPConfig: &HTTPConfig{HTTPHeaders: testHTTPHeaders()}}},
+					DiscordConfigs:  []DiscordConfig{{HTTPConfig: &HTTPConfig{HTTPHeaders: testHTTPHeaders()}}},
+					TelegramConfigs: []TelegramConfig{{HTTPConfig: &HTTPConfig{HTTPHeaders: testHTTPHeaders()}}},
+				}},
+			},
+			v1alpha1Spec: v1alpha1.AlertmanagerConfigSpec{
+				Receivers: []v1alpha1.Receiver{{
+					Name:            "multi",
+					SlackConfigs:    []v1alpha1.SlackConfig{{HTTPConfig: &v1alpha1.HTTPConfig{HTTPHeaders: testHTTPHeaders()}}},
+					DiscordConfigs:  []v1alpha1.DiscordConfig{{HTTPConfig: &v1alpha1.HTTPConfig{HTTPHeaders: testHTTPHeaders()}}},
+					TelegramConfigs: []v1alpha1.TelegramConfig{{HTTPConfig: &v1alpha1.HTTPConfig{HTTPHeaders: testHTTPHeaders()}}},
+				}},
+			},
+		},
+		{
 			name: "all receiver types with optional fields unset",
 			v1beta1Spec: AlertmanagerConfigSpec{
 				Receivers: []Receiver{{
@@ -161,6 +228,33 @@ func TestAlertmanagerConfigConversion(t *testing.T) {
 				assertJSONEqual(t, tc.v1beta1Spec, dst.Spec)
 			})
 		})
+	}
+}
+
+func testHTTPHeaders() monitoringv1.HTTPHeaders {
+	return monitoringv1.HTTPHeaders{
+		{
+			Name: "X-Custom-Header",
+			Secrets: []corev1.SecretKeySelector{
+				{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "headers"},
+					Key:                  "value-1",
+				},
+				{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "headers"},
+					Key:                  "value-2",
+				},
+			},
+		},
+		{
+			Name: "X-Other-Header",
+			Secrets: []corev1.SecretKeySelector{
+				{
+					LocalObjectReference: corev1.LocalObjectReference{Name: "other-headers"},
+					Key:                  "value",
+				},
+			},
+		},
 	}
 }
 

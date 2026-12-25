@@ -17,6 +17,7 @@
 package v1alpha1
 
 import (
+	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	v1 "github.com/prometheus-operator/prometheus-operator/pkg/client/applyconfiguration/monitoring/v1"
 	corev1 "k8s.io/api/core/v1"
 )
@@ -53,6 +54,8 @@ type HTTPConfigApplyConfiguration struct {
 	FollowRedirects *bool `json:"followRedirects,omitempty"`
 	// enableHttp2 can be used to disable HTTP2.
 	EnableHTTP2 *bool `json:"enableHttp2,omitempty"`
+	// httpHeaders can be used to specify HTTP headers.
+	HTTPHeaders *monitoringv1.HTTPHeaders `json:"httpHeaders,omitempty"`
 }
 
 // HTTPConfigApplyConfiguration constructs a declarative configuration of the HTTPConfig type for use with
@@ -160,5 +163,13 @@ func (b *HTTPConfigApplyConfiguration) WithFollowRedirects(value bool) *HTTPConf
 // If called multiple times, the EnableHTTP2 field is set to the value of the last call.
 func (b *HTTPConfigApplyConfiguration) WithEnableHTTP2(value bool) *HTTPConfigApplyConfiguration {
 	b.EnableHTTP2 = &value
+	return b
+}
+
+// WithHTTPHeaders sets the HTTPHeaders field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the HTTPHeaders field is set to the value of the last call.
+func (b *HTTPConfigApplyConfiguration) WithHTTPHeaders(value monitoringv1.HTTPHeaders) *HTTPConfigApplyConfiguration {
+	b.HTTPHeaders = &value
 	return b
 }
