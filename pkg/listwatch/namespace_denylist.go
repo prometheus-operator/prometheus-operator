@@ -96,6 +96,11 @@ func (w *denylistListerWatcher) List(options metav1.ListOptions) (runtime.Object
 	}
 
 	l.ResourceVersion = metaObj.GetResourceVersion()
+	l.Continue = metaObj.GetContinue()
+	if remaining := metaObj.GetRemainingItemCount(); remaining != nil {
+		v := *remaining
+		l.RemainingItemCount = &v
+	}
 	return &l, nil
 }
 
@@ -138,6 +143,17 @@ func newDenylistWatch(l *slog.Logger, denylist map[string]struct{}, next watch.I
 				if !ok {
 					l.Debug("result channel closed")
 					return
+				}
+
+				if event.Type == watch.Error || event.Type == watch.Bookmark {
+					select {
+					case result <- event:
+						l.Debug("dispatched", "type", event.Type)
+					case <-proxy.StopChan():
+						next.Stop()
+						return
+					}
+					continue
 				}
 
 				acc, err := meta.Accessor(event.Object)
