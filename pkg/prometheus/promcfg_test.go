@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -14000,6 +14001,172 @@ func TestScrapeClassAuthorization(t *testing.T) {
 
 			require.NoError(t, err)
 			golden.Assert(t, string(cfg), tc.goldenFile)
+		})
+	}
+}
+
+// Prometheus rejects the whole configuration when a scrape job has more than
+// one authentication method.
+func TestScrapeClassAuthorizationWithOtherAuthMethods(t *testing.T) {
+	const credentialsFile = "/etc/secret/credentials"
+
+	secretKey := func(key string) corev1.SecretKeySelector {
+		return corev1.SecretKeySelector{
+			LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+			Key:                  key,
+		}
+	}
+
+	basicAuth := &monitoringv1.BasicAuth{
+		Username: secretKey("username"),
+		Password: secretKey("password"),
+	}
+	oauth2 := &monitoringv1.OAuth2{
+		ClientID:     monitoringv1.SecretOrConfigMap{Secret: new(secretKey("username"))},
+		ClientSecret: secretKey("password"),
+		TokenURL:     "http://example.com/token",
+	}
+	bearerTokenSecret := new(secretKey("password"))
+
+	serviceMonitor := func(update func(*monitoringv1.Endpoint)) ConfigResources {
+		sm := defaultServiceMonitor()
+		update(&sm.Spec.Endpoints[0])
+		return ConfigResources{ServiceMonitors: map[string]*monitoringv1.ServiceMonitor{"monitor": sm}}
+	}
+	podMonitor := func(update func(*monitoringv1.PodMetricsEndpoint)) ConfigResources {
+		pm := defaultPodMonitor()
+		update(&pm.Spec.PodMetricsEndpoints[0])
+		return ConfigResources{PodMonitors: map[string]*monitoringv1.PodMonitor{"monitor": pm}}
+	}
+	probe := func(update func(*monitoringv1.ProbeSpec)) ConfigResources {
+		p := defaultProbe()
+		update(&p.Spec)
+		return ConfigResources{Probes: map[string]*monitoringv1.Probe{"monitor": p}}
+	}
+	scrapeConfig := func(update func(*monitoringv1alpha1.ScrapeConfigSpec)) ConfigResources {
+		sc := defaultScrapeConfig()
+		update(&sc.Spec)
+		return ConfigResources{ScrapeConfigs: map[string]*monitoringv1alpha1.ScrapeConfig{"monitor": sc}}
+	}
+
+	for _, tc := range []struct {
+		name      string
+		resources ConfigResources
+		expected  string
+	}{
+		{
+			name:      "ServiceMonitor with basicAuth",
+			resources: serviceMonitor(func(ep *monitoringv1.Endpoint) { ep.BasicAuth = basicAuth }),
+			expected:  "basic_auth:",
+		},
+		{
+			name:      "ServiceMonitor with oauth2",
+			resources: serviceMonitor(func(ep *monitoringv1.Endpoint) { ep.OAuth2 = oauth2 }),
+			expected:  "oauth2:",
+		},
+		{
+			name: "ServiceMonitor with bearerTokenSecret",
+			resources: serviceMonitor(func(ep *monitoringv1.Endpoint) {
+				ep.BearerTokenSecret = bearerTokenSecret //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+			}),
+			expected: "bearer_token:",
+		},
+		{
+			name: "ServiceMonitor with bearerTokenFile",
+			resources: serviceMonitor(func(ep *monitoringv1.Endpoint) {
+				ep.BearerTokenFile = "/etc/secret/token" //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+			}),
+			expected: "bearer_token_file:",
+		},
+		{
+			name: "ServiceMonitor with empty bearerTokenSecret",
+			resources: serviceMonitor(func(ep *monitoringv1.Endpoint) {
+				ep.BearerTokenSecret = &corev1.SecretKeySelector{} //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+			}),
+			expected: "authorization:",
+		},
+		{
+			name:      "PodMonitor with basicAuth",
+			resources: podMonitor(func(ep *monitoringv1.PodMetricsEndpoint) { ep.BasicAuth = basicAuth }),
+			expected:  "basic_auth:",
+		},
+		{
+			name:      "PodMonitor with oauth2",
+			resources: podMonitor(func(ep *monitoringv1.PodMetricsEndpoint) { ep.OAuth2 = oauth2 }),
+			expected:  "oauth2:",
+		},
+		{
+			name: "PodMonitor with bearerTokenSecret",
+			resources: podMonitor(func(ep *monitoringv1.PodMetricsEndpoint) {
+				ep.BearerTokenSecret = bearerTokenSecret //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+			}),
+			expected: "bearer_token:",
+		},
+		{
+			name:      "Probe with basicAuth",
+			resources: probe(func(spec *monitoringv1.ProbeSpec) { spec.BasicAuth = basicAuth }),
+			expected:  "basic_auth:",
+		},
+		{
+			name:      "Probe with oauth2",
+			resources: probe(func(spec *monitoringv1.ProbeSpec) { spec.OAuth2 = oauth2 }),
+			expected:  "oauth2:",
+		},
+		{
+			name: "Probe with bearerTokenSecret",
+			resources: probe(func(spec *monitoringv1.ProbeSpec) {
+				spec.BearerTokenSecret = bearerTokenSecret //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+			}),
+			expected: "bearer_token:",
+		},
+		{
+			name:      "ScrapeConfig with basicAuth",
+			resources: scrapeConfig(func(spec *monitoringv1alpha1.ScrapeConfigSpec) { spec.BasicAuth = basicAuth }),
+			expected:  "basic_auth:",
+		},
+		{
+			name:      "ScrapeConfig with oauth2",
+			resources: scrapeConfig(func(spec *monitoringv1alpha1.ScrapeConfigSpec) { spec.OAuth2 = oauth2 }),
+			expected:  "oauth2:",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := defaultPrometheus()
+			p.Spec.ScrapeClasses = []monitoringv1.ScrapeClass{
+				{
+					Name:    "default",
+					Default: new(true),
+					Authorization: &monitoringv1.Authorization{
+						CredentialsFile: credentialsFile,
+					},
+				},
+			}
+
+			cfg, err := mustNewConfigGenerator(t, p).GenerateServerConfiguration(
+				p,
+				tc.resources,
+				assets.NewTestStoreBuilder(&corev1.Secret{
+					ObjectMeta: metav1.ObjectMeta{Name: "secret", Namespace: "default"},
+					Data: map[string][]byte{
+						"username": []byte("user"),
+						"password": []byte("pass"),
+					},
+				}),
+				nil,
+				nil,
+				nil,
+				nil,
+			)
+			require.NoError(t, err)
+
+			var found []string
+			for line := range strings.SplitSeq(string(cfg), "\n") {
+				switch key, _, _ := strings.Cut(strings.TrimSpace(line), " "); key {
+				case "authorization:", "basic_auth:", "oauth2:", "bearer_token:", "bearer_token_file:":
+					found = append(found, key)
+				}
+			}
+			require.Equal(t, []string{tc.expected}, found)
 		})
 	}
 }
