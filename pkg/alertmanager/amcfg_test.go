@@ -2218,6 +2218,50 @@ func TestInitializeFromAlertmanagerConfig(t *testing.T) {
 			},
 			wantErr: true,
 		},
+		{
+			name:      "valid global config with named inhibit rule",
+			amVersion: &version31,
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "global-config",
+					Namespace: "mynamespace",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Receivers: []monitoringv1alpha1.Receiver{
+						{
+							Name: "null",
+						},
+					},
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "null",
+					},
+					InhibitRules: []monitoringv1alpha1.InhibitRule{
+						{
+							Name: new("my-inhibit-rule"),
+							SourceMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:      "alertname",
+									MatchType: monitoringv1alpha1.MatchEqual,
+									Value:     "NodeNotReady",
+								},
+							},
+							TargetMatch: []monitoringv1alpha1.Matcher{
+								{
+									Name:      "alertname",
+									MatchType: monitoringv1alpha1.MatchEqual,
+									Value:     "TargetDown",
+								},
+							},
+							Equal: []string{"node"},
+						},
+					},
+				},
+			},
+			matcherStrategy: monitoringv1.AlertmanagerConfigMatcherStrategy{
+				Type: "OnNamespace",
+			},
+			golden: "valid_global_config_with_named_inhibit_rule.golden",
+		},
 	}
 	for _, tt := range tests {
 		if tt.amVersion == nil {
@@ -2980,6 +3024,46 @@ func TestGenerateConfig(t *testing.T) {
 				},
 			},
 			golden: "skeleton_base,_CR_with_inhibition_rules_only.golden",
+		},
+		{
+			name:      "skeleton base, CR with named inhibition rule",
+			amVersion: &version31,
+			kclient:   fake.NewClientset(),
+			baseConfig: alertmanagerConfig{
+				Route:     &route{Receiver: "null"},
+				Receivers: []*receiver{{Name: "null"}},
+			},
+			amConfigs: map[string]*monitoringv1alpha1.AlertmanagerConfig{
+				"mynamespace": {
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "myamc",
+						Namespace: "mynamespace",
+					},
+					Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+						InhibitRules: []monitoringv1alpha1.InhibitRule{
+							{
+								Name: new("my-inhibit-rule"),
+								SourceMatch: []monitoringv1alpha1.Matcher{
+									{
+										Name:      "alertname",
+										MatchType: monitoringv1alpha1.MatchEqual,
+										Value:     "NodeNotReady",
+									},
+								},
+								TargetMatch: []monitoringv1alpha1.Matcher{
+									{
+										Name:      "alertname",
+										MatchType: monitoringv1alpha1.MatchEqual,
+										Value:     "TargetDown",
+									},
+								},
+								Equal: []string{"node"},
+							},
+						},
+					},
+				},
+			},
+			golden: "skeleton_base,_CR_with_named_inhibition_rule.golden",
 		},
 		{
 			name:    "base with subroute - deprecated matching pattern, simple CR",
@@ -5811,6 +5895,9 @@ func TestSanitizeConfig(t *testing.T) {
 	matcherV2SyntaxAllowed := semver.Version{Major: 0, Minor: 22}
 	matcherV2SyntaxNotAllowed := semver.Version{Major: 0, Minor: 21}
 
+	versionInhibitRuleNameAllowed := semver.Version{Major: 0, Minor: 30}
+	versionInhibitRuleNameNotAllowed := semver.Version{Major: 0, Minor: 29}
+
 	versionOpsGenieAPIKeyFileAllowed := semver.Version{Major: 0, Minor: 24}
 	versionOpsGenieAPIKeyFileNotAllowed := semver.Version{Major: 0, Minor: 23}
 
@@ -6099,6 +6186,34 @@ func TestSanitizeConfig(t *testing.T) {
 				},
 			},
 			golden: "test_inhibit_rules_happy_path.golden",
+		},
+		{
+			name:           "Test inhibit rule name is kept when supported",
+			againstVersion: versionInhibitRuleNameAllowed,
+			in: &alertmanagerConfig{
+				InhibitRules: []*inhibitRule{
+					{
+						Name:           new("my-inhibit-rule"),
+						TargetMatchers: []string{"keep=~me"},
+						SourceMatchers: []string{"keep=me"},
+					},
+				},
+			},
+			golden: "test_inhibit_rule_name_allowed.golden",
+		},
+		{
+			name:           "Test inhibit rule name is dropped when unsupported",
+			againstVersion: versionInhibitRuleNameNotAllowed,
+			in: &alertmanagerConfig{
+				InhibitRules: []*inhibitRule{
+					{
+						Name:           new("my-inhibit-rule"),
+						TargetMatchers: []string{"keep=~me"},
+						SourceMatchers: []string{"keep=me"},
+					},
+				},
+			},
+			golden: "test_inhibit_rule_name_not_allowed.golden",
 		},
 		{
 			name:           "opsgenie_api_key_file config",

@@ -23,6 +23,9 @@ package v1beta1
 // alerts are already firing.
 // See https://prometheus.io/docs/alerting/latest/configuration/#inhibit_rule
 type InhibitRuleApplyConfiguration struct {
+	// name is an optional name for the inhibition rule.
+	// It requires Alertmanager >= 0.30.0.
+	Name *string `json:"name,omitempty"`
 	// targetMatch defines matchers that have to be fulfilled in the alerts to be muted.
 	// The operator enforces that the alert matches the resource's namespace.
 	// When these conditions are met, matching alerts will be inhibited (silenced).
@@ -40,6 +43,14 @@ type InhibitRuleApplyConfiguration struct {
 // apply.
 func InhibitRule() *InhibitRuleApplyConfiguration {
 	return &InhibitRuleApplyConfiguration{}
+}
+
+// WithName sets the Name field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the Name field is set to the value of the last call.
+func (b *InhibitRuleApplyConfiguration) WithName(value string) *InhibitRuleApplyConfiguration {
+	b.Name = &value
+	return b
 }
 
 // WithTargetMatch adds the given value to the TargetMatch field in the declarative configuration

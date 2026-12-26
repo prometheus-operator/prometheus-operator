@@ -1,0 +1,13 @@
+route:
+  receiver: mynamespace/global-config/null
+inhibit_rules:
+- name: my-inhibit-rule
+  target_matchers:
+  - alertname="TargetDown"
+  source_matchers:
+  - alertname="NodeNotReady"
+  equal:
+  - node
+receivers:
+- name: mynamespace/global-config/null
+templates: []
