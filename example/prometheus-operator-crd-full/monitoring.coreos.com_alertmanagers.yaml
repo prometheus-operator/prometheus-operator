@@ -6451,20 +6451,26 @@ spec:
                   UI, not the gossip communication.
                 type: boolean
               logFormat:
-                description: logFormat for Alertmanager to be configured with.
+                description: logFormat for Alertmanager and the config-reloader sidecar.
                 enum:
                 - ""
                 - logfmt
                 - json
+                - JSON
+                - LogFmt
                 type: string
               logLevel:
-                description: logLevel for Alertmanager to be configured with.
+                description: logLevel for Alertmanager and the config-reloader sidecar.
                 enum:
                 - ""
                 - debug
                 - info
                 - warn
                 - error
+                - Debug
+                - Info
+                - Warn
+                - Error
                 type: string
               minReadySeconds:
                 description: |-

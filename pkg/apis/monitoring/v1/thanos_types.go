@@ -313,14 +313,12 @@ type ThanosRulerSpec struct {
 	// +optional
 	PrometheusRulesExcludedFromEnforce []PrometheusRuleExcludeConfig `json:"prometheusRulesExcludedFromEnforce,omitempty"`
 
-	// logLevel for ThanosRuler to be configured with.
-	// +kubebuilder:validation:Enum="";debug;info;warn;error
+	// logLevel for ThanosRuler and the config-reloader sidecar.
 	// +optional
-	LogLevel string `json:"logLevel,omitempty"`
-	// logFormat for ThanosRuler to be configured with.
-	// +kubebuilder:validation:Enum="";logfmt;json
+	LogLevel LogLevel `json:"logLevel,omitempty"`
+	// logFormat for ThanosRuler and the config-reloader sidecar.
 	// +optional
-	LogFormat string `json:"logFormat,omitempty"`
+	LogFormat LogFormat `json:"logFormat,omitempty"`
 
 	// portName defines the port name used for the pods and governing service.
 	// Defaults to `web`.

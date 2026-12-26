@@ -381,13 +381,13 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 		}
 	}
 
-	if a.Spec.LogLevel != "" && a.Spec.LogLevel != "info" {
-		amArgs = append(amArgs, monitoringv1.Argument{Name: "log.level", Value: a.Spec.LogLevel})
+	if a.Spec.LogLevel != "" {
+		amArgs = append(amArgs, monitoringv1.Argument{Name: "log.level", Value: strings.ToLower(string(a.Spec.LogLevel))})
 	}
 
 	if version.GTE(semver.MustParse("0.16.0")) {
 		if a.Spec.LogFormat != "" && a.Spec.LogFormat != "logfmt" {
-			amArgs = append(amArgs, monitoringv1.Argument{Name: "log.format", Value: a.Spec.LogFormat})
+			amArgs = append(amArgs, monitoringv1.Argument{Name: "log.format", Value: strings.ToLower(string(a.Spec.LogFormat))})
 		}
 	}
 
@@ -815,8 +815,8 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			}),
 			operator.ListenLocal(a.Spec.ListenLocal),
 			operator.LocalHost(config.LocalHost),
-			operator.LogFormat(a.Spec.LogFormat),
-			operator.LogLevel(a.Spec.LogLevel),
+			operator.LogFormat(string(a.Spec.LogFormat)),
+			operator.LogLevel(string(a.Spec.LogLevel)),
 			operator.WatchedDirectories(watchedDirectories),
 			operator.VolumeMounts(configReloaderVolumeMounts),
 			operator.Shard(-1),
@@ -837,8 +837,8 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			"init-config-reloader",
 			operator.ReloaderConfig(config.ReloaderConfig),
 			operator.InitContainer(),
-			operator.LogFormat(a.Spec.LogFormat),
-			operator.LogLevel(a.Spec.LogLevel),
+			operator.LogFormat(string(a.Spec.LogFormat)),
+			operator.LogLevel(string(a.Spec.LogLevel)),
 			operator.WatchedDirectories(watchedDirectories),
 			operator.VolumeMounts(configReloaderVolumeMounts),
 			operator.Shard(-1),

@@ -5615,22 +5615,28 @@
                     "type": "boolean"
                   },
                   "logFormat": {
-                    "description": "logFormat for Alertmanager to be configured with.",
+                    "description": "logFormat for Alertmanager and the config-reloader sidecar.",
                     "enum": [
                       "",
                       "logfmt",
-                      "json"
+                      "json",
+                      "JSON",
+                      "LogFmt"
                     ],
                     "type": "string"
                   },
                   "logLevel": {
-                    "description": "logLevel for Alertmanager to be configured with.",
+                    "description": "logLevel for Alertmanager and the config-reloader sidecar.",
                     "enum": [
                       "",
                       "debug",
                       "info",
                       "warn",
-                      "error"
+                      "error",
+                      "Debug",
+                      "Info",
+                      "Warn",
+                      "Error"
                     ],
                     "type": "string"
                   },
