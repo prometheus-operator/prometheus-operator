@@ -1631,17 +1631,8 @@ func (cb *ConfigBuilder) convertMatchersV2(ms []monitoringv1alpha1.Matcher) ([]s
 	matchRE := map[string]string{}
 
 	for _, m := range ms {
-		if m.MatchType != "" {
-			matchers = append(matchers, m.String())
-			continue
-		}
-
-		if matchersV2Allowed {
-			if m.Regex {
-				matchers = append(matchers, inhibitRuleRegexToV2(m.Name, m.Value))
-			} else {
-				matchers = append(matchers, inhibitRuleToV2(m.Name, m.Value))
-			}
+		if m.MatchType != "" || matchersV2Allowed {
+			matchers = append(matchers, matcherToV2(m))
 			continue
 		}
 
@@ -3622,6 +3613,19 @@ func contains(value string, in []string) bool {
 		}
 	}
 	return false
+}
+
+// matcherToV2 returns the matcher in the format supported by Alertmanager >= v0.22.0.
+func matcherToV2(m monitoringv1alpha1.Matcher) string {
+	if m.MatchType != "" {
+		return m.String()
+	}
+
+	if m.Regex {
+		return inhibitRuleRegexToV2(m.Name, m.Value)
+	}
+
+	return inhibitRuleToV2(m.Name, m.Value)
 }
 
 func inhibitRuleToV2(name, value string) string {

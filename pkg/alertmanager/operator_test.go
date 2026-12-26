@@ -18,6 +18,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/blang/semver/v4"
@@ -3669,4 +3670,132 @@ func (*alwaysAllowed) Create(_ context.Context, _ *authv1.SelfSubjectAccessRevie
 			Allowed: true,
 		},
 	}, nil
+}
+
+// Alertmanager rejects the whole configuration if it contains an invalid label name.
+func TestCheckAlertmanagerConfigLabelNames(t *testing.T) {
+	const (
+		classic = "0.26.0"
+		// Alertmanager supports UTF-8 in matchers and group_by since v0.27.0, and in
+		// the equal field of the inhibition rules since v0.28.0.
+		utf8Matchers = "0.27.0"
+		utf8Equal    = "0.28.0"
+	)
+
+	matcher := func(name string) []monitoringv1alpha1.Matcher {
+		return []monitoringv1alpha1.Matcher{{Name: name, Value: "x", MatchType: monitoringv1alpha1.MatchEqual}}
+	}
+	route := func(r monitoringv1alpha1.Route) monitoringv1alpha1.AlertmanagerConfigSpec {
+		r.Receiver = "recv"
+		return monitoringv1alpha1.AlertmanagerConfigSpec{Route: &r}
+	}
+	childRoute := func(raw string) monitoringv1alpha1.AlertmanagerConfigSpec {
+		return route(monitoringv1alpha1.Route{Routes: []apiextensionsv1.JSON{{Raw: []byte(raw)}}})
+	}
+	inhibitRule := func(source, target, equal string) monitoringv1alpha1.AlertmanagerConfigSpec {
+		return monitoringv1alpha1.AlertmanagerConfigSpec{InhibitRules: []monitoringv1alpha1.InhibitRule{{
+			SourceMatch: matcher(source),
+			TargetMatch: matcher(target),
+			Equal:       []string{equal},
+		}}}
+	}
+
+	for _, tc := range []struct {
+		name string
+		spec monitoringv1alpha1.AlertmanagerConfigSpec
+		// Versions for which the resource is valid.
+		valid []string
+	}{
+		{
+			name:  "valid matcher name",
+			spec:  route(monitoringv1alpha1.Route{Matchers: matcher("foo_bar")}),
+			valid: []string{classic, utf8Matchers, utf8Equal},
+		},
+		{
+			name:  "matcher name with hyphen",
+			spec:  route(monitoringv1alpha1.Route{Matchers: matcher("foo-bar")}),
+			valid: []string{utf8Matchers, utf8Equal},
+		},
+		{
+			name:  "quoted matcher name",
+			spec:  route(monitoringv1alpha1.Route{Matchers: matcher(`"foo bar"`)}),
+			valid: []string{utf8Matchers, utf8Equal},
+		},
+		{
+			name: "matcher name with space",
+			spec: route(monitoringv1alpha1.Route{Matchers: matcher("foo bar")}),
+		},
+		{
+			name: "deprecated matcher name with space",
+			spec: route(monitoringv1alpha1.Route{Matchers: []monitoringv1alpha1.Matcher{{Name: "foo bar", Value: "x"}}}),
+		},
+		{
+			name: "deprecated regex matcher name with space",
+			spec: route(monitoringv1alpha1.Route{Matchers: []monitoringv1alpha1.Matcher{{Name: "foo bar", Value: "x", Regex: true}}}),
+		},
+		{
+			name: "matcher name with space in child route",
+			spec: childRoute(`{"matchers": [{"name": "foo bar", "value": "x", "matchType": "="}]}`),
+		},
+		{
+			name:  "groupBy all",
+			spec:  route(monitoringv1alpha1.Route{GroupBy: []string{"..."}}),
+			valid: []string{classic, utf8Matchers, utf8Equal},
+		},
+		{
+			name:  "groupBy with space",
+			spec:  route(monitoringv1alpha1.Route{GroupBy: []string{"foo bar"}}),
+			valid: []string{utf8Matchers, utf8Equal},
+		},
+		{
+			name: "empty groupBy label",
+			spec: route(monitoringv1alpha1.Route{GroupBy: []string{""}}),
+		},
+		{
+			name: "empty groupBy label in child route",
+			spec: childRoute(`{"groupBy": [""]}`),
+		},
+		{
+			name:  "valid inhibition rule",
+			spec:  inhibitRule("foo", "bar", "baz"),
+			valid: []string{classic, utf8Matchers, utf8Equal},
+		},
+		{
+			name: "source matcher name with space",
+			spec: inhibitRule("foo bar", "bar", "baz"),
+		},
+		{
+			name: "target matcher name with space",
+			spec: inhibitRule("foo", "foo bar", "baz"),
+		},
+		{
+			name:  "equal label with hyphen",
+			spec:  inhibitRule("foo", "bar", "foo-bar"),
+			valid: []string{utf8Equal},
+		},
+		{
+			name: "empty equal label",
+			spec: inhibitRule("foo", "bar", ""),
+		},
+	} {
+		for _, version := range []string{classic, utf8Matchers, utf8Equal} {
+			t.Run(tc.name+"/"+version, func(t *testing.T) {
+				tc.spec.Receivers = []monitoringv1alpha1.Receiver{{Name: "recv"}}
+
+				err := checkAlertmanagerConfigResource(
+					t.Context(),
+					&ConfigBuilder{am: &monitoringv1.Alertmanager{}, amVersion: semver.MustParse(version), store: assets.NewTestStoreBuilder()},
+					&monitoringv1alpha1.AlertmanagerConfig{
+						ObjectMeta: metav1.ObjectMeta{Name: "test", Namespace: "default"},
+						Spec:       tc.spec,
+					},
+				)
+				if slices.Contains(tc.valid, version) {
+					require.NoError(t, err)
+					return
+				}
+				require.Error(t, err)
+			})
+		}
+	}
 }
