@@ -15,9 +15,11 @@
 package v1beta1
 
 import (
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1beta1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1beta1"
@@ -2148,6 +2150,65 @@ func TestValidateRocketchatAlertmanagerConfig(t *testing.T) {
 					return
 				}
 				t.Errorf("got error but expected none -%s", err.Error())
+			}
+		})
+	}
+}
+
+func TestValidateRouteDurations(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		route monitoringv1beta1.Route
+		err   string
+	}{
+		{
+			name: "valid durations",
+			route: monitoringv1beta1.Route{
+				GroupWait: new(monitoringv1.NonEmptyDuration("30s")),
+				Routes: []apiextensionsv1.JSON{
+					{Raw: []byte(`{"groupWait": "0s", "groupInterval": "1h30m", "repeatInterval": "1d"}`)},
+				},
+			},
+		},
+		{
+			name: "empty duration in child route",
+			route: monitoringv1beta1.Route{
+				Routes: []apiextensionsv1.JSON{{Raw: []byte(`{"groupInterval": ""}`)}},
+			},
+		},
+		{
+			name: "invalid groupWait in child route",
+			route: monitoringv1beta1.Route{
+				Routes: []apiextensionsv1.JSON{{Raw: []byte(`{"groupWait": "foo"}`)}},
+			},
+			err: "route[0]: invalid 'groupWait'",
+		},
+		{
+			name: "invalid groupInterval in child route",
+			route: monitoringv1beta1.Route{
+				Routes: []apiextensionsv1.JSON{{Raw: []byte(`{}`)}, {Raw: []byte(`{"groupInterval": "1.5h"}`)}},
+			},
+			err: "route[1]: invalid 'groupInterval'",
+		},
+		{
+			name: "invalid repeatInterval in grandchild route",
+			route: monitoringv1beta1.Route{
+				Routes: []apiextensionsv1.JSON{{Raw: []byte(`{"routes": [{"repeatInterval": "5"}]}`)}},
+			},
+			err: "route[0]: route[0]: invalid 'repeatInterval'",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.route.Receiver = "recv"
+			err := validateRoute(&tc.route, map[string]struct{}{"recv": {}}, nil, true)
+			if tc.err == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tc.err) {
+				t.Fatalf("expected error containing %q, got %v", tc.err, err)
 			}
 		})
 	}
