@@ -28,13 +28,14 @@ import (
 // marshalling. See the following issue for details:
 // https://github.com/prometheus/alertmanager/issues/1985
 type alertmanagerConfig struct {
-	Global            *globalConfig   `yaml:"global,omitempty"`
-	Route             *route          `yaml:"route,omitempty"`
-	InhibitRules      []*inhibitRule  `yaml:"inhibit_rules,omitempty"`
-	Receivers         []*receiver     `yaml:"receivers,omitempty"`
-	MuteTimeIntervals []*timeInterval `yaml:"mute_time_intervals,omitempty"`
-	TimeIntervals     []*timeInterval `yaml:"time_intervals,omitempty"`
-	Templates         []string        `yaml:"templates"`
+	Global            *globalConfig        `yaml:"global,omitempty"`
+	Route             *route               `yaml:"route,omitempty"`
+	InhibitRules      []*inhibitRule       `yaml:"inhibit_rules,omitempty"`
+	Receivers         []*receiver          `yaml:"receivers,omitempty"`
+	MuteTimeIntervals []*timeInterval      `yaml:"mute_time_intervals,omitempty"`
+	TimeIntervals     []*timeInterval      `yaml:"time_intervals,omitempty"`
+	EventRecorder     *eventRecorderConfig `yaml:"event_recorder,omitempty"`
+	Templates         []string             `yaml:"templates"`
 }
 
 type globalConfig struct {
@@ -112,6 +113,52 @@ type inhibitRule struct {
 	SourceMatchRE  map[string]string `yaml:"source_match_re,omitempty"`
 	SourceMatchers []string          `yaml:"source_matchers,omitempty"`
 	Equal          []string          `yaml:"equal,omitempty"`
+}
+
+// eventRecorderConfig mirrors Alertmanager's top-level `event_recorder`
+// auditing configuration. Secret-bearing fields are kept as plain strings so
+// values round-trip verbatim instead of being obfuscated by upstream's
+// MarshalYAML implementations.
+type eventRecorderConfig struct {
+	FileOutputs    []*fileOutputConfig    `yaml:"file_outputs,omitempty"`
+	WebhookOutputs []*webhookOutputConfig `yaml:"webhook_outputs,omitempty"`
+	KafkaOutputs   []*kafkaOutputConfig   `yaml:"kafka_outputs,omitempty"`
+	StdoutOutputs  []*stdoutOutputConfig  `yaml:"stdout_outputs,omitempty"`
+}
+
+type fileOutputConfig struct {
+	Name string `yaml:"name"`
+	Path string `yaml:"path"`
+}
+
+type stdoutOutputConfig struct {
+	Name string `yaml:"name"`
+}
+
+type webhookOutputConfig struct {
+	Name               string            `yaml:"name"`
+	URL                string            `yaml:"url"`
+	HTTPConfig         *httpClientConfig `yaml:"http_config,omitempty"`
+	Timeout            *model.Duration   `yaml:"timeout,omitempty"`
+	Workers            int               `yaml:"workers,omitempty"`
+	MaxRetries         int               `yaml:"max_retries,omitempty"`
+	RetryBackoff       *model.Duration   `yaml:"retry_backoff,omitempty"`
+	Batch              bool              `yaml:"batch,omitempty"`
+	BatchMaxEvents     int               `yaml:"batch_max_events,omitempty"`
+	BatchMaxBytes      int               `yaml:"batch_max_bytes,omitempty"`
+	BatchFlushInterval *model.Duration   `yaml:"batch_flush_interval,omitempty"`
+}
+
+type kafkaOutputConfig struct {
+	Name        string     `yaml:"name"`
+	Brokers     []string   `yaml:"brokers"`
+	Topic       string     `yaml:"topic"`
+	ClientID    string     `yaml:"client_id,omitempty"`
+	Format      string     `yaml:"format,omitempty"`
+	Acks        string     `yaml:"acks,omitempty"`
+	Compression string     `yaml:"compression,omitempty"`
+	BufferSize  int        `yaml:"buffer_size,omitempty"`
+	TLSConfig   *tlsConfig `yaml:"tls_config,omitempty"`
 }
 
 type receiver struct {
@@ -256,9 +303,15 @@ type proxyConfig struct {
 }
 
 type tlsConfig struct {
+	CA                 string `yaml:"ca,omitempty"`
+	Cert               string `yaml:"cert,omitempty"`
+	Key                string `yaml:"key,omitempty"`
 	CAFile             string `yaml:"ca_file,omitempty"`
 	CertFile           string `yaml:"cert_file,omitempty"`
 	KeyFile            string `yaml:"key_file,omitempty"`
+	CARef              string `yaml:"ca_ref,omitempty"`
+	CertRef            string `yaml:"cert_ref,omitempty"`
+	KeyRef             string `yaml:"key_ref,omitempty"`
 	ServerName         string `yaml:"server_name,omitempty"`
 	InsecureSkipVerify bool   `yaml:"insecure_skip_verify"`
 	MinVersion         string `yaml:"min_version,omitempty"`
