@@ -226,6 +226,11 @@ func New(
 }
 
 func (c *Controller) Run(ctx context.Context) error {
+	// time.NewTicker panics on a non-positive interval.
+	if c.syncPeriod <= 0 {
+		return fmt.Errorf("the kubelet sync period must be greater than zero, got %s", c.syncPeriod)
+	}
+
 	c.logger.Info("Starting controller")
 
 	ticker := time.NewTicker(c.syncPeriod)
