@@ -147,14 +147,12 @@ type AlertmanagerSpec struct {
 	// receiver (effectively dropping alert notifications).
 	// +optional
 	ConfigSecret string `json:"configSecret,omitempty"`
-	// logLevel for Alertmanager to be configured with.
-	// +kubebuilder:validation:Enum="";debug;info;warn;error
+	// logLevel for Alertmanager and the config-reloader sidecar.
 	// +optional
-	LogLevel string `json:"logLevel,omitempty"`
-	// logFormat for Alertmanager to be configured with.
-	// +kubebuilder:validation:Enum="";logfmt;json
+	LogLevel LogLevel `json:"logLevel,omitempty"`
+	// logFormat for Alertmanager and the config-reloader sidecar.
 	// +optional
-	LogFormat string `json:"logFormat,omitempty"`
+	LogFormat LogFormat `json:"logFormat,omitempty"`
 	// replicas defines the expected size of the alertmanager cluster. The controller will
 	// eventually make the size of the running cluster equal to the expected
 	// size.

@@ -19041,20 +19041,26 @@ spec:
                   UI, not the gossip communication.
                 type: boolean
               logFormat:
-                description: logFormat for Alertmanager to be configured with.
+                description: logFormat for Alertmanager and the config-reloader sidecar.
                 enum:
                 - ""
                 - logfmt
                 - json
+                - JSON
+                - LogFmt
                 type: string
               logLevel:
-                description: logLevel for Alertmanager to be configured with.
+                description: logLevel for Alertmanager and the config-reloader sidecar.
                 enum:
                 - ""
                 - debug
                 - info
                 - warn
                 - error
+                - Debug
+                - Info
+                - Warn
+                - Error
                 type: string
               minReadySeconds:
                 description: |-
@@ -31051,12 +31057,13 @@ spec:
                   instead of the Pod IP's address.
                 type: boolean
               logFormat:
-                description: logFormat for Log level for Prometheus and the config-reloader
-                  sidecar.
+                description: logFormat for Prometheus and the config-reloader sidecar.
                 enum:
                 - ""
                 - logfmt
                 - json
+                - JSON
+                - LogFmt
                 type: string
               logLevel:
                 description: logLevel for Prometheus and the config-reloader sidecar.
@@ -31066,6 +31073,10 @@ spec:
                 - info
                 - warn
                 - error
+                - Debug
+                - Info
+                - Warn
+                - Error
                 type: string
               maximumStartupDurationSeconds:
                 description: |-
@@ -43942,12 +43953,13 @@ spec:
                   instead of the Pod IP's address.
                 type: boolean
               logFormat:
-                description: logFormat for Log level for Prometheus and the config-reloader
-                  sidecar.
+                description: logFormat for Prometheus and the config-reloader sidecar.
                 enum:
                 - ""
                 - logfmt
                 - json
+                - JSON
+                - LogFmt
                 type: string
               logLevel:
                 description: logLevel for Prometheus and the config-reloader sidecar.
@@ -43957,6 +43969,10 @@ spec:
                 - info
                 - warn
                 - error
+                - Debug
+                - Info
+                - Warn
+                - Error
                 type: string
               maximumStartupDurationSeconds:
                 description: |-
@@ -49094,6 +49110,8 @@ spec:
                     - ""
                     - logfmt
                     - json
+                    - JSON
+                    - LogFmt
                     type: string
                   logLevel:
                     description: logLevel for the Thanos sidecar.
@@ -49103,6 +49121,10 @@ spec:
                     - info
                     - warn
                     - error
+                    - Debug
+                    - Info
+                    - Warn
+                    - Error
                     type: string
                   minTime:
                     description: |-
@@ -72101,20 +72123,26 @@ spec:
                   does not bind against the Pod IP.
                 type: boolean
               logFormat:
-                description: logFormat for ThanosRuler to be configured with.
+                description: logFormat for ThanosRuler and the config-reloader sidecar.
                 enum:
                 - ""
                 - logfmt
                 - json
+                - JSON
+                - LogFmt
                 type: string
               logLevel:
-                description: logLevel for ThanosRuler to be configured with.
+                description: logLevel for ThanosRuler and the config-reloader sidecar.
                 enum:
                 - ""
                 - debug
                 - info
                 - warn
                 - error
+                - Debug
+                - Info
+                - Warn
+                - Error
                 type: string
               minReadySeconds:
                 description: |-

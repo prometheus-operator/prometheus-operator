@@ -276,24 +276,28 @@ receiver (effectively dropping alert notifications).</p>
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logLevel for Alertmanager to be configured with.</p>
+<p>logLevel for Alertmanager and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logFormat for Alertmanager to be configured with.</p>
+<p>logFormat for Alertmanager and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
@@ -2506,7 +2510,9 @@ the empty string (<code>&quot;&quot;</code>).</p>
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
@@ -2518,12 +2524,14 @@ string
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logFormat for Log level for Prometheus and the config-reloader sidecar.</p>
+<p>logFormat for Prometheus and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
@@ -5468,24 +5476,28 @@ Deprecated: use excludedFromEnforcement instead.</p>
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logLevel for ThanosRuler to be configured with.</p>
+<p>logLevel for ThanosRuler and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logFormat for ThanosRuler to be configured with.</p>
+<p>logFormat for ThanosRuler and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
@@ -7087,24 +7099,28 @@ receiver (effectively dropping alert notifications).</p>
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logLevel for Alertmanager to be configured with.</p>
+<p>logLevel for Alertmanager and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logFormat for Alertmanager to be configured with.</p>
+<p>logFormat for Alertmanager and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
@@ -9169,7 +9185,9 @@ the empty string (<code>&quot;&quot;</code>).</p>
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
@@ -9181,12 +9199,14 @@ string
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logFormat for Log level for Prometheus and the config-reloader sidecar.</p>
+<p>logFormat for Prometheus and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
@@ -13327,6 +13347,62 @@ string
 For Prometheus 3.x, a label name is valid if it contains UTF-8 characters.
 For Prometheus 2.x, a label name is only valid if it contains ASCII characters, letters, numbers, as well as underscores.</p>
 </div>
+<h3 id="monitoring.coreos.com/v1.LogFormat">LogFormat
+(<code>string</code> alias)</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.AlertmanagerSpec">AlertmanagerSpec</a>, <a href="#monitoring.coreos.com/v1.CommonPrometheusFields">CommonPrometheusFields</a>, <a href="#monitoring.coreos.com/v1.ThanosRulerSpec">ThanosRulerSpec</a>, <a href="#monitoring.coreos.com/v1.ThanosSpec">ThanosSpec</a>)
+</p>
+<div>
+<p>LogLevel represents the logging format emitted by a component.
+Supported values are:
+* <code>JSON</code>
+* <code>LogFmt</code>
+The lowercase variants (<code>json</code>, <code>logfmt</code>) are also accepted.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr><td><p>&#34;JSON&#34;</p></td>
+<td></td>
+</tr><tr><td><p>&#34;LogFmt&#34;</p></td>
+<td></td>
+</tr></tbody>
+</table>
+<h3 id="monitoring.coreos.com/v1.LogLevel">LogLevel
+(<code>string</code> alias)</h3>
+<p>
+(<em>Appears on:</em><a href="#monitoring.coreos.com/v1.AlertmanagerSpec">AlertmanagerSpec</a>, <a href="#monitoring.coreos.com/v1.CommonPrometheusFields">CommonPrometheusFields</a>, <a href="#monitoring.coreos.com/v1.ThanosRulerSpec">ThanosRulerSpec</a>, <a href="#monitoring.coreos.com/v1.ThanosSpec">ThanosSpec</a>)
+</p>
+<div>
+<p>LogLevel represents the level of logging emitted by a component.
+Supported values are:
+* <code>Debug</code>
+* <code>Info</code>
+* <code>Warn</code>
+* <code>Error</code>
+The lowercase variants (<code>debug</code>, <code>info</code>, <code>warn</code>, <code>error</code>) are also accepted.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr><td><p>&#34;Debug&#34;</p></td>
+<td></td>
+</tr><tr><td><p>&#34;Error&#34;</p></td>
+<td></td>
+</tr><tr><td><p>&#34;Info&#34;</p></td>
+<td></td>
+</tr><tr><td><p>&#34;Warn&#34;</p></td>
+<td></td>
+</tr></tbody>
+</table>
 <h3 id="monitoring.coreos.com/v1.ManagedIdentity">ManagedIdentity
 </h3>
 <p>
@@ -16109,7 +16185,9 @@ the empty string (<code>&quot;&quot;</code>).</p>
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
@@ -16121,12 +16199,14 @@ string
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logFormat for Log level for Prometheus and the config-reloader sidecar.</p>
+<p>logFormat for Prometheus and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
@@ -21985,24 +22065,28 @@ Deprecated: use excludedFromEnforcement instead.</p>
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logLevel for ThanosRuler to be configured with.</p>
+<p>logLevel for ThanosRuler and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logFormat for ThanosRuler to be configured with.</p>
+<p>logFormat for ThanosRuler and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
@@ -22819,7 +22903,9 @@ GRPCServerTLSConfig
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
@@ -22831,7 +22917,9 @@ string
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
@@ -24415,7 +24503,9 @@ the empty string (<code>&quot;&quot;</code>).</p>
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
@@ -24427,12 +24517,14 @@ string
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logFormat for Log level for Prometheus and the config-reloader sidecar.</p>
+<p>logFormat for Prometheus and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>
@@ -33361,7 +33453,9 @@ the empty string (<code>&quot;&quot;</code>).</p>
 <td>
 <code>logLevel</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogLevel">
+LogLevel
+</a>
 </em>
 </td>
 <td>
@@ -33373,12 +33467,14 @@ string
 <td>
 <code>logFormat</code><br/>
 <em>
-string
+<a href="#monitoring.coreos.com/v1.LogFormat">
+LogFormat
+</a>
 </em>
 </td>
 <td>
 <em>(Optional)</em>
-<p>logFormat for Log level for Prometheus and the config-reloader sidecar.</p>
+<p>logFormat for Prometheus and the config-reloader sidecar.</p>
 </td>
 </tr>
 <tr>

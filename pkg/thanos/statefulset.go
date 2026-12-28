@@ -241,11 +241,11 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 			})
 	}
 
-	if tr.Spec.LogLevel != "" && tr.Spec.LogLevel != "info" {
-		trCLIArgs = append(trCLIArgs, monitoringv1.Argument{Name: "log.level", Value: tr.Spec.LogLevel})
+	if tr.Spec.LogLevel != "" {
+		trCLIArgs = append(trCLIArgs, monitoringv1.Argument{Name: "log.level", Value: strings.ToLower(string(tr.Spec.LogLevel))})
 	}
 	if tr.Spec.LogFormat != "" {
-		trCLIArgs = append(trCLIArgs, monitoringv1.Argument{Name: "log.format", Value: tr.Spec.LogFormat})
+		trCLIArgs = append(trCLIArgs, monitoringv1.Argument{Name: "log.format", Value: strings.ToLower(string(tr.Spec.LogFormat))})
 	}
 
 	trCLIArgs = append(trCLIArgs, monitoringv1.Argument{Name: "rule-file", Value: filepath.Join(rulesDir + "/*/*.yaml")})
@@ -442,8 +442,8 @@ func makeStatefulSetSpec(tr *monitoringv1.ThanosRuler, config Config, ruleConfig
 				}),
 				operator.ListenLocal(tr.Spec.ListenLocal),
 				operator.LocalHost(config.LocalHost),
-				operator.LogFormat(tr.Spec.LogFormat),
-				operator.LogLevel(tr.Spec.LogLevel),
+				operator.LogFormat(string(tr.Spec.LogFormat)),
+				operator.LogLevel(string(tr.Spec.LogLevel)),
 				operator.WatchedDirectories(watchedDirectories),
 				operator.VolumeMounts(configReloaderVolumeMounts),
 				operator.Shard(-1),

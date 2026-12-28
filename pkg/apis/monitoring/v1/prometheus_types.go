@@ -56,6 +56,36 @@ const (
 	OpenMetricsText2_0_0_rc ScrapeProtocol = "OpenMetricsText2.0.0-rc"
 )
 
+// LogLevel represents the level of logging emitted by a component.
+// Supported values are:
+// * `Debug`
+// * `Info`
+// * `Warn`
+// * `Error`
+// The lowercase variants (`debug`, `info`, `warn`, `error`) are also accepted.
+// +kubebuilder:validation:Enum="";debug;info;warn;error;Debug;Info;Warn;Error
+type LogLevel string
+
+const (
+	LogLevelDebug LogLevel = "Debug"
+	LogLevelInfo  LogLevel = "Info"
+	LogLevelWarn  LogLevel = "Warn"
+	LogLevelError LogLevel = "Error"
+)
+
+// LogLevel represents the logging format emitted by a component.
+// Supported values are:
+// * `JSON`
+// * `LogFmt`
+// The lowercase variants (`json`, `logfmt`) are also accepted.
+// +kubebuilder:validation:Enum="";logfmt;json;JSON;LogFmt
+type LogFormat string
+
+const (
+	LogFormatJSON   LogFormat = "JSON"
+	LogFormatLogFmt LogFormat = "LogFmt"
+)
+
 // RuntimeConfig configures the values for the process behavior.
 type RuntimeConfig struct {
 	// goGC defines the Go garbage collection target percentage. Lowering this number may increase the CPU usage.
@@ -326,13 +356,11 @@ type CommonPrometheusFields struct {
 	PrometheusExternalLabelName *string `json:"prometheusExternalLabelName,omitempty"`
 
 	// logLevel for Prometheus and the config-reloader sidecar.
-	// +kubebuilder:validation:Enum="";debug;info;warn;error
 	// +optional
-	LogLevel string `json:"logLevel,omitempty"`
-	// logFormat for Log level for Prometheus and the config-reloader sidecar.
-	// +kubebuilder:validation:Enum="";logfmt;json
+	LogLevel LogLevel `json:"logLevel,omitempty"`
+	// logFormat for Prometheus and the config-reloader sidecar.
 	// +optional
-	LogFormat string `json:"logFormat,omitempty"`
+	LogFormat LogFormat `json:"logFormat,omitempty"`
 
 	// scrapeInterval defines interval between consecutive scrapes.
 	//
@@ -1720,13 +1748,11 @@ type ThanosSpec struct {
 	GRPCServerTLSConfig *GRPCServerTLSConfig `json:"grpcServerTlsConfig,omitempty"`
 
 	// logLevel for the Thanos sidecar.
-	// +kubebuilder:validation:Enum="";debug;info;warn;error
 	// +optional
-	LogLevel string `json:"logLevel,omitempty"`
+	LogLevel LogLevel `json:"logLevel,omitempty"`
 	// logFormat for the Thanos sidecar.
-	// +kubebuilder:validation:Enum="";logfmt;json
 	// +optional
-	LogFormat string `json:"logFormat,omitempty"`
+	LogFormat LogFormat `json:"logFormat,omitempty"`
 
 	// minTime defines the start of time range limit served by the Thanos sidecar's StoreAPI.
 	// The field's value should be a constant time in RFC3339 format or a time

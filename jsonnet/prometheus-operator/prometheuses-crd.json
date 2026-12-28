@@ -4968,11 +4968,13 @@
                     "type": "boolean"
                   },
                   "logFormat": {
-                    "description": "logFormat for Log level for Prometheus and the config-reloader sidecar.",
+                    "description": "logFormat for Prometheus and the config-reloader sidecar.",
                     "enum": [
                       "",
                       "logfmt",
-                      "json"
+                      "json",
+                      "JSON",
+                      "LogFmt"
                     ],
                     "type": "string"
                   },
@@ -4983,7 +4985,11 @@
                       "debug",
                       "info",
                       "warn",
-                      "error"
+                      "error",
+                      "Debug",
+                      "Info",
+                      "Warn",
+                      "Error"
                     ],
                     "type": "string"
                   },
@@ -9157,7 +9163,9 @@
                         "enum": [
                           "",
                           "logfmt",
-                          "json"
+                          "json",
+                          "JSON",
+                          "LogFmt"
                         ],
                         "type": "string"
                       },
@@ -9168,7 +9176,11 @@
                           "debug",
                           "info",
                           "warn",
-                          "error"
+                          "error",
+                          "Debug",
+                          "Info",
+                          "Warn",
+                          "Error"
                         ],
                         "type": "string"
                       },
