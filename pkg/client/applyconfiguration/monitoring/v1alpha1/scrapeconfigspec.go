@@ -88,10 +88,10 @@ type ScrapeConfigSpecApplyConfiguration struct {
 	// metricsPath defines the HTTP path to scrape for metrics. If empty, Prometheus uses the default value (e.g. /metrics).
 	MetricsPath *string `json:"metricsPath,omitempty"`
 	// scrapeInterval defines the interval between consecutive scrapes.
-	ScrapeInterval *monitoringv1.Duration `json:"scrapeInterval,omitempty"`
+	ScrapeInterval *monitoringv1.NonEmptyDuration `json:"scrapeInterval,omitempty"`
 	// scrapeTimeout defines the number of seconds to wait until a scrape request times out.
 	// The value cannot be greater than the scrape interval otherwise the operator will reject the resource.
-	ScrapeTimeout *monitoringv1.Duration `json:"scrapeTimeout,omitempty"`
+	ScrapeTimeout *monitoringv1.NonEmptyDuration `json:"scrapeTimeout,omitempty"`
 	// scrapeProtocols defines the protocols to negotiate during a scrape. It tells clients the
 	// protocols supported by Prometheus in order of preference (from most to least preferred).
 	//
@@ -518,7 +518,7 @@ func (b *ScrapeConfigSpecApplyConfiguration) WithMetricsPath(value string) *Scra
 // WithScrapeInterval sets the ScrapeInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the ScrapeInterval field is set to the value of the last call.
-func (b *ScrapeConfigSpecApplyConfiguration) WithScrapeInterval(value monitoringv1.Duration) *ScrapeConfigSpecApplyConfiguration {
+func (b *ScrapeConfigSpecApplyConfiguration) WithScrapeInterval(value monitoringv1.NonEmptyDuration) *ScrapeConfigSpecApplyConfiguration {
 	b.ScrapeInterval = &value
 	return b
 }
@@ -526,7 +526,7 @@ func (b *ScrapeConfigSpecApplyConfiguration) WithScrapeInterval(value monitoring
 // WithScrapeTimeout sets the ScrapeTimeout field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the ScrapeTimeout field is set to the value of the last call.
-func (b *ScrapeConfigSpecApplyConfiguration) WithScrapeTimeout(value monitoringv1.Duration) *ScrapeConfigSpecApplyConfiguration {
+func (b *ScrapeConfigSpecApplyConfiguration) WithScrapeTimeout(value monitoringv1.NonEmptyDuration) *ScrapeConfigSpecApplyConfiguration {
 	b.ScrapeTimeout = &value
 	return b
 }

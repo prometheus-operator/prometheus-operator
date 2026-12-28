@@ -33573,6 +33573,7 @@ spec:
                   scrapeInterval defines interval between consecutive scrapes.
 
                   Default: "30s"
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               scrapeNativeHistograms:
@@ -33616,6 +33617,7 @@ spec:
                 description: |-
                   scrapeTimeout defines the number of seconds to wait until a scrape request times out.
                   The value cannot be greater than the scrape interval otherwise the operator will reject the resource.
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               secrets:
@@ -42119,6 +42121,7 @@ spec:
                 description: |-
                   evaluationInterval defines the interval between rule evaluations.
                   Default: "30s"
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               excludedFromEnforcement:
@@ -46721,6 +46724,7 @@ spec:
                 description: |-
                   ruleQueryOffset defines the offset the rule evaluation timestamp of this particular group by the specified duration into the past.
                   It requires Prometheus >= v2.53.0.
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               ruleSelector:
@@ -47449,6 +47453,7 @@ spec:
                   scrapeInterval defines interval between consecutive scrapes.
 
                   Default: "30s"
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               scrapeNativeHistograms:
@@ -47492,6 +47497,7 @@ spec:
                 description: |-
                   scrapeTimeout defines the number of seconds to wait until a scrape request times out.
                   The value cannot be greater than the scrape interval otherwise the operator will reject the resource.
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               secrets:
@@ -52567,6 +52573,7 @@ spec:
 
                         It requires Prometheus >= v2.53.0.
                         It is not supported for ThanosRuler.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     rules:
@@ -53427,6 +53434,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     resourceGroup:
@@ -54243,6 +54251,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     scheme:
@@ -54941,6 +54950,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     tlsConfig:
@@ -55146,6 +55156,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     type:
@@ -55719,6 +55730,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     tlsConfig:
@@ -56444,6 +56456,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     role:
@@ -56773,6 +56786,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     region:
@@ -57497,6 +57511,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     server:
@@ -57727,6 +57742,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                   required:
@@ -57775,6 +57791,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     tagSeparator:
@@ -58308,6 +58325,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     role:
@@ -59008,6 +59026,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     tlsConfig:
@@ -59648,6 +59667,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     tlsConfig:
@@ -60728,6 +60748,7 @@ spec:
                     fetchTimeout:
                       description: fetchTimeout defines the time after which the monitoring
                         assignments are refreshed.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     followRedirects:
@@ -61125,6 +61146,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     server:
@@ -61868,6 +61890,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     region:
@@ -62530,6 +62553,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     region:
@@ -63369,6 +63393,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     region:
@@ -64024,6 +64049,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     region:
@@ -64305,6 +64331,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     service:
@@ -64897,6 +64924,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     tlsConfig:
@@ -65279,6 +65307,7 @@ spec:
                       description: |-
                         refreshInterval defines the time after which the provided names are refreshed.
                         If not set, Prometheus uses its default value.
+                      minLength: 1
                       pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                       type: string
                     role:
@@ -65529,6 +65558,7 @@ spec:
               scrapeInterval:
                 description: scrapeInterval defines the interval between consecutive
                   scrapes.
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               scrapeNativeHistograms:
@@ -65571,6 +65601,7 @@ spec:
                 description: |-
                   scrapeTimeout defines the number of seconds to wait until a scrape request times out.
                   The value cannot be greater than the scrape interval otherwise the operator will reject the resource.
+                minLength: 1
                 pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$
                 type: string
               staticConfigs:

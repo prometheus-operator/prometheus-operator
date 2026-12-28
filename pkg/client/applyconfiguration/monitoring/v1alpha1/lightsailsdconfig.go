@@ -40,7 +40,7 @@ type LightSailSDConfigApplyConfiguration struct {
 	Endpoint *string `json:"endpoint,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *monitoringv1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *monitoringv1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// port defines the port to scrape metrics from. If using the public IP address, this must
 	Port *int32 `json:"port,omitempty"`
 	// basicAuth defines information to use on every scrape request.
@@ -110,7 +110,7 @@ func (b *LightSailSDConfigApplyConfiguration) WithEndpoint(value string) *LightS
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *LightSailSDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.Duration) *LightSailSDConfigApplyConfiguration {
+func (b *LightSailSDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.NonEmptyDuration) *LightSailSDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }

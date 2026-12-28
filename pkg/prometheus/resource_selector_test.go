@@ -2930,7 +2930,7 @@ func TestSelectScrapeConfigs(t *testing.T) {
 								},
 							},
 						},
-						RefreshInterval: new(monitoringv1.Duration("30s")),
+						RefreshInterval: new(monitoringv1.NonEmptyDuration("30s")),
 						EnableHTTP2:     new(true),
 					},
 				}

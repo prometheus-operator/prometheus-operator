@@ -49,7 +49,7 @@ type DockerSDConfigApplyConfiguration struct {
 	Filters *monitoringv1alpha1.Filters `json:"filters,omitempty"`
 	// refreshInterval defines the time after which the provided names are refreshed.
 	// If not set, Prometheus uses its default value.
-	RefreshInterval *monitoringv1.Duration `json:"refreshInterval,omitempty"`
+	RefreshInterval *monitoringv1.NonEmptyDuration `json:"refreshInterval,omitempty"`
 	// basicAuth defines information to use on every scrape request.
 	BasicAuth *v1.BasicAuthApplyConfiguration `json:"basicAuth,omitempty"`
 	// authorization defines the header configuration to authenticate against the Docker daemon.
@@ -158,7 +158,7 @@ func (b *DockerSDConfigApplyConfiguration) WithFilters(value monitoringv1alpha1.
 // WithRefreshInterval sets the RefreshInterval field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RefreshInterval field is set to the value of the last call.
-func (b *DockerSDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.Duration) *DockerSDConfigApplyConfiguration {
+func (b *DockerSDConfigApplyConfiguration) WithRefreshInterval(value monitoringv1.NonEmptyDuration) *DockerSDConfigApplyConfiguration {
 	b.RefreshInterval = &value
 	return b
 }

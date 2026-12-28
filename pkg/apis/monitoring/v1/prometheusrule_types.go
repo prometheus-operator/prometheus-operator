@@ -99,7 +99,7 @@ type RuleGroup struct {
 	// It is not supported for ThanosRuler.
 	// +optional
 	//nolint:kubeapilinter // The json tag doesn't meet the conventions to be compatible with Prometheus format.
-	QueryOffset *Duration `json:"query_offset,omitempty"`
+	QueryOffset *NonEmptyDuration `json:"query_offset,omitempty"`
 	// rules defines the list of alerting and recording rules.
 	// +optional
 	Rules []Rule `json:"rules,omitempty"`
