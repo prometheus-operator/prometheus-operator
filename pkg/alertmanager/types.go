@@ -15,6 +15,8 @@
 package alertmanager
 
 import (
+	"time"
+
 	"github.com/prometheus/alertmanager/config"
 	"github.com/prometheus/alertmanager/config/common"
 	commoncfg "github.com/prometheus/common/config"
@@ -403,7 +405,7 @@ type telegramConfig struct {
 	DisableNotifications bool              `yaml:"disable_notifications,omitempty"`
 	ParseMode            string            `yaml:"parse_mode,omitempty"`
 	HTTPConfig           *httpClientConfig `yaml:"http_config,omitempty"`
-	Timeout              *model.Duration   `yaml:"timeout,omitempty"`
+	Timeout              *time.Duration    `yaml:"timeout,omitempty"`
 }
 
 type discordConfig struct {
