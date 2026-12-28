@@ -1,0 +1,11 @@
+route:
+  receiver: webhook
+receivers:
+- name: webhook
+  webhook_configs:
+  - url: https://example.com/hook
+    http_config:
+      basic_auth:
+        username_file: /etc/alertmanager/username
+        password_file: /etc/alertmanager/password
+templates: []
