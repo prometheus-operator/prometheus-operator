@@ -37,6 +37,9 @@ const (
 
 	// RemoteWriteCustomResourceDefinitionFeature enables the RemoteWrite CRD support.
 	RemoteWriteCustomResourceDefinitionFeature FeatureGateName = "RemoteWriteCustomResourceDefinition"
+
+	// SilenceCRDFeature enables the Silence CRD support.
+	SilenceCRDFeature FeatureGateName = "SilenceCRD"
 )
 
 type FeatureGateName string

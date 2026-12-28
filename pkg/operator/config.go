@@ -118,6 +118,10 @@ func DefaultConfig(cpu, memory string) Config {
 				description: "Enables the RemoteWrite CRD support",
 				enabled:     false,
 			},
+			SilenceCRDFeature: FeatureGate{
+				description: "Enables the Silence CRD support",
+				enabled:     false,
+			},
 		},
 		RepairPolicy: NoneRepairPolicy,
 	}
