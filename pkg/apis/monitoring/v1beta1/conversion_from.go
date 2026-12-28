@@ -156,6 +156,26 @@ func convertHTTPConfigFrom(in *v1alpha1.HTTPConfig) *HTTPConfig {
 	}
 }
 
+func convertJiraFieldFrom(in []v1alpha1.JiraField) []JiraField {
+	out := make([]JiraField, len(in))
+
+	for i := range in {
+		out[i] = JiraField{
+			Key:   in[i].Key,
+			Value: in[i].Value,
+		}
+	}
+
+	return out
+}
+
+func convertJiraFieldConfigFrom(in *v1alpha1.JiraFieldConfig) *JiraFieldConfig {
+	return &JiraFieldConfig{
+		Template:     in.Template,
+		EnableUpdate: in.EnableUpdate,
+	}
+}
+
 func convertKeyValuesFrom(in []v1alpha1.KeyValue) []KeyValue {
 	if in == nil {
 		return nil
@@ -552,6 +572,26 @@ func convertMSTeamsConfigFrom(in v1alpha1.MSTeamsConfig) MSTeamsConfig {
 	}
 }
 
+func convertJiraConfigFrom(in v1alpha1.JiraConfig) JiraConfig {
+	return JiraConfig{
+		SendResolved:      in.SendResolved,
+		APIURL:            (*URL)(in.APIURL),
+		Project:           in.Project,
+		Summary:           convertJiraFieldConfigFrom(in.Summary),
+		Description:       convertJiraFieldConfigFrom(in.Description),
+		Labels:            in.Labels,
+		Priority:          in.Priority,
+		IssueType:         in.IssueType,
+		ResolveTransition: in.ResolveTransition,
+		ReopenTransition:  in.ReopenTransition,
+		WontFixResolution: in.WontFixResolution,
+		ReopenDuration:    in.ReopenDuration,
+		Fields:            convertJiraFieldFrom(in.Fields),
+		APIType:           (*JiraAPIType)(in.APIType),
+		HTTPConfig:        convertHTTPConfigFrom(in.HTTPConfig),
+	}
+}
+
 func convertMSTeamsV2ConfigFrom(in v1alpha1.MSTeamsV2Config) MSTeamsV2Config {
 	return MSTeamsV2Config{
 		SendResolved: in.SendResolved,
@@ -662,6 +702,13 @@ func (dst *AlertmanagerConfig) ConvertFrom(srcRaw conversion.Hub) error {
 			out.MSTeamsConfigs = append(
 				out.MSTeamsConfigs,
 				convertMSTeamsConfigFrom(in),
+			)
+		}
+
+		for _, in := range in.JiraConfigs {
+			out.JiraConfigs = append(
+				out.JiraConfigs,
+				convertJiraConfigFrom(in),
 			)
 		}
 
