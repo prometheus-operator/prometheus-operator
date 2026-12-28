@@ -3178,6 +3178,51 @@ func TestSelectScrapeConfigs(t *testing.T) {
 			valid: false,
 		},
 		{
+			scenario: "Azure SD config with invalid TLS config for ManagedIdentity authentication method",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
+					{
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeManagedIdentity),
+						TLSConfig: &monitoringv1.SafeTLSConfig{
+							CA: monitoringv1.SecretOrConfigMap{
+								Secret: &corev1.SecretKeySelector{
+									Key: "invalid_ca",
+									LocalObjectReference: corev1.LocalObjectReference{
+										Name: "secret",
+									},
+								},
+							},
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "Azure SD config with missing proxy connect header secret for SDK authentication method",
+			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
+				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{
+					{
+						AuthenticationMethod: new(monitoringv1alpha1.AuthMethodTypeSDK),
+						ProxyConfig: monitoringv1.ProxyConfig{
+							ProxyURL: new("http://no-proxy.com"),
+							ProxyConnectHeader: map[string][]corev1.SecretKeySelector{
+								"header": {
+									{
+										LocalObjectReference: corev1.LocalObjectReference{
+											Name: "secret",
+										},
+										Key: "missing",
+									},
+								},
+							},
+						},
+					},
+				}
+			},
+			valid: false,
+		},
+		{
 			scenario: "Azure SD config with workload identity unsupported version",
 			updateSpec: func(sc *monitoringv1alpha1.ScrapeConfigSpec) {
 				sc.AzureSDConfigs = []monitoringv1alpha1.AzureSDConfig{

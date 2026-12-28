@@ -910,27 +910,28 @@ func (rs *ResourceSelector) validateAzureSDConfigs(ctx context.Context, sc *moni
 			return fmt.Errorf("[%d]: %w", i, errSDFieldNotSupported("resourceGroup", version2_35))
 		}
 
-		// Since Prometheus uses default authentication method as "OAuth"
-		if authMethod == "ManagedIdentity" || authMethod == "SDK" || authMethod == "WorkloadIdentity" {
-			continue
+		// Since Prometheus uses default authentication method as "OAuth",
+		// only the other methods can omit the client credentials.
+		if authMethod != "ManagedIdentity" && authMethod != "SDK" && authMethod != "WorkloadIdentity" {
+			if len(ptr.Deref(config.TenantID, "")) == 0 {
+				return fmt.Errorf("[%d]: configuration requires a tenantID", i)
+			}
+
+			if len(ptr.Deref(config.ClientID, "")) == 0 {
+				return fmt.Errorf("[%d]: configuration requires a clientID", i)
+			}
+
+			if config.ClientSecret == nil {
+				return fmt.Errorf("[%d]: configuration requires a clientSecret", i)
+			}
+
+			if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.ClientSecret); err != nil {
+				return fmt.Errorf("[%d]: %w", i, err)
+			}
 		}
 
-		if len(ptr.Deref(config.TenantID, "")) == 0 {
-			return fmt.Errorf("[%d]: configuration requires a tenantID", i)
-		}
-
-		if len(ptr.Deref(config.ClientID, "")) == 0 {
-			return fmt.Errorf("[%d]: configuration requires a clientID", i)
-		}
-
-		if config.ClientSecret == nil {
-			return fmt.Errorf("[%d]: configuration requires a clientSecret", i)
-		}
-
-		if _, err := rs.store.GetSecretKey(ctx, sc.GetNamespace(), *config.ClientSecret); err != nil {
-			return fmt.Errorf("[%d]: %w", i, err)
-		}
-
+		// The HTTP client settings apply to every authentication method, so
+		// their secrets must be loaded into the store in all cases.
 		if err := rs.store.AddBasicAuth(ctx, sc.GetNamespace(), config.BasicAuth); err != nil {
 			return fmt.Errorf("[%d]: %w", i, err)
 		}
