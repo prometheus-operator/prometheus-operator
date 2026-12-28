@@ -358,6 +358,22 @@ func TestEnsureCustomGoverningService(t *testing.T) {
 			expectedErr: true,
 		},
 		{
+			name: "custom service without selector",
+			service: corev1.Service{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      serviceName,
+					Namespace: ns,
+				},
+			},
+			selectorLabels: map[string]string{
+				"k8sutil":                      name,
+				"app.kubernetes.io/name":       "k8sutil",
+				"app.kubernetes.io/instance":   name,
+				"app.kubernetes.io/managed-by": "prometheus-operator",
+			},
+			expectedErr: true,
+		},
+		{
 			name: "custom svc doesn't exist",
 			selectorLabels: map[string]string{
 				"k8sutil":                      name,
