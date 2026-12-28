@@ -1,0 +1,7 @@
+inhibit_rules:
+- name: my-inhibit-rule
+  target_matchers:
+  - keep=~me
+  source_matchers:
+  - keep=me
+templates: []
