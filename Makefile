@@ -306,9 +306,6 @@ stripped-down-crds.yaml: $(shell find example/prometheus-operator-crd/*.yaml -ty
 scripts/generate/vendor: $(JB_BINARY) $(shell find jsonnet/prometheus-operator -type f) ## Install jsonnet dependencies.
 	cd scripts/generate; $(JB_BINARY) install;
 
-example/non-rbac/prometheus-operator.yaml: scripts/generate/vendor VERSION $(shell find jsonnet -type f) ## Generate non-RBAC Prometheus Operator manifests.
-	scripts/generate/build-non-rbac-prometheus-operator.sh
-
 example/mixin/alerts.yaml: $(JSONNET_BINARY) $(GOJSONTOYAML_BINARY) ## Generate alert rules from jsonnet mixin.
 	-mkdir -p example/alerts
 	$(JSONNET_BINARY) jsonnet/mixin/alerts.jsonnet | $(GOJSONTOYAML_BINARY) > $@
