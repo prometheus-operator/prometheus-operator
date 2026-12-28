@@ -1398,7 +1398,7 @@ func checkRoute(ctx context.Context, route *monitoringv1alpha1.Route, amVersion 
 	return nil
 }
 
-func checkHTTPConfig(hc *monitoringv1alpha1.HTTPConfig, amVersion semver.Version) error {
+func checkHTTPConfig(ctx context.Context, hc *monitoringv1alpha1.HTTPConfig, namespace string, store *assets.StoreBuilder, amVersion semver.Version) error {
 	if hc == nil {
 		return nil
 	}
@@ -1427,6 +1427,22 @@ func checkHTTPConfig(hc *monitoringv1alpha1.HTTPConfig, amVersion semver.Version
 		)
 	}
 
+	return checkHTTPHeaders(ctx, hc.HTTPHeaders, namespace, store, amVersion)
+}
+
+func checkHTTPHeaders(ctx context.Context, hc monitoringv1.HTTPHeaders, namespace string, store *assets.StoreBuilder, amVersion semver.Version) error {
+	version28 := semver.MustParse("0.28.0")
+	if amVersion.LT(version28) && len(hc) > 0 {
+		return unsupportedCRFieldErr("httpHeaders", amVersion, version28)
+	}
+
+	for _, h := range hc {
+		for i, sec := range h.Secrets {
+			if _, err := store.GetSecretKey(ctx, namespace, sec, validation.NotEmpty); err != nil {
+				return fmt.Errorf("httpHeaders['%s'][%d]: %w", h.Name, i, err)
+			}
+		}
+	}
 	return nil
 }
 
@@ -1519,7 +1535,7 @@ func checkPagerDutyConfigs(
 	amVersion semver.Version,
 ) error {
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return fmt.Errorf("httpConfig: %w", err)
 		}
 
@@ -1551,7 +1567,7 @@ func checkOpsGenieConfigs(
 	amVersion semver.Version,
 ) error {
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 		if err := checkOpsGenieResponder(config.Responders, amVersion); err != nil {
@@ -1599,7 +1615,7 @@ func checkDiscordConfigs(
 	}
 
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -1649,7 +1665,7 @@ func checkRocketChatConfigs(
 	}
 
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -1682,7 +1698,7 @@ func checkSlackConfigs(
 	amVersion semver.Version,
 ) error {
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -1743,7 +1759,7 @@ func checkWebhookConfigs(
 	amVersion semver.Version,
 ) error {
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -1779,7 +1795,7 @@ func checkWechatConfigs(
 	amVersion semver.Version,
 ) error {
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -1814,7 +1830,7 @@ func checkWebexConfigs(
 	}
 
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -1886,7 +1902,7 @@ func checkVictorOpsConfigs(
 	amVersion semver.Version,
 ) error {
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 		if config.APIKey != nil {
@@ -1924,7 +1940,7 @@ func checkPushoverConfigs(
 	}
 
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -1985,7 +2001,7 @@ func checkSnsConfigs(
 			return unsupportedCRFieldErr("useAWSHTTPClient", amVersion, version33)
 		}
 
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -2022,7 +2038,7 @@ func checkTelegramConfigs(
 			return unsupportedCRFieldErr("botTokenFile", amVersion, version26)
 		}
 
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -2057,7 +2073,7 @@ func checkMSTeamsConfigs(
 	}
 
 	for _, config := range configs {
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
@@ -2096,7 +2112,7 @@ func checkMSTeamsV2Configs(
 			}
 		}
 
-		if err := checkHTTPConfig(config.HTTPConfig, amVersion); err != nil {
+		if err := checkHTTPConfig(ctx, config.HTTPConfig, namespace, store, amVersion); err != nil {
 			return err
 		}
 
