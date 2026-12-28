@@ -1,0 +1,13 @@
+route:
+  receiver: webhook
+receivers:
+- name: webhook
+  webhook_configs:
+  - url: https://example.com/hook
+    http_config:
+      tls_config:
+        ca: |
+          -----BEGIN CERTIFICATE-----
+          MIIB
+          -----END CERTIFICATE-----
+templates: []

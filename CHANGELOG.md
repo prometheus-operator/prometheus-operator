@@ -1,3 +1,7 @@
+## Unreleased
+
+* [ENHANCEMENT] Support inline `ca`, `cert` and `key` in `tls_config` in the Alertmanager configuration Secret. It requires Alertmanager >= v0.26.0. #9102
+
 ## 0.96.0 / 2026-12-14
 
 > [!NOTE]

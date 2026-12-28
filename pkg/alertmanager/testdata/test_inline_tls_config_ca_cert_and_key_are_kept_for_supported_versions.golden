@@ -1,0 +1,5 @@
+tls_config:
+  ca: ca-pem
+  cert: cert-pem
+  key: key-pem
+  insecure_skip_verify: false
