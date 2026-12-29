@@ -3188,6 +3188,96 @@ func TestCheckAlertmanagerConfigResourceGlobalFields(t *testing.T) {
 	require.NoError(t, checkAlertmanagerConfigResource(t.Context(), cb, amc))
 }
 
+func TestCheckAlertmanagerConfigResourceGlobalTimeIntervals(t *testing.T) {
+	c := fake.NewSimpleClientset()
+	store := assets.NewStoreBuilder(c.CoreV1(), c.CoreV1())
+	version, err := semver.ParseTolerant(operator.DefaultAlertmanagerVersion)
+	require.NoError(t, err)
+	am := allowAllFileSystemAM()
+
+	globalAMConfig := &monitoringv1alpha1.AlertmanagerConfig{
+		ObjectMeta: metav1.ObjectMeta{Name: "global-amc", Namespace: "global-ns"},
+		Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+			Receivers: []monitoringv1alpha1.Receiver{{Name: "default"}},
+			Route:     &monitoringv1alpha1.Route{Receiver: "default"},
+			MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
+				{Name: "weekends", TimeIntervals: []monitoringv1alpha1.TimeInterval{{Weekdays: []monitoringv1alpha1.WeekdayRange{"saturday", "sunday"}}}},
+				{Name: "shared", TimeIntervals: []monitoringv1alpha1.TimeInterval{{Weekdays: []monitoringv1alpha1.WeekdayRange{"monday"}}}},
+			},
+		},
+	}
+
+	childWithGlobalRef := &monitoringv1alpha1.AlertmanagerConfig{
+		ObjectMeta: metav1.ObjectMeta{Name: "team-amc", Namespace: "team-ns"},
+		Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+			Receivers: []monitoringv1alpha1.Receiver{{Name: "team-r"}},
+			MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
+				{Name: "shared", TimeIntervals: []monitoringv1alpha1.TimeInterval{{Weekdays: []monitoringv1alpha1.WeekdayRange{"friday"}}}},
+			},
+			Route: &monitoringv1alpha1.Route{
+				Receiver:          "team-r",
+				MuteTimeIntervals: []string{"weekends", "shared"},
+				Routes: []apiextensionsv1.JSON{
+					{Raw: []byte(`{"receiver":"team-r","activeTimeIntervals":["weekends"]}`)},
+				},
+			},
+		},
+	}
+
+	childWithMissingRef := childWithGlobalRef.DeepCopy()
+	childWithMissingRef.Spec.Route.MuteTimeIntervals = []string{"does-not-exist"}
+
+	t.Run("global AlertmanagerConfig CR", func(t *testing.T) {
+		cb := NewConfigBuilder(newNopLogger(t), version, store, am)
+		require.NoError(t, cb.initializeFromAlertmanagerConfig(t.Context(), nil, globalAMConfig))
+		require.NoError(t, checkAlertmanagerConfigResource(t.Context(), cb, childWithGlobalRef))
+		require.ErrorContains(t, checkAlertmanagerConfigResource(t.Context(), cb, childWithMissingRef), `mute time interval "does-not-exist" not found`)
+	})
+
+	t.Run("global AlertmanagerConfig CR stays self-contained", func(t *testing.T) {
+		cb := NewConfigBuilder(newNopLogger(t), version, store, am)
+		require.NoError(t, cb.initializeFromAlertmanagerConfig(t.Context(), nil, globalAMConfig))
+
+		badGlobal := globalAMConfig.DeepCopy()
+		badGlobal.Spec.Route.MuteTimeIntervals = []string{"weekends"}
+		badGlobal.Spec.MuteTimeIntervals = nil
+		require.ErrorContains(t, cb.initializeFromAlertmanagerConfig(t.Context(), nil, badGlobal), `mute time interval "weekends" not found`)
+	})
+
+	t.Run("raw Secret configuration", func(t *testing.T) {
+		rawCfg := []byte(`
+route:
+  receiver: default
+receivers:
+  - name: default
+mute_time_intervals:
+  - name: raw-mute
+    time_intervals:
+      - weekdays: ['saturday', 'sunday']
+time_intervals:
+  - name: raw-active
+    time_intervals:
+      - weekdays: ['monday:friday']
+`)
+		cb := NewConfigBuilder(newNopLogger(t), version, store, am)
+		require.NoError(t, cb.InitializeFromRawConfiguration(rawCfg))
+
+		rawChild := &monitoringv1alpha1.AlertmanagerConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "team-amc", Namespace: "team-ns"},
+			Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+				Receivers: []monitoringv1alpha1.Receiver{{Name: "team-r"}},
+				Route: &monitoringv1alpha1.Route{
+					Receiver:            "team-r",
+					MuteTimeIntervals:   []string{"raw-mute"},
+					ActiveTimeIntervals: []string{"raw-active"},
+				},
+			},
+		}
+		require.NoError(t, checkAlertmanagerConfigResource(t.Context(), cb, rawChild))
+		require.ErrorContains(t, checkAlertmanagerConfigResource(t.Context(), cb, childWithMissingRef), `mute time interval "does-not-exist" not found`)
+	})
+}
+
 func TestCheckGlobalConfigFields(t *testing.T) {
 	secret := &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "s"}, Key: "k"}
 

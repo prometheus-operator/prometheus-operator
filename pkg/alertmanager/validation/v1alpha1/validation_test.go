@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	monitoringv1alpha1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1alpha1"
@@ -42,6 +43,53 @@ func TestValidateMuteTimeIntervalsDuplicateName(t *testing.T) {
 		{Name: "day", TimeIntervals: period("Sunday")},
 	}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestValidateAlertmanagerConfigWithTimeIntervals(t *testing.T) {
+	amc := &monitoringv1alpha1.AlertmanagerConfig{
+		Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+			Receivers: []monitoringv1alpha1.Receiver{{Name: "r"}},
+			Route: &monitoringv1alpha1.Route{
+				Receiver:          "r",
+				MuteTimeIntervals: []string{"weekends"},
+				Routes: []apiextensionsv1.JSON{
+					{Raw: []byte(`{"receiver":"r","activeTimeIntervals":["business-hours"]}`)},
+				},
+			},
+		},
+	}
+	before := amc.DeepCopy()
+
+	global := map[string]string{
+		"weekends":       "global-ns/global-amc/weekends",
+		"business-hours": "global-ns/global-amc/business-hours",
+	}
+
+	if err := ValidateAlertmanagerConfigWithTimeIntervals(amc, global); err != nil {
+		t.Fatalf("unexpected error with global time intervals: %v", err)
+	}
+	if len(amc.Spec.MuteTimeIntervals) != len(before.Spec.MuteTimeIntervals) {
+		t.Fatalf("expected input AlertmanagerConfig not to be mutated")
+	}
+
+	if err := ValidateAlertmanagerConfig(amc); err == nil || !strings.Contains(err.Error(), `mute time interval "weekends" not found`) {
+		t.Fatalf("expected ValidateAlertmanagerConfig to reject global-only interval, got %v", err)
+	}
+
+	missing := amc.DeepCopy()
+	missing.Spec.Route.MuteTimeIntervals = []string{"unknown"}
+	if err := ValidateAlertmanagerConfigWithTimeIntervals(missing, global); err == nil || !strings.Contains(err.Error(), `mute time interval "unknown" not found`) {
+		t.Fatalf("expected unknown mute time interval error, got %v", err)
+	}
+
+	dup := amc.DeepCopy()
+	dup.Spec.MuteTimeIntervals = []monitoringv1alpha1.MuteTimeInterval{
+		{Name: "weekends", TimeIntervals: []monitoringv1alpha1.TimeInterval{{Weekdays: []monitoringv1alpha1.WeekdayRange{"saturday"}}}},
+		{Name: "weekends", TimeIntervals: []monitoringv1alpha1.TimeInterval{{Weekdays: []monitoringv1alpha1.WeekdayRange{"sunday"}}}},
+	}
+	if err := ValidateAlertmanagerConfigWithTimeIntervals(dup, global); err == nil || !strings.Contains(err.Error(), "not unique") {
+		t.Fatalf("expected duplicate local interval error, got %v", err)
 	}
 }
 
