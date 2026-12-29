@@ -319,3 +319,41 @@ func TestGoogleIAMCredentialsVolumesForDaemonSet(t *testing.T) {
 		})
 	}
 }
+
+func TestDaemonSetStorageVolumeMount(t *testing.T) {
+	agent := monitoringv1alpha1.PrometheusAgent{
+		ObjectMeta: metav1.ObjectMeta{Name: "agent"},
+	}
+	dset, err := makeDaemonSetFromPrometheus(agent)
+	require.NoError(t, err)
+
+	pod := dset.Spec.Template.Spec
+	name := prompkg.VolumeName(&agent)
+	require.Contains(t, pod.Volumes, corev1.Volume{
+		Name: name,
+		VolumeSource: corev1.VolumeSource{
+			EmptyDir: &corev1.EmptyDirVolumeSource{},
+		},
+	})
+	require.Contains(t, pod.Containers[0].VolumeMounts, corev1.VolumeMount{
+		Name:      name,
+		MountPath: prompkg.StorageDir,
+	})
+}
+
+func TestDaemonSetExistingStorageMount(t *testing.T) {
+	mount := corev1.VolumeMount{Name: operator.ConfigOutVolume().Name, MountPath: prompkg.StorageDir}
+	agent := monitoringv1alpha1.PrometheusAgent{}
+	agent.Spec.VolumeMounts = []corev1.VolumeMount{mount}
+
+	dset, err := makeDaemonSetFromPrometheus(agent)
+	require.NoError(t, err)
+
+	var storageMounts []corev1.VolumeMount
+	for _, m := range dset.Spec.Template.Spec.Containers[0].VolumeMounts {
+		if m.MountPath == prompkg.StorageDir {
+			storageMounts = append(storageMounts, m)
+		}
+	}
+	require.Equal(t, []corev1.VolumeMount{mount}, storageMounts)
+}
