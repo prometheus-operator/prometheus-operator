@@ -2294,20 +2294,59 @@ func testAlertmanagerConfigReceiverValidationWithGlobalConfig(t *testing.T) {
 	_, err = framework.CreateAlertmanagerAndWaitUntilReady(ctx, alertmanager)
 	require.NoError(t, err)
 
+	// Each receiver leaves out the fields that the global configuration
+	// provides, so the operator must accept it and generate a configuration
+	// without them.
 	name := "test"
+	amConfig := &monitoringv1alpha1.AlertmanagerConfig{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      name,
+			Namespace: ns,
+			Labels:    map[string]string{"e2e-global-config": "true"},
+		},
+		Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+			Route: &monitoringv1alpha1.Route{
+				Receiver: "email",
+			},
+			Receivers: []monitoringv1alpha1.Receiver{
+				{
+					// smarthost and from come from the global SMTP config.
+					Name:         "email",
+					EmailConfigs: []monitoringv1alpha1.EmailConfig{{To: new("team@example.org")}},
+				},
+				{
+					// apiURL comes from the global Slack API URL.
+					Name:         "slack",
+					SlackConfigs: []monitoringv1alpha1.SlackConfig{{Channel: new("#alerts")}},
+				},
+				{
+					// apiKey comes from the global OpsGenie API key.
+					Name:            "opsgenie",
+					OpsGenieConfigs: []monitoringv1alpha1.OpsGenieConfig{{Message: new("Alert Opsgenie")}},
+				},
+				{
+					// apiKey comes from the global VictorOps config.
+					Name:             "victorops",
+					VictorOpsConfigs: []monitoringv1alpha1.VictorOpsConfig{{RoutingKey: "team"}},
+				},
+				{
+					// botToken comes from the global Telegram config.
+					Name:            "telegram",
+					TelegramConfigs: []monitoringv1alpha1.TelegramConfig{{ChatID: 12345}},
+				},
+				{
+					// apiSecret and corpID come from the global WeChat config.
+					Name:          "wechat",
+					WeChatConfigs: []monitoringv1alpha1.WeChatConfig{{Message: new("Alert WeChat")}},
+				},
+			},
+		},
+	}
 
-	tests := []struct {
-		name               string
-		receivers          []monitoringv1alpha1.Receiver
-		expectedYAMLConfig string
-	}{
-		{
-			name: "opsgenie-no-api-url",
-			receivers: []monitoringv1alpha1.Receiver{{
-				Name:            "e2e",
-				OpsGenieConfigs: []monitoringv1alpha1.OpsGenieConfig{{Message: new("Alert Opsgenie")}},
-			}},
-			expectedYAMLConfig: fmt.Sprintf(`global:
+	_, err = framework.MonClientV1alpha1.AlertmanagerConfigs(ns).Create(ctx, amConfig, metav1.CreateOptions{})
+	require.NoError(t, err)
+
+	expectedYAMLConfig := fmt.Sprintf(`global:
   resolve_timeout: 30s
   http_config:
     oauth2:
@@ -2348,7 +2387,7 @@ func testAlertmanagerConfigReceiverValidationWithGlobalConfig(t *testing.T) {
 route:
   receiver: %[1]s/user-amconfig/null
   routes:
-  - receiver: %[1]s/%[2]s/e2e
+  - receiver: %[1]s/%[2]s/email
     matchers:
     - namespace="%[1]s"
     continue: true
@@ -2364,68 +2403,58 @@ inhibit_rules:
   - equalkey
 receivers:
 - name: %[1]s/user-amconfig/null
-- name: %[1]s/%[2]s/e2e
+- name: %[1]s/%[2]s/email
+  email_configs:
+  - to: team@example.org
+- name: %[1]s/%[2]s/slack
+  slack_configs:
+  - channel: '#alerts'
+- name: %[1]s/%[2]s/opsgenie
   opsgenie_configs:
   - message: Alert Opsgenie
+- name: %[1]s/%[2]s/victorops
+  victorops_configs:
+  - routing_key: team
+- name: %[1]s/%[2]s/telegram
+  telegram_configs:
+  - chat_id: 12345
+- name: %[1]s/%[2]s/wechat
+  wechat_configs:
+  - message: Alert WeChat
 templates:
 - /etc/alertmanager/templates/template1.tmpl
 - /etc/alertmanager/templates/template2.tmpl
-`, ns, name),
-		},
-	}
+`, ns, name)
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			amConfig := &monitoringv1alpha1.AlertmanagerConfig{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:      name,
-					Namespace: ns,
-					Labels:    map[string]string{"e2e-global-config": "true"},
-				},
-				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
-					Route: &monitoringv1alpha1.Route{
-						Receiver: "e2e",
-					},
+	// Wait for the change above to take effect.
+	var lastErr error
+	err = wait.PollUntilContextTimeout(ctx, 5*time.Second, 2*time.Minute, false, func(ctx context.Context) (bool, error) {
+		cfgSecret, err := framework.KubeClient.CoreV1().Secrets(ns).Get(ctx, "alertmanager-user-amconfig-generated", metav1.GetOptions{})
+		if apierrors.IsNotFound(err) {
+			lastErr = err
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
 
-					Receivers: test.receivers,
-				},
-			}
+		if cfgSecret.Data["alertmanager.yaml.gz"] == nil {
+			lastErr = errors.New("'alertmanager.yaml.gz' key is missing")
+			return false, nil
+		}
 
-			_, err := framework.MonClientV1alpha1.AlertmanagerConfigs(ns).Create(context.Background(), amConfig, metav1.CreateOptions{})
+		uncompressed, err := operator.GunzipConfig(cfgSecret.Data["alertmanager.yaml.gz"])
+		require.NoError(t, err)
 
-			require.NoError(t, err)
+		if diff := cmp.Diff(uncompressed, expectedYAMLConfig); diff != "" {
+			lastErr = fmt.Errorf("got(-), want(+):\n%s", diff)
+			return false, nil
+		}
 
-			// Wait for the change above to take effect.
-			var lastErr error
-			err = wait.PollUntilContextTimeout(context.Background(), 5*time.Second, 2*time.Minute, false, func(ctx context.Context) (bool, error) {
-				cfgSecret, err := framework.KubeClient.CoreV1().Secrets(ns).Get(ctx, "alertmanager-user-amconfig-generated", metav1.GetOptions{})
-				if apierrors.IsNotFound(err) {
-					lastErr = err
-					return false, nil
-				}
-				if err != nil {
-					return false, err
-				}
+		return true, nil
+	})
 
-				if cfgSecret.Data["alertmanager.yaml.gz"] == nil {
-					lastErr = errors.New("'alertmanager.yaml.gz' key is missing")
-					return false, nil
-				}
-
-				uncompressed, err := operator.GunzipConfig(cfgSecret.Data["alertmanager.yaml.gz"])
-				require.NoError(t, err)
-
-				if diff := cmp.Diff(uncompressed, test.expectedYAMLConfig); diff != "" {
-					lastErr = fmt.Errorf("got(-), want(+):\n%s", diff)
-					return false, nil
-				}
-
-				return true, nil
-			})
-
-			require.NoError(t, err, "%v: %v", err, lastErr)
-		})
-	}
+	require.NoError(t, err, "%v: %v", err, lastErr)
 }
 
 func testUserDefinedAlertmanagerConfigFromSecret(t *testing.T) {
