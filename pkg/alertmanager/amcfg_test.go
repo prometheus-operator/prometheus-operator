@@ -11726,3 +11726,91 @@ func TestConvertMuteTimeIntervalKeepsNameWhenNoPeriods(t *testing.T) {
 	require.Equal(t, "ns/cfg/weekdays", got.Name)
 	require.Len(t, got.TimeIntervals, 1)
 }
+
+func TestGlobalTimeIntervalsResolution(t *testing.T) {
+	c := fake.NewSimpleClientset()
+	store := assets.NewStoreBuilder(c.CoreV1(), c.CoreV1())
+	version, err := semver.ParseTolerant(operator.DefaultAlertmanagerVersion)
+	require.NoError(t, err)
+	am := allowAllFileSystemAM()
+
+	t.Run("global AlertmanagerConfig CR and local override", func(t *testing.T) {
+		cb := NewConfigBuilder(newNopLogger(t), version, store, am)
+		globalAMConfig := &monitoringv1alpha1.AlertmanagerConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "global-amc", Namespace: "global-ns"},
+			Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+				Receivers: []monitoringv1alpha1.Receiver{{Name: "default"}},
+				Route:     &monitoringv1alpha1.Route{Receiver: "default"},
+				MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
+					{Name: "weekends", TimeIntervals: []monitoringv1alpha1.TimeInterval{{Weekdays: []monitoringv1alpha1.WeekdayRange{"saturday", "sunday"}}}},
+					{Name: "shared", TimeIntervals: []monitoringv1alpha1.TimeInterval{{Weekdays: []monitoringv1alpha1.WeekdayRange{"monday"}}}},
+				},
+			},
+		}
+		require.NoError(t, cb.initializeFromAlertmanagerConfig(t.Context(), nil, globalAMConfig))
+
+		child := &monitoringv1alpha1.AlertmanagerConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "team-amc", Namespace: "team-ns"},
+			Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+				Receivers: []monitoringv1alpha1.Receiver{{Name: "team-r"}},
+				MuteTimeIntervals: []monitoringv1alpha1.MuteTimeInterval{
+					{Name: "shared", TimeIntervals: []monitoringv1alpha1.TimeInterval{{Weekdays: []monitoringv1alpha1.WeekdayRange{"friday"}}}},
+				},
+				Route: &monitoringv1alpha1.Route{
+					Receiver:          "team-r",
+					MuteTimeIntervals: []string{"weekends", "shared"},
+					Routes: []apiextensionsv1.JSON{
+						{Raw: []byte(`{"receiver":"team-r","activeTimeIntervals":["weekends"]}`)},
+					},
+				},
+			},
+		}
+		require.NoError(t, cb.AddAlertmanagerConfigs(t.Context(), map[string]*monitoringv1alpha1.AlertmanagerConfig{"team-ns/team-amc": child}))
+		require.NotEmpty(t, cb.cfg.Route.Routes)
+		gotRoute := cb.cfg.Route.Routes[0]
+		require.Equal(t, []string{"global-ns/global-amc/weekends", "team-ns/team-amc/shared"}, gotRoute.MuteTimeIntervals)
+		require.Len(t, gotRoute.Routes, 1)
+		require.Equal(t, []string{"global-ns/global-amc/weekends"}, gotRoute.Routes[0].ActiveTimeIntervals)
+	})
+
+	t.Run("raw Secret configuration", func(t *testing.T) {
+		rawCfg := []byte(`
+route:
+  receiver: default
+receivers:
+  - name: default
+mute_time_intervals:
+  - name: raw-mute
+    time_intervals:
+      - weekdays: ['saturday', 'sunday']
+time_intervals:
+  - name: raw-active
+    time_intervals:
+      - weekdays: ['monday:friday']
+`)
+		cb := NewConfigBuilder(newNopLogger(t), version, store, am)
+		require.NoError(t, cb.InitializeFromRawConfiguration(rawCfg))
+
+		child := &monitoringv1alpha1.AlertmanagerConfig{
+			ObjectMeta: metav1.ObjectMeta{Name: "team-amc", Namespace: "team-ns"},
+			Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+				Receivers: []monitoringv1alpha1.Receiver{{Name: "team-r"}},
+				Route: &monitoringv1alpha1.Route{
+					Receiver:            "team-r",
+					MuteTimeIntervals:   []string{"raw-mute"},
+					ActiveTimeIntervals: []string{"raw-active"},
+					Routes: []apiextensionsv1.JSON{
+						{Raw: []byte(`{"receiver":"team-r","muteTimeIntervals":["raw-mute"]}`)},
+					},
+				},
+			},
+		}
+		require.NoError(t, cb.AddAlertmanagerConfigs(t.Context(), map[string]*monitoringv1alpha1.AlertmanagerConfig{"team-ns/team-amc": child}))
+		require.NotEmpty(t, cb.cfg.Route.Routes)
+		gotRoute := cb.cfg.Route.Routes[0]
+		require.Equal(t, []string{"raw-mute"}, gotRoute.MuteTimeIntervals)
+		require.Equal(t, []string{"raw-active"}, gotRoute.ActiveTimeIntervals)
+		require.Len(t, gotRoute.Routes, 1)
+		require.Equal(t, []string{"raw-mute"}, gotRoute.Routes[0].MuteTimeIntervals)
+	})
+}

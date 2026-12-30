@@ -228,12 +228,13 @@ func (one *otherNamespaceEnforcer) processRoute(crKey types.NamespacedName, r *r
 // The API is public because it's used by Grafana Alloy (https://github.com/grafana/alloy).
 // Note that the project makes no API stability guarantees.
 type ConfigBuilder struct {
-	cfg       *alertmanagerConfig
-	logger    *slog.Logger
-	amVersion semver.Version
-	store     *assets.StoreBuilder
-	enforcer  enforcer
-	am        *monitoringv1.Alertmanager
+	cfg                 *alertmanagerConfig
+	globalTimeIntervals map[string]string
+	logger              *slog.Logger
+	amVersion           semver.Version
+	store               *assets.StoreBuilder
+	enforcer            enforcer
+	am                  *monitoringv1.Alertmanager
 }
 
 func NewConfigBuilder(logger *slog.Logger, amVersion semver.Version, store *assets.StoreBuilder, am *monitoringv1.Alertmanager) *ConfigBuilder {
@@ -274,6 +275,7 @@ func (cb *ConfigBuilder) MarshalJSON() ([]byte, error) {
 
 // initializeFromAlertmanagerConfig initializes the configuration from an AlertmanagerConfig object.
 func (cb *ConfigBuilder) initializeFromAlertmanagerConfig(ctx context.Context, globalConfig *monitoringv1.AlertmanagerGlobalConfig, amConfig *monitoringv1alpha1.AlertmanagerConfig) error {
+	cb.globalTimeIntervals = nil
 	globalAlertmanagerConfig := &alertmanagerConfig{}
 
 	crKey := types.NamespacedName{
@@ -318,12 +320,14 @@ func (cb *ConfigBuilder) initializeFromAlertmanagerConfig(ctx context.Context, g
 		globalAlertmanagerConfig.Receivers = append(globalAlertmanagerConfig.Receivers, receivers)
 	}
 
+	globalTimeIntervals := make(map[string]string, len(amConfig.Spec.MuteTimeIntervals))
 	for _, muteTimeInterval := range amConfig.Spec.MuteTimeIntervals {
 		mti, err := convertMuteTimeInterval(&muteTimeInterval, crKey)
 		if err != nil {
 			return err
 		}
 		globalAlertmanagerConfig.MuteTimeIntervals = append(globalAlertmanagerConfig.MuteTimeIntervals, mti)
+		globalTimeIntervals[muteTimeInterval.Name] = mti.Name
 	}
 
 	if err := globalAlertmanagerConfig.sanitize(cb.amVersion, cb.logger); err != nil {
@@ -335,6 +339,7 @@ func (cb *ConfigBuilder) initializeFromAlertmanagerConfig(ctx context.Context, g
 	}
 
 	cb.cfg = globalAlertmanagerConfig
+	cb.globalTimeIntervals = globalTimeIntervals
 	return nil
 }
 
@@ -345,7 +350,16 @@ func (cb *ConfigBuilder) InitializeFromRawConfiguration(b []byte) error {
 		return err
 	}
 
+	globalTimeIntervals := make(map[string]string, len(globalAlertmanagerConfig.MuteTimeIntervals)+len(globalAlertmanagerConfig.TimeIntervals))
+	for _, ti := range globalAlertmanagerConfig.MuteTimeIntervals {
+		globalTimeIntervals[ti.Name] = ti.Name
+	}
+	for _, ti := range globalAlertmanagerConfig.TimeIntervals {
+		globalTimeIntervals[ti.Name] = ti.Name
+	}
+
 	cb.cfg = globalAlertmanagerConfig
+	cb.globalTimeIntervals = globalTimeIntervals
 	return nil
 }
 
@@ -375,12 +389,18 @@ func (cb *ConfigBuilder) AddAlertmanagerConfigs(ctx context.Context, amConfigs m
 			continue
 		}
 
+		localTimeIntervals := make(map[string]struct{}, len(amConfigs[amConfigIdentifier].Spec.MuteTimeIntervals))
+		for _, mti := range amConfigs[amConfigIdentifier].Spec.MuteTimeIntervals {
+			localTimeIntervals[mti.Name] = struct{}{}
+		}
+
 		subRoutes = append(subRoutes,
 			cb.enforcer.processRoute(
 				crKey,
-				cb.convertRoute(
+				cb.convertRouteWithTimeIntervals(
 					amConfigs[amConfigIdentifier].Spec.Route,
 					crKey,
+					localTimeIntervals,
 				),
 			),
 		)
@@ -549,6 +569,10 @@ func (cb *ConfigBuilder) convertGlobalConfig(ctx context.Context, in *monitoring
 }
 
 func (cb *ConfigBuilder) convertRoute(in *monitoringv1alpha1.Route, crKey types.NamespacedName) *route {
+	return cb.convertRouteWithTimeIntervals(in, crKey, nil)
+}
+
+func (cb *ConfigBuilder) convertRouteWithTimeIntervals(in *monitoringv1alpha1.Route, crKey types.NamespacedName, localTimeIntervals map[string]struct{}) *route {
 	if in == nil {
 		return nil
 	}
@@ -566,7 +590,7 @@ func (cb *ConfigBuilder) convertRoute(in *monitoringv1alpha1.Route, crKey types.
 			panic(err)
 		}
 		for i := range children {
-			routes[i] = cb.convertRoute(&children[i], crKey)
+			routes[i] = cb.convertRouteWithTimeIntervals(&children[i], crKey, localTimeIntervals)
 		}
 	}
 
@@ -575,14 +599,14 @@ func (cb *ConfigBuilder) convertRoute(in *monitoringv1alpha1.Route, crKey types.
 	var prefixedMuteTimeIntervals []string
 	if len(in.MuteTimeIntervals) > 0 {
 		for _, mti := range in.MuteTimeIntervals {
-			prefixedMuteTimeIntervals = append(prefixedMuteTimeIntervals, makeNamespacedString(mti, crKey))
+			prefixedMuteTimeIntervals = append(prefixedMuteTimeIntervals, cb.resolveTimeIntervalName(mti, crKey, localTimeIntervals))
 		}
 	}
 
 	var prefixedActiveTimeIntervals []string
 	if len(in.ActiveTimeIntervals) > 0 {
 		for _, ati := range in.ActiveTimeIntervals {
-			prefixedActiveTimeIntervals = append(prefixedActiveTimeIntervals, makeNamespacedString(ati, crKey))
+			prefixedActiveTimeIntervals = append(prefixedActiveTimeIntervals, cb.resolveTimeIntervalName(ati, crKey, localTimeIntervals))
 		}
 	}
 
@@ -1726,6 +1750,16 @@ func convertMuteTimeInterval(in *monitoringv1alpha1.MuteTimeInterval, crKey type
 	}
 
 	return muteTimeInterval, nil
+}
+
+func (cb *ConfigBuilder) resolveTimeIntervalName(name string, crKey types.NamespacedName, localTimeIntervals map[string]struct{}) string {
+	if _, ok := localTimeIntervals[name]; ok {
+		return makeNamespacedString(name, crKey)
+	}
+	if globalName, ok := cb.globalTimeIntervals[name]; ok {
+		return globalName
+	}
+	return makeNamespacedString(name, crKey)
 }
 
 func makeNamespacedString(in string, crKey types.NamespacedName) string {

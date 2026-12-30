@@ -1278,7 +1278,7 @@ func checkAlertmanagerConfigFileSystemAccess(am *monitoringv1.Alertmanager, amc 
 // provide.
 func checkAlertmanagerConfigResource(ctx context.Context, cb *ConfigBuilder, amc *monitoringv1alpha1.AlertmanagerConfig) error {
 	// Perform semantic validation irrespective of the Alertmanager version.
-	if err := validationv1alpha1.ValidateAlertmanagerConfig(amc); err != nil {
+	if err := validationv1alpha1.ValidateAlertmanagerConfigWithTimeIntervals(amc, cb.globalTimeIntervals); err != nil {
 		return err
 	}
 

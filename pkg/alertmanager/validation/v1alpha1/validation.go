@@ -31,6 +31,13 @@ import (
 // In particular, it verifies things that can't be modelized with the OpenAPI
 // specification such as routes should refer to an existing receiver.
 func ValidateAlertmanagerConfig(amc *monitoringv1alpha1.AlertmanagerConfig) error {
+	return ValidateAlertmanagerConfigWithTimeIntervals(amc, nil)
+}
+
+// ValidateAlertmanagerConfigWithTimeIntervals checks that amc complies with
+// the semantics of the Alertmanager configuration while allowing routes to
+// reference time intervals defined in globalTimeIntervals.
+func ValidateAlertmanagerConfigWithTimeIntervals(amc *monitoringv1alpha1.AlertmanagerConfig, globalTimeIntervals map[string]string) error {
 	receivers, err := validateReceivers(amc.Spec.Receivers)
 	if err != nil {
 		return err
@@ -39,6 +46,10 @@ func ValidateAlertmanagerConfig(amc *monitoringv1alpha1.AlertmanagerConfig) erro
 	muteTimeIntervals, err := validateMuteTimeIntervals(amc.Spec.MuteTimeIntervals)
 	if err != nil {
 		return err
+	}
+
+	for name := range globalTimeIntervals {
+		muteTimeIntervals[name] = struct{}{}
 	}
 
 	return validateRoute(amc.Spec.Route, receivers, muteTimeIntervals, true)
