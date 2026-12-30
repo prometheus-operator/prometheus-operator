@@ -39,7 +39,7 @@ func (noopGetter) Get(string) (runtime.Object, error) { return nil, nil }
 func newTestResourceReconciler(t *testing.T) *ResourceReconciler {
 	t.Helper()
 
-	return NewResourceReconciler(
+	rr := NewResourceReconciler(
 		slog.New(slog.DiscardHandler),
 		noopSyncer{},
 		noopGetter{},
@@ -48,6 +48,9 @@ func newTestResourceReconciler(t *testing.T) *ResourceReconciler {
 		prometheus.NewRegistry(),
 		"",
 	)
+	t.Cleanup(rr.Stop)
+
+	return rr
 }
 
 // TestOnUpdateDeletionInProgress ensures that the reconciler enqueues the
