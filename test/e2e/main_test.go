@@ -232,6 +232,7 @@ func testAllNSAlertmanager(t *testing.T) {
 		"AlertmanagerConfigReceiverValidation":    testAlertmanagerConfigReceiverValidation,
 		"AlertmanagerConfigRouteLabels":           testAlertmanagerConfigRouteLabels,
 		"AlertmanagerCRD":                         testAlertmanagerCRDValidation,
+		"AMConfigReceiverWithGlobalConfig":        testAlertmanagerConfigReceiverValidationWithGlobalConfig,
 		"AMCreateDeleteCluster":                   testAMCreateDeleteCluster,
 		"AMWithStatefulsetCreationFailure":        testAlertmanagerWithStatefulsetCreationFailure,
 		"AMScalingReplicas":                       testAMScalingReplicas,
