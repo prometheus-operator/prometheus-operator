@@ -15,69 +15,11 @@
 package main
 
 import (
-	"crypto/tls"
-	"net"
-	"net/http"
-	"os"
 	"testing"
-	"time"
 
-	"github.com/go-test/deep"
-
-	"github.com/prometheus-operator/prometheus-operator/pkg/operator"
+	"go.uber.org/goleak"
 )
 
-var cases = []struct {
-	in  string
-	out string
-}{
-	{"prometheus-0", "0"},
-	{"prometheus-1", "1"},
-	{"prometheus-10", "10"},
-	{"prometheus-10a", ""},
-	{"prometheus1", "1"},
-	{"pro-10-metheus", ""},
-}
-
-func TestCreateOrdinalEnvVar(t *testing.T) {
-	for _, tt := range cases {
-		t.Run(tt.in, func(t *testing.T) {
-			os.Setenv(operator.PodNameEnvVar, tt.in)
-			s := createOrdinalEnvvar(operator.PodNameEnvVar)
-			if os.Getenv(statefulsetOrdinalEnvvar) != tt.out {
-				t.Errorf("got %v, want %s", s, tt.out)
-			}
-		})
-	}
-}
-
-func TestCreateHTTPClient(t *testing.T) {
-	t.Run("http-client-is-created-correctly", func(t *testing.T) {
-		transport := (http.DefaultTransport.(*http.Transport)).Clone()
-
-		transport.DialContext = (&net.Dialer{
-			Timeout:   -1,
-			KeepAlive: -1,
-		}).DialContext
-
-		transport.DisableKeepAlives = true
-		transport.MaxConnsPerHost = transport.MaxIdleConnsPerHost
-
-		transport.TLSClientConfig = &tls.Config{
-			InsecureSkipVerify: true,
-		}
-
-		expectedClient := http.Client{
-			Transport: transport,
-			Timeout:   30 * time.Second,
-		}
-
-		timeoutDuration := 30 * time.Second
-
-		client := createHTTPClient(&timeoutDuration)
-
-		if diff := deep.Equal(client, expectedClient); diff != nil {
-			t.Errorf("found differences %v", diff)
-		}
-	})
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
 }

@@ -28,6 +28,7 @@ require (
 	github.com/prometheus/prometheus v0.317.0
 	github.com/stretchr/testify v1.12.1
 	github.com/thanos-io/thanos v0.42.5
+	go.uber.org/goleak v1.3.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/protobuf v1.36.12
