@@ -345,3 +345,104 @@ func TestDenylistWatch(t *testing.T) {
 		})
 	}
 }
+
+func TestDenylistListPreservesPaginationMetadata(t *testing.T) {
+	logger := slog.New(slog.DiscardHandler)
+	remaining := int64(42)
+	list := &metav1.List{
+		ListMeta: metav1.ListMeta{
+			ResourceVersion:    "100",
+			Continue:           "next-page-token",
+			RemainingItemCount: &remaining,
+		},
+		Items: []runtime.RawExtension{
+			{Object: newUnstructured("monitoring")},
+			{Object: newUnstructured("default")},
+		},
+	}
+
+	lw := newDenylistListerWatcher(logger, namespaces("monitoring"), &mockListerWatcher{listResult: list})
+	result, err := lw.List(metav1.ListOptions{Limit: 2})
+	if err != nil {
+		t.Fatalf("List returned unexpected error: %v", err)
+	}
+
+	metaObj, err := meta.ListAccessor(result)
+	if err != nil {
+		t.Fatalf("ListAccessor returned unexpected error: %v", err)
+	}
+	if got := metaObj.GetResourceVersion(); got != "100" {
+		t.Errorf("ResourceVersion = %q, want %q", got, "100")
+	}
+	if got := metaObj.GetContinue(); got != "next-page-token" {
+		t.Errorf("Continue = %q, want %q", got, "next-page-token")
+	}
+	gotRemaining := metaObj.GetRemainingItemCount()
+	if gotRemaining == nil || *gotRemaining != 42 {
+		t.Errorf("RemainingItemCount = %v, want 42", gotRemaining)
+	}
+}
+
+func TestDenylistWatchForwardsErrorAndBookmarkEvents(t *testing.T) {
+	logger := slog.New(slog.DiscardHandler)
+
+	t.Run("forwards watch.Error status events", func(t *testing.T) {
+		statusErr := &metav1.Status{
+			Status: metav1.StatusFailure,
+			Reason: metav1.StatusReasonExpired,
+			Code:   410,
+		}
+		events := make(chan watch.Event, 3)
+		events <- watch.Event{Type: watch.Added, Object: newUnstructured("monitoring")}
+		events <- watch.Event{Type: watch.Added, Object: newUnstructured("default")}
+		events <- watch.Event{Type: watch.Error, Object: statusErr}
+		close(events)
+
+		lw := newDenylistListerWatcher(logger, namespaces("monitoring"), &mockListerWatcher{evCh: events})
+		w, err := lw.Watch(metav1.ListOptions{})
+		if err != nil {
+			t.Fatalf("Watch returned unexpected error: %v", err)
+		}
+
+		var got []watch.Event
+		for evt := range w.ResultChan() {
+			got = append(got, evt)
+		}
+		if len(got) != 2 {
+			t.Fatalf("got %d events (%v), want 2 (Added + Error)", len(got), got)
+		}
+		if got[1].Type != watch.Error {
+			t.Fatalf("second event type = %q, want %q", got[1].Type, watch.Error)
+		}
+		if got[1].Object != statusErr {
+			t.Fatalf("second event object = %#v, want %#v", got[1].Object, statusErr)
+		}
+	})
+
+	t.Run("forwards watch.Bookmark events even when empty namespace is denied", func(t *testing.T) {
+		bookmark := &corev1.Pod{
+			ObjectMeta: metav1.ObjectMeta{ResourceVersion: "200"},
+		}
+		events := make(chan watch.Event, 2)
+		events <- watch.Event{Type: watch.Added, Object: newUnstructured("default")}
+		events <- watch.Event{Type: watch.Bookmark, Object: bookmark}
+		close(events)
+
+		lw := newDenylistListerWatcher(logger, namespaces(""), &mockListerWatcher{evCh: events})
+		w, err := lw.Watch(metav1.ListOptions{})
+		if err != nil {
+			t.Fatalf("Watch returned unexpected error: %v", err)
+		}
+
+		var got []watch.Event
+		for evt := range w.ResultChan() {
+			got = append(got, evt)
+		}
+		if len(got) != 2 {
+			t.Fatalf("got %d events (%v), want 2 (Added + Bookmark)", len(got), got)
+		}
+		if got[1].Type != watch.Bookmark || got[1].Object != bookmark {
+			t.Fatalf("second event = %#v, want Bookmark %#v", got[1], bookmark)
+		}
+	})
+}
