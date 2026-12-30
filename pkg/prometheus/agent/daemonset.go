@@ -17,6 +17,7 @@ package prometheusagent
 import (
 	"fmt"
 	"maps"
+	"slices"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -96,6 +97,24 @@ func makeDaemonSetSpec(
 	volumes, promVolumeMounts, err := prompkg.BuildCommonVolumes(p, tlsSecrets, false)
 	if err != nil {
 		return nil, err
+	}
+
+	// The agent needs writable WAL storage even when the runtime creates the
+	// image's /prometheus directory on the read-only root filesystem.
+	if !slices.ContainsFunc(cpf.VolumeMounts, func(m corev1.VolumeMount) bool {
+		return m.MountPath == prompkg.StorageDir
+	}) {
+		name := prompkg.VolumeName(p)
+		volumes = append(volumes, corev1.Volume{
+			Name: name,
+			VolumeSource: corev1.VolumeSource{
+				EmptyDir: &corev1.EmptyDirVolumeSource{},
+			},
+		})
+		promVolumeMounts = append(promVolumeMounts, corev1.VolumeMount{
+			Name:      name,
+			MountPath: prompkg.StorageDir,
+		})
 	}
 
 	configReloaderVolumeMounts := prompkg.CreateConfigReloaderVolumeMounts()
