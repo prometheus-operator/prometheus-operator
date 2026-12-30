@@ -446,6 +446,59 @@ func testTRQueryConfig(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func testTRAlertRelabelConfigs(t *testing.T) {
+	t.Parallel()
+
+	const (
+		name       = "test"
+		secretName = "thanos-ruler-alert-relabel"
+		configKey  = "alert-relabel.yaml"
+	)
+	ctx := context.Background()
+	testCtx := framework.NewTestCtx(t)
+	defer testCtx.Cleanup(t)
+
+	ns := framework.CreateNamespace(ctx, t, testCtx)
+	framework.SetupPrometheusRBAC(ctx, t, testCtx, ns)
+
+	secretClient := framework.KubeClient.CoreV1().Secrets(ns)
+	secret, err := secretClient.Create(ctx, &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{Name: secretName},
+		Data:       map[string][]byte{configKey: []byte("[]\n")},
+	}, metav1.CreateOptions{})
+	require.NoError(t, err)
+
+	tr := framework.MakeBasicThanosRuler(name, 1, "http://test.example.com")
+	tr.Spec.AlertRelabelConfigs = &corev1.SecretKeySelector{
+		LocalObjectReference: corev1.LocalObjectReference{Name: secretName},
+		Key:                  configKey,
+	}
+	_, err = framework.CreateThanosRulerAndWaitUntilReady(ctx, ns, tr)
+	require.NoError(t, err)
+
+	ssetClient := framework.KubeClient.AppsV1().StatefulSets(ns)
+	sset, err := ssetClient.Get(ctx, "thanos-ruler-"+tr.Name, metav1.GetOptions{})
+	require.NoError(t, err)
+	before := sset.Generation
+
+	secret.Data[configKey] = []byte("- action: labeldrop\n  regex: e2e_unused_label\n")
+	_, err = secretClient.Update(ctx, secret, metav1.UpdateOptions{})
+	require.NoError(t, err)
+	start := time.Now()
+	after := before
+
+	err = wait.PollUntilContextTimeout(ctx, 5*time.Second, framework.DefaultTimeout, true, func(ctx context.Context) (bool, error) {
+		current, err := ssetClient.Get(ctx, sset.Name, metav1.GetOptions{})
+		if err != nil {
+			return false, err
+		}
+		after = current.Generation
+		return after > before, nil
+	})
+	t.Logf("StatefulSet %s generation before Secret update: %d; after: %d; waited: %s", sset.Name, before, after, time.Since(start).Round(time.Millisecond))
+	require.NoError(t, err, "StatefulSet generation did not increase after updating only the Secret data")
+}
+
 func testTRCheckStorageClass(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
