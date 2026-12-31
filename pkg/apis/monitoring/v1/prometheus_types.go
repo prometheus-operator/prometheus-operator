@@ -1848,7 +1848,7 @@ type RemoteWriteSpec struct {
 
 	// remoteTimeout defines the timeout for requests to the remote write endpoint.
 	// +optional
-	RemoteTimeout *Duration `json:"remoteTimeout,omitempty"`
+	RemoteTimeout *NonEmptyDuration `json:"remoteTimeout,omitempty"`
 
 	// headers defines the custom HTTP headers to be sent along with each remote write request.
 	// Be aware that headers that are set by Prometheus itself can't be overwritten.
@@ -2239,7 +2239,7 @@ type RemoteReadSpec struct {
 
 	// remoteTimeout defines the timeout for requests to the remote read endpoint.
 	// +optional
-	RemoteTimeout *Duration `json:"remoteTimeout,omitempty"`
+	RemoteTimeout *NonEmptyDuration `json:"remoteTimeout,omitempty"`
 
 	// headers defines the custom HTTP headers to be sent along with each remote read request.
 	// Be aware that headers that are set by Prometheus itself can't be overwritten.

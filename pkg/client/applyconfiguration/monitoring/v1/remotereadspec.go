@@ -41,7 +41,7 @@ type RemoteReadSpecApplyConfiguration struct {
 	// in a selector to query the remote read endpoint.
 	RequiredMatchers map[string]string `json:"requiredMatchers,omitempty"`
 	// remoteTimeout defines the timeout for requests to the remote read endpoint.
-	RemoteTimeout *monitoringv1.Duration `json:"remoteTimeout,omitempty"`
+	RemoteTimeout *monitoringv1.NonEmptyDuration `json:"remoteTimeout,omitempty"`
 	// headers defines the custom HTTP headers to be sent along with each remote read request.
 	// Be aware that headers that are set by Prometheus itself can't be overwritten.
 	// Only valid in Prometheus versions 2.26.0 and newer.
@@ -126,7 +126,7 @@ func (b *RemoteReadSpecApplyConfiguration) WithRequiredMatchers(entries map[stri
 // WithRemoteTimeout sets the RemoteTimeout field in the declarative configuration to the given value
 // and returns the receiver, so that objects can be built by chaining "With" function invocations.
 // If called multiple times, the RemoteTimeout field is set to the value of the last call.
-func (b *RemoteReadSpecApplyConfiguration) WithRemoteTimeout(value monitoringv1.Duration) *RemoteReadSpecApplyConfiguration {
+func (b *RemoteReadSpecApplyConfiguration) WithRemoteTimeout(value monitoringv1.NonEmptyDuration) *RemoteReadSpecApplyConfiguration {
 	b.RemoteTimeout = &value
 	return b
 }

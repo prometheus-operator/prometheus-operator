@@ -4512,7 +4512,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			version: "v2.26.0",
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:           "http://example.com",
-				RemoteTimeout: new(monitoringv1.Duration("1s")),
+				RemoteTimeout: new(monitoringv1.NonEmptyDuration("1s")),
 				Sigv4:         nil,
 			},
 			golden: "RemoteWriteConfig_v2.26.0_3.golden",
@@ -4572,7 +4572,7 @@ func TestRemoteWriteConfig(t *testing.T) {
 			remoteWrite: monitoringv1.RemoteWriteSpec{
 				URL:           "http://example.com",
 				Sigv4:         &monitoringv1.Sigv4{},
-				RemoteTimeout: new(monitoringv1.Duration("1s")),
+				RemoteTimeout: new(monitoringv1.NonEmptyDuration("1s")),
 			},
 			golden: "RemoteWriteConfig_v2.26.0_4.golden",
 		},

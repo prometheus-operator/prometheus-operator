@@ -534,6 +534,29 @@ func TestValidateRemoteWriteConfig(t *testing.T) {
 			expectErr: true,
 		},
 		{
+			name: "with_valid_remoteTimeout",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL:           monitoringv1.URL("http://example.com"),
+				RemoteTimeout: new(monitoringv1.NonEmptyDuration("5s")),
+			},
+		},
+		{
+			name: "with_zero_remoteTimeout",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL:           monitoringv1.URL("http://example.com"),
+				RemoteTimeout: new(monitoringv1.NonEmptyDuration("0s")),
+			},
+			expectErr: true,
+		},
+		{
+			name: "with_empty_remoteTimeout",
+			spec: monitoringv1.RemoteWriteSpec{
+				URL:           monitoringv1.URL("http://example.com"),
+				RemoteTimeout: new(monitoringv1.NonEmptyDuration("")),
+			},
+			expectErr: true,
+		},
+		{
 			name: "with_queueConfig_valid_batchSendDeadline",
 			spec: monitoringv1.RemoteWriteSpec{
 				URL: monitoringv1.URL("http://example.com"),

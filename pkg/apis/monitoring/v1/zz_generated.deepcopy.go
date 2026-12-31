@@ -3176,7 +3176,7 @@ func (in *RemoteReadSpec) DeepCopyInto(out *RemoteReadSpec) {
 	}
 	if in.RemoteTimeout != nil {
 		in, out := &in.RemoteTimeout, &out.RemoteTimeout
-		*out = new(Duration)
+		*out = new(NonEmptyDuration)
 		**out = **in
 	}
 	if in.Headers != nil {
@@ -3259,7 +3259,7 @@ func (in *RemoteWriteSpec) DeepCopyInto(out *RemoteWriteSpec) {
 	}
 	if in.RemoteTimeout != nil {
 		in, out := &in.RemoteTimeout, &out.RemoteTimeout
-		*out = new(Duration)
+		*out = new(NonEmptyDuration)
 		**out = **in
 	}
 	if in.Headers != nil {

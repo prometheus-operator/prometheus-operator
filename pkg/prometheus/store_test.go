@@ -111,3 +111,47 @@ func TestAddRemoteReadsToStoreHeaders(t *testing.T) {
 		})
 	}
 }
+
+func TestAddRemoteReadsToStoreRemoteTimeout(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		remoteTimeout *monitoringv1.NonEmptyDuration
+		expectErr     bool
+	}{
+		{
+			name: "no timeout",
+		},
+		{
+			name:          "valid timeout",
+			remoteTimeout: new(monitoringv1.NonEmptyDuration("30s")),
+		},
+		{
+			name:          "zero timeout",
+			remoteTimeout: new(monitoringv1.NonEmptyDuration("0s")),
+			expectErr:     true,
+		},
+		{
+			name:          "empty timeout",
+			remoteTimeout: new(monitoringv1.NonEmptyDuration("")),
+			expectErr:     true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cs := fake.NewClientset()
+			store := assets.NewStoreBuilder(cs.CoreV1(), cs.CoreV1())
+
+			err := AddRemoteReadsToStore(context.Background(), store, "default", []monitoringv1.RemoteReadSpec{
+				{
+					URL:           "http://example.com",
+					RemoteTimeout: tc.remoteTimeout,
+				},
+			})
+			if tc.expectErr {
+				require.Error(t, err)
+				return
+			}
+
+			require.NoError(t, err)
+		})
+	}
+}
