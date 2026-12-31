@@ -22,6 +22,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
@@ -1130,6 +1131,35 @@ func TestHTTPMetricsPorts(t *testing.T) {
 				}
 			}
 			require.Equal(t, tc.expectHTTPMetricsPort, hasHTTPPort, "http-metrics port presence mismatch in endpointslice ports")
+		})
+	}
+}
+
+func TestRunRejectsNonPositiveSyncPeriod(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts []ControllerOption
+	}{
+		{name: "not set"},
+		{name: "zero", opts: []ControllerOption{WithSyncPeriod(0)}},
+		{name: "negative", opts: []ControllerOption{WithSyncPeriod(-time.Second)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := New(
+				newLogger(),
+				fake.NewClientset(),
+				nil,
+				"kubelet",
+				"test",
+				"",
+				nil,
+				nil,
+				append([]ControllerOption{WithEndpoints()}, tc.opts...)...,
+			)
+			require.NoError(t, err)
+
+			err = c.Run(context.Background())
+			require.ErrorContains(t, err, "sync period")
 		})
 	}
 }
