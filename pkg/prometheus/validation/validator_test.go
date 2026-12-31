@@ -61,6 +61,26 @@ func TestValidateRelabelConfig(t *testing.T) {
 			prometheus:  defaultPrometheusSpec,
 			expectedErr: true,
 		},
+		// Test valid templated target label
+		{
+			scenario: "valid templated target label",
+			relabelConfig: monitoringv1.RelabelConfig{
+				Action:      "replace",
+				TargetLabel: "label_${1}",
+			},
+			prometheus:  defaultPrometheusSpec,
+			expectedErr: false,
+		},
+		// Test valid templated target label with only variable
+		{
+			scenario: "valid templated target label with only variable",
+			relabelConfig: monitoringv1.RelabelConfig{
+				Action:      "replace",
+				TargetLabel: "${1}",
+			},
+			prometheus:  defaultPrometheusSpec,
+			expectedErr: false,
+		},
 		// Test invalid target label
 		{
 			scenario: "invalid target label",
@@ -151,7 +171,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Action: "labelmap",
 				Regex:  new("__meta_kubernetes_service_label_(.+)"),
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test valid labelmap relabel config with replacement specified
 		{
@@ -161,7 +181,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Regex:       new("__meta_kubernetes_service_label_(.+)"),
 				Replacement: new("abc"),
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test invalid labelkeep relabel config
 		{
@@ -180,7 +200,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 			relabelConfig: monitoringv1.RelabelConfig{
 				Action: "labelkeep",
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test valid labeldrop relabel config
 		{
@@ -189,7 +209,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Action: "labeldrop",
 				Regex:  new("replica"),
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test valid replace config with empty replacement
 		{
@@ -199,7 +219,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Replacement: new(""),
 				TargetLabel: "abc",
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test valid labeldrop relabel config with default value
 		{
@@ -208,7 +228,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Action: "labeldrop",
 				Regex:  new(defaultRegex),
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test valid hashmod relabel config
 		{
@@ -219,7 +239,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Modulus:      1,
 				TargetLabel:  "abc",
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test valid replace relabel config
 		{
@@ -228,7 +248,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Action:      "replace",
 				TargetLabel: "abc",
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test valid uppercase relabel config
 		{
@@ -237,7 +257,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Action:      "uppercase",
 				TargetLabel: "ABC",
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test valid lowercase relabel config
 		{
@@ -246,7 +266,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Action:      "lowercase",
 				TargetLabel: "abc",
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		// Test uppercase relabel config with lower prometheus version
 		{
@@ -412,7 +432,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Regex:       new("^(cluster)$"),
 				Replacement: new("exported_${1}"),
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 		{
 			scenario: "valid labelmap config with replacement",
@@ -421,7 +441,7 @@ func TestValidateRelabelConfig(t *testing.T) {
 				Regex:       new("__meta_kubernetes_(.*)"),
 				Replacement: new("k8s_${1}"),
 			},
-			prometheus: defaultPrometheusSpec,
+			prometheus:  defaultPrometheusSpec,
 		},
 	} {
 		t.Run(tc.scenario, func(t *testing.T) {
