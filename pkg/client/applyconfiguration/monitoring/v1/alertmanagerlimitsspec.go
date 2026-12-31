@@ -33,6 +33,10 @@ type AlertmanagerLimitsSpecApplyConfiguration struct {
 	// `--silences.max-silence-size-bytes` flag.
 	// It requires Alertmanager >= v0.28.0.
 	MaxPerSilenceBytes *monitoringv1.ByteSize `json:"maxPerSilenceBytes,omitempty"`
+	// maxAlertsPerAlertname defines the maximum number of alerts per alertname.
+	// This corresponds to the Alertmanager's `--alerts.per-alertname-limit` flag.
+	// It requires Alertmanager >= v0.31.0.
+	MaxAlertsPerAlertname *int32 `json:"maxAlertsPerAlertname,omitempty"`
 }
 
 // AlertmanagerLimitsSpecApplyConfiguration constructs a declarative configuration of the AlertmanagerLimitsSpec type for use with
@@ -54,5 +58,13 @@ func (b *AlertmanagerLimitsSpecApplyConfiguration) WithMaxSilences(value int32) 
 // If called multiple times, the MaxPerSilenceBytes field is set to the value of the last call.
 func (b *AlertmanagerLimitsSpecApplyConfiguration) WithMaxPerSilenceBytes(value monitoringv1.ByteSize) *AlertmanagerLimitsSpecApplyConfiguration {
 	b.MaxPerSilenceBytes = &value
+	return b
+}
+
+// WithMaxAlertsPerAlertname sets the MaxAlertsPerAlertname field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the MaxAlertsPerAlertname field is set to the value of the last call.
+func (b *AlertmanagerLimitsSpecApplyConfiguration) WithMaxAlertsPerAlertname(value int32) *AlertmanagerLimitsSpecApplyConfiguration {
+	b.MaxAlertsPerAlertname = &value
 	return b
 }

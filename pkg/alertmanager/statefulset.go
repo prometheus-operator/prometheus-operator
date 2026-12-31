@@ -343,6 +343,10 @@ func makeStatefulSetSpec(logger *slog.Logger, a *monitoringv1.Alertmanager, conf
 			vBytes, _ := units.ParseBase2Bytes(string(*limits.MaxPerSilenceBytes))
 			amArgs = append(amArgs, monitoringv1.Argument{Name: "silences.max-silence-size-bytes", Value: fmt.Sprintf("%d", int64(vBytes))})
 		}
+
+		if version.GTE(semver.MustParse("0.31.0")) && limits.MaxAlertsPerAlertname != nil {
+			amArgs = append(amArgs, monitoringv1.Argument{Name: "alerts.per-alertname-limit", Value: fmt.Sprintf("%d", *limits.MaxAlertsPerAlertname)})
+		}
 	}
 
 	autoGomemlimit := a.Spec.AutoGomemlimit
