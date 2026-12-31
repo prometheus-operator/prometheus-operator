@@ -594,8 +594,16 @@ func stringMapToMapSlice[V any](m map[string]V) yaml.MapSlice {
 	return res
 }
 
-func mergeSafeAuthorizationWithScrapeClass(authz *monitoringv1.SafeAuthorization, scrapeClass monitoringv1.ScrapeClass) *monitoringv1.Authorization {
+// mergeSafeAuthorizationWithScrapeClass returns the authorization to use for a
+// scrape resource. The scrape class' authorization is ignored when the resource
+// already has another authentication method (hasOtherAuth) because Prometheus
+// rejects configurations combining several methods.
+func mergeSafeAuthorizationWithScrapeClass(authz *monitoringv1.SafeAuthorization, hasOtherAuth bool, scrapeClass monitoringv1.ScrapeClass) *monitoringv1.Authorization {
 	if authz == nil || reflect.ValueOf(*authz).IsZero() {
+		if hasOtherAuth {
+			return nil
+		}
+
 		return mergeAuthorizationWithScrapeClass(nil, scrapeClass)
 	}
 
@@ -1613,7 +1621,9 @@ func (cg *ConfigGenerator) generatePodMonitorConfig(
 
 	cfg = cg.addProxyConfigtoYaml(cfg, s, ep.ProxyConfig)
 
-	cfg = cg.addAuthorizationToYaml(cfg, s, mergeSafeAuthorizationWithScrapeClass(ep.Authorization, scrapeClass))
+	hasOtherAuth := ep.BasicAuth != nil || ep.OAuth2 != nil ||
+		(ep.BearerTokenSecret != nil && ep.BearerTokenSecret.Name != "") //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+	cfg = cg.addAuthorizationToYaml(cfg, s, mergeSafeAuthorizationWithScrapeClass(ep.Authorization, hasOtherAuth, scrapeClass))
 
 	relabelings := initRelabelings()
 
@@ -2033,7 +2043,9 @@ func (cg *ConfigGenerator) generateProbeConfig(
 	cfg = cg.addBasicAuthToYaml(cfg, s, m.Spec.BasicAuth)
 	cfg = cg.addOAuth2ToYaml(cfg, s, m.Spec.OAuth2)
 
-	cfg = cg.addAuthorizationToYaml(cfg, s, mergeSafeAuthorizationWithScrapeClass(m.Spec.Authorization, scrapeClass))
+	hasOtherAuth := m.Spec.BasicAuth != nil || m.Spec.OAuth2 != nil ||
+		m.Spec.BearerTokenSecret != nil //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+	cfg = cg.addAuthorizationToYaml(cfg, s, mergeSafeAuthorizationWithScrapeClass(m.Spec.Authorization, hasOtherAuth, scrapeClass))
 
 	metricRelabelings := []monitoringv1.RelabelConfig{}
 	metricRelabelings = append(metricRelabelings, scrapeClass.MetricRelabelings...)
@@ -2136,7 +2148,10 @@ func (cg *ConfigGenerator) generateServiceMonitorConfig(
 
 	cfg = cg.addBasicAuthToYaml(cfg, store.ForNamespace(m.Namespace), ep.BasicAuth)
 
-	cfg = cg.addAuthorizationToYaml(cfg, s, mergeSafeAuthorizationWithScrapeClass(ep.Authorization, scrapeClass))
+	hasOtherAuth := ep.BasicAuth != nil || ep.OAuth2 != nil ||
+		ep.BearerTokenFile != "" || //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+		(ep.BearerTokenSecret != nil && ep.BearerTokenSecret.Name != "") //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+	cfg = cg.addAuthorizationToYaml(cfg, s, mergeSafeAuthorizationWithScrapeClass(ep.Authorization, hasOtherAuth, scrapeClass))
 
 	relabelings := initRelabelings()
 
@@ -3669,7 +3684,8 @@ func (cg *ConfigGenerator) generateScrapeConfig(
 
 	cfg = cg.addBasicAuthToYaml(cfg, s, sc.Spec.BasicAuth)
 
-	cfg = cg.addAuthorizationToYaml(cfg, s, mergeSafeAuthorizationWithScrapeClass(sc.Spec.Authorization, scrapeClass))
+	hasOtherAuth := sc.Spec.BasicAuth != nil || sc.Spec.OAuth2 != nil
+	cfg = cg.addAuthorizationToYaml(cfg, s, mergeSafeAuthorizationWithScrapeClass(sc.Spec.Authorization, hasOtherAuth, scrapeClass))
 
 	cfg = cg.addOAuth2ToYaml(cfg, s, sc.Spec.OAuth2)
 
