@@ -61,6 +61,26 @@ func TestValidateRelabelConfig(t *testing.T) {
 			prometheus:  defaultPrometheusSpec,
 			expectedErr: true,
 		},
+		// Test valid templated target label
+		{
+			scenario: "valid templated target label",
+			relabelConfig: monitoringv1.RelabelConfig{
+				Action:      "replace",
+				TargetLabel: "label_${1}",
+			},
+			prometheus:  defaultPrometheusSpec,
+			expectedErr: false,
+		},
+		// Test valid templated target label with only variable
+		{
+			scenario: "valid templated target label with only variable",
+			relabelConfig: monitoringv1.RelabelConfig{
+				Action:      "replace",
+				TargetLabel: "${1}",
+			},
+			prometheus:  defaultPrometheusSpec,
+			expectedErr: false,
+		},
 		// Test invalid target label
 		{
 			scenario: "invalid target label",
