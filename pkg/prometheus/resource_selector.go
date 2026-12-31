@@ -440,6 +440,10 @@ func (rs *ResourceSelector) checkProbe(ctx context.Context, probe *monitoringv1.
 		return err
 	}
 
+	if err := validateProbeAuthentication(probe.Spec); err != nil {
+		return err
+	}
+
 	if probe.Spec.BearerTokenSecret != nil { //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
 		if _, err := rs.store.GetSecretKey(ctx, probe.GetNamespace(), *probe.Spec.BearerTokenSecret); err != nil { //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
 			return fmt.Errorf("bearerTokenSecret: %w", err)
@@ -491,6 +495,37 @@ func (rs *ResourceSelector) checkProbe(ctx context.Context, probe *monitoringv1.
 
 	if err := validateProberURL(probe.Spec.ProberSpec.URL); err != nil {
 		return fmt.Errorf("%q url specified in proberSpec is invalid, it should be of the format `hostname` or `hostname:port`: %w", probe.Spec.ProberSpec.URL, err)
+	}
+
+	return nil
+}
+
+// validateProbeAuthentication verifies that the probe has at most one
+// authentication method.
+//
+// HTTPConfig.Validate() can't be used because it requires the authorization
+// credentials, which a scrape class can provide.
+func validateProbeAuthentication(spec monitoringv1.ProbeSpec) error {
+	var methods []string
+
+	if spec.Authorization != nil && *spec.Authorization != (monitoringv1.SafeAuthorization{}) {
+		methods = append(methods, "authorization")
+	}
+
+	if spec.BasicAuth != nil {
+		methods = append(methods, "basicAuth")
+	}
+
+	if spec.BearerTokenSecret != nil { //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+		methods = append(methods, "bearerTokenSecret")
+	}
+
+	if spec.OAuth2 != nil {
+		methods = append(methods, "oauth2")
+	}
+
+	if len(methods) > 1 {
+		return fmt.Errorf("%s cannot be configured at the same time", strings.Join(methods, " and "))
 	}
 
 	return nil

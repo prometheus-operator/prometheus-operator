@@ -416,6 +416,173 @@ func TestSelectProbes(t *testing.T) {
 			valid:       true,
 		},
 		{
+			scenario: "authorization and basicAuth",
+			updateSpec: func(ps *monitoringv1.ProbeSpec) {
+				ps.Authorization = &monitoringv1.SafeAuthorization{
+					Credentials: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+				}
+				ps.BasicAuth = &monitoringv1.BasicAuth{
+					Username: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+					Password: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "basicAuth and oauth2",
+			updateSpec: func(ps *monitoringv1.ProbeSpec) {
+				ps.BasicAuth = &monitoringv1.BasicAuth{
+					Username: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+					Password: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+				}
+				ps.OAuth2 = &monitoringv1.OAuth2{
+					ClientID: monitoringv1.SecretOrConfigMap{
+						Secret: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key1",
+						},
+					},
+					ClientSecret: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+					TokenURL: "http://token.example.com",
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "authorization and oauth2",
+			updateSpec: func(ps *monitoringv1.ProbeSpec) {
+				ps.Authorization = &monitoringv1.SafeAuthorization{
+					Credentials: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+				}
+				ps.OAuth2 = &monitoringv1.OAuth2{
+					ClientID: monitoringv1.SecretOrConfigMap{
+						Secret: &corev1.SecretKeySelector{
+							LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+							Key:                  "key1",
+						},
+					},
+					ClientSecret: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+					TokenURL: "http://token.example.com",
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "bearerTokenSecret and basicAuth",
+			updateSpec: func(ps *monitoringv1.ProbeSpec) {
+				ps.BearerTokenSecret = &corev1.SecretKeySelector{ //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+					LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+					Key:                  "key1",
+				}
+				ps.BasicAuth = &monitoringv1.BasicAuth{
+					Username: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+					Password: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "basicAuth only",
+			updateSpec: func(ps *monitoringv1.ProbeSpec) {
+				ps.BasicAuth = &monitoringv1.BasicAuth{
+					Username: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+					Password: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+				}
+			},
+			valid: true,
+		},
+		{
+			scenario: "authorization only",
+			updateSpec: func(ps *monitoringv1.ProbeSpec) {
+				ps.Authorization = &monitoringv1.SafeAuthorization{
+					Credentials: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+				}
+			},
+			valid: true,
+		},
+		{
+			scenario: "authorization and bearerTokenSecret",
+			updateSpec: func(ps *monitoringv1.ProbeSpec) {
+				ps.Authorization = &monitoringv1.SafeAuthorization{
+					Credentials: &corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+				}
+				ps.BearerTokenSecret = &corev1.SecretKeySelector{ //nolint:staticcheck // Ignore SA1019 this field is marked as deprecated.
+					LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+					Key:                  "key1",
+				}
+			},
+			valid: false,
+		},
+		{
+			scenario: "empty authorization and basicAuth",
+			updateSpec: func(ps *monitoringv1.ProbeSpec) {
+				ps.Authorization = &monitoringv1.SafeAuthorization{}
+				ps.BasicAuth = &monitoringv1.BasicAuth{
+					Username: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+					Password: corev1.SecretKeySelector{
+						LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+						Key:                  "key1",
+					},
+				}
+			},
+			valid: true,
+		},
+		{
+			scenario:    "authorization without credentials and scrape class",
+			scrapeClass: new("existent"),
+			updateSpec: func(ps *monitoringv1.ProbeSpec) {
+				ps.Authorization = &monitoringv1.SafeAuthorization{
+					Type: "Bearer",
+				}
+			},
+			valid: true,
+		},
+		{
 			scenario:    "inexistent scrape class",
 			scrapeClass: new("inexistent"),
 			updateSpec: func(ps *monitoringv1.ProbeSpec) {
