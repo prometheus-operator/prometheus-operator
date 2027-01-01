@@ -633,6 +633,20 @@ func validateRoute(r *monitoringv1alpha1.Route, receivers, muteTimeIntervals map
 	}
 
 	// Unmarshal the child routes and validate them recursively.
+	// The API server doesn't validate the child routes because they are defined
+	// as raw JSON.
+	if err := validation.ValidateDurationPtr((*string)(r.GroupWait)); err != nil {
+		return fmt.Errorf("invalid 'groupWait': %w", err)
+	}
+
+	if err := validation.ValidateDurationPtr((*string)(r.GroupInterval)); err != nil {
+		return fmt.Errorf("invalid 'groupInterval': %w", err)
+	}
+
+	if err := validation.ValidateDurationPtr((*string)(r.RepeatInterval)); err != nil {
+		return fmt.Errorf("invalid 'repeatInterval': %w", err)
+	}
+
 	children, err := r.ChildRoutes()
 	if err != nil {
 		return err

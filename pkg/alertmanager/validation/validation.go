@@ -22,6 +22,7 @@ import (
 	"text/template"
 
 	"github.com/prometheus/alertmanager/config/common"
+	"github.com/prometheus/common/model"
 	"k8s.io/utils/ptr"
 )
 
@@ -80,6 +81,15 @@ func ValidateTemplateURL(url string) error {
 
 	// Assume that the URL is a secret for safety.
 	return ValidateSecretURL(url)
+}
+
+// ValidateDurationPtr validates a duration string pointer.
+// If the pointer is nil or the value is empty, it will return no error.
+func ValidateDurationPtr(duration *string) error {
+	return validateStringPtr(duration, func(d string) error {
+		_, err := model.ParseDuration(d)
+		return err
+	})
 }
 
 func validateStringPtr(s *string, validFn func(string) error) error {
