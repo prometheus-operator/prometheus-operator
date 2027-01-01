@@ -1383,7 +1383,32 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 					}},
 				},
 			},
-			ok: true,
+			ok: false,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "msteams-with-invalid-webhook-url",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						MSTeamsConfigs: []monitoringv1alpha1.MSTeamsConfig{
+							{
+								WebhookURL: corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+									Key:                  "invalid-url",
+								},
+							},
+						},
+					}},
+				},
+			},
+			ok: false,
 		},
 		{
 			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
@@ -1427,6 +1452,31 @@ func TestCheckAlertmanagerConfig(t *testing.T) {
 								WebhookURL: &corev1.SecretKeySelector{
 									LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
 									Key:                  "empty",
+								},
+							},
+						},
+					}},
+				},
+			},
+			ok: false,
+		},
+		{
+			amConfig: &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{
+					Name:      "msteamsv2-with-invalid-webhook-url",
+					Namespace: "ns1",
+				},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route: &monitoringv1alpha1.Route{
+						Receiver: "recv1",
+					},
+					Receivers: []monitoringv1alpha1.Receiver{{
+						Name: "recv1",
+						MSTeamsV2Configs: []monitoringv1alpha1.MSTeamsV2Config{
+							{
+								WebhookURL: &corev1.SecretKeySelector{
+									LocalObjectReference: corev1.LocalObjectReference{Name: "secret"},
+									Key:                  "invalid-url",
 								},
 							},
 						},
@@ -3372,6 +3422,74 @@ func TestCheckAlertmanagerConfigEmptySecrets(t *testing.T) {
 				require.ErrorContains(t, err, "value cannot be empty")
 				return
 			}
+			require.NoError(t, err)
+		})
+	}
+}
+
+// Surrounding whitespace in the URLs coming from secrets is ignored when the
+// AlertmanagerConfig is selected, hence it must not fail the generation of the
+// configuration.
+func TestAlertmanagerConfigURLSecretWithTrailingNewline(t *testing.T) {
+	version, err := semver.ParseTolerant(operator.DefaultAlertmanagerVersion)
+	require.NoError(t, err)
+
+	secret := corev1.SecretKeySelector{
+		LocalObjectReference: corev1.LocalObjectReference{Name: "s"},
+		Key:                  "url",
+	}
+
+	for _, tc := range []struct {
+		name     string
+		receiver monitoringv1alpha1.Receiver
+	}{
+		{
+			name:     "discord",
+			receiver: monitoringv1alpha1.Receiver{DiscordConfigs: []monitoringv1alpha1.DiscordConfig{{APIURL: secret}}},
+		},
+		{
+			name:     "msteams",
+			receiver: monitoringv1alpha1.Receiver{MSTeamsConfigs: []monitoringv1alpha1.MSTeamsConfig{{WebhookURL: secret}}},
+		},
+		{
+			name:     "msteamsv2",
+			receiver: monitoringv1alpha1.Receiver{MSTeamsV2Configs: []monitoringv1alpha1.MSTeamsV2Config{{WebhookURL: &secret}}},
+		},
+		{
+			name:     "slack",
+			receiver: monitoringv1alpha1.Receiver{SlackConfigs: []monitoringv1alpha1.SlackConfig{{APIURL: &secret}}},
+		},
+		{
+			name:     "webhook",
+			receiver: monitoringv1alpha1.Receiver{WebhookConfigs: []monitoringv1alpha1.WebhookConfig{{URLSecret: &secret}}},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := fake.NewClientset(&corev1.Secret{
+				ObjectMeta: metav1.ObjectMeta{Name: "s", Namespace: "ns"},
+				Data:       map[string][]byte{"url": []byte("https://example.com/value\n")},
+			})
+
+			tc.receiver.Name = "r"
+			amc := &monitoringv1alpha1.AlertmanagerConfig{
+				ObjectMeta: metav1.ObjectMeta{Name: "amc", Namespace: "ns"},
+				Spec: monitoringv1alpha1.AlertmanagerConfigSpec{
+					Route:     &monitoringv1alpha1.Route{Receiver: "r"},
+					Receivers: []monitoringv1alpha1.Receiver{tc.receiver},
+				},
+			}
+
+			cb := NewConfigBuilder(slog.New(slog.DiscardHandler), version, assets.NewStoreBuilder(c.CoreV1(), c.CoreV1()), allowAllFileSystemAM())
+			require.NoError(t, cb.InitializeFromRawConfiguration([]byte(`{route: {receiver: empty}, receivers: [{name: empty}]}`)))
+
+			require.NoError(t, checkAlertmanagerConfigResource(t.Context(), cb, amc))
+			require.NoError(t, cb.AddAlertmanagerConfigs(t.Context(), map[string]*monitoringv1alpha1.AlertmanagerConfig{"ns/amc": amc}))
+
+			b, err := cb.MarshalJSON()
+			require.NoError(t, err)
+
+			// Verify that Alertmanager can load the configuration.
+			_, err = alertmanagerConfigFromBytes(b)
 			require.NoError(t, err)
 		})
 	}

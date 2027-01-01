@@ -889,7 +889,7 @@ func (cb *ConfigBuilder) convertWebhookConfig(ctx context.Context, in monitoring
 			return nil, fmt.Errorf("urlSecret: %w", err)
 		}
 
-		out.URL = url
+		out.URL = strings.TrimSpace(url)
 	} else if in.URL != nil {
 		out.URL = *in.URL
 	}
@@ -1564,7 +1564,7 @@ func (cb *ConfigBuilder) convertMSTeamsConfig(
 		return nil, fmt.Errorf("webhookURL: %w", err)
 	}
 
-	out.WebhookURL = webHookURL
+	out.WebhookURL = strings.TrimSpace(webHookURL)
 
 	httpConfig, err := cb.convertHTTPConfig(ctx, in.HTTPConfig, crKey)
 	if err != nil {
@@ -1596,7 +1596,7 @@ func (cb *ConfigBuilder) convertMSTeamsV2Config(
 			return nil, fmt.Errorf("webhookURL: %w", err)
 		}
 
-		out.WebhookURL = webHookURL
+		out.WebhookURL = strings.TrimSpace(webHookURL)
 	}
 
 	httpConfig, err := cb.convertHTTPConfig(ctx, in.HTTPConfig, crKey)

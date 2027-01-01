@@ -2061,8 +2061,12 @@ func checkMSTeamsConfigs(
 			return err
 		}
 
-		if _, err := store.GetSecretKey(ctx, namespace, config.WebhookURL); err != nil {
+		url, err := store.GetSecretKey(ctx, namespace, config.WebhookURL, validation.NotEmpty)
+		if err != nil {
 			return fmt.Errorf("webhookURL: %w", err)
+		}
+		if err := validation.ValidateSecretURL(strings.TrimSpace(url)); err != nil {
+			return fmt.Errorf("failed to validate webhook URL: %w", err)
 		}
 
 		if err := configureHTTPConfigInStore(ctx, config.HTTPConfig, namespace, store); err != nil {
@@ -2091,8 +2095,12 @@ func checkMSTeamsV2Configs(
 
 	for _, config := range configs {
 		if config.WebhookURL != nil {
-			if _, err := store.GetSecretKey(ctx, namespace, *config.WebhookURL, validation.NotEmpty); err != nil {
+			url, err := store.GetSecretKey(ctx, namespace, *config.WebhookURL, validation.NotEmpty)
+			if err != nil {
 				return fmt.Errorf("webhookURL: %w", err)
+			}
+			if err := validation.ValidateSecretURL(strings.TrimSpace(url)); err != nil {
+				return fmt.Errorf("failed to validate webhook URL: %w", err)
 			}
 		}
 
