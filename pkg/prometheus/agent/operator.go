@@ -204,6 +204,7 @@ func New(ctx context.Context, restConfig *rest.Config, c operator.Config, logger
 			Annotations:                    c.Annotations,
 			Labels:                         c.Labels,
 			WatchObjectRefsInAllNamespaces: c.WatchObjectRefsInAllNamespaces,
+			DoNotEnforcePodResources:       c.DoNotEnforcePodResources,
 		},
 		metrics:                      operator.NewMetrics(r),
 		reconciliations:              &operator.ReconciliationTracker{},
@@ -821,7 +822,7 @@ func (c *Operator) syncDaemonSet(ctx context.Context, key string, p *monitoringv
 		return nil
 	}
 
-	err = k8s.UpdateDaemonSet(ctx, dsetClient, dset)
+	err = k8s.UpdateDaemonSet(ctx, dsetClient, dset, c.config.DoNotEnforcePodResources)
 	sErr, ok := err.(*apierrors.StatusError)
 
 	if ok && sErr.ErrStatus.Code == 422 && sErr.ErrStatus.Reason == metav1.StatusReasonInvalid {
@@ -940,7 +941,7 @@ func (c *Operator) syncStatefulSet(ctx context.Context, key string, p *monitorin
 			"existing_hash", existingStatefulSet.Annotations[operator.InputHashAnnotationKey],
 		)
 
-		if err = k8s.ForceUpdateStatefulSet(ctx, ssetClient, sset, func(reason string) {
+		if err = k8s.ForceUpdateStatefulSet(ctx, ssetClient, sset, c.config.DoNotEnforcePodResources, func(reason string) {
 			c.metrics.StsDeleteCreateCounter().Inc()
 			logger.Info("recreating StatefulSet because the update operation wasn't possible", "reason", reason)
 		}); err != nil {

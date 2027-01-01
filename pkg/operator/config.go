@@ -71,6 +71,10 @@ type Config struct {
 	// Repair policy
 	RepairPolicy RepairPolicy
 
+	// When true, the controllers don't modify the pod resources of the
+	// StatefulSets and DaemonSets which already exist.
+	DoNotEnforcePodResources bool
+
 	// Event recorder factory.
 	EventRecorderFactory EventRecorderFactory
 

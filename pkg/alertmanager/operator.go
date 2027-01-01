@@ -81,6 +81,7 @@ type Config struct {
 	Annotations                    operator.Map
 	Labels                         operator.Map
 	WatchObjectRefsInAllNamespaces bool
+	DoNotEnforcePodResources       bool
 }
 
 // Operator manages the lifecycle of the Alertmanager statefulsets and their
@@ -184,6 +185,7 @@ func New(ctx context.Context, restConfig *rest.Config, c operator.Config, logger
 			Annotations:                    c.Annotations,
 			Labels:                         c.Labels,
 			WatchObjectRefsInAllNamespaces: c.WatchObjectRefsInAllNamespaces,
+			DoNotEnforcePodResources:       c.DoNotEnforcePodResources,
 		},
 
 		configResourcesStatusEnabled: c.Gates.Enabled(operator.StatusForConfigurationResourcesFeature),
@@ -751,7 +753,7 @@ func (c *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 		return closure, nil
 	}
 
-	if err = k8s.ForceUpdateStatefulSet(ctx, ssetClient, sset, func(reason string) {
+	if err = k8s.ForceUpdateStatefulSet(ctx, ssetClient, sset, c.config.DoNotEnforcePodResources, func(reason string) {
 		c.metrics.StsDeleteCreateCounter().Inc()
 		logger.Info("recreating StatefulSet because the update operation wasn't possible", "reason", reason)
 	}); err != nil {

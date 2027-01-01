@@ -128,7 +128,7 @@ func TestPropagateKubectlTemplateAnnotations(t *testing.T) {
 			modifiedSset := sset.DeepCopy()
 			modifiedSset.Spec.Template.Annotations = tc.dest
 
-			err := updateStatefulSet(ctx, ssetClient, modifiedSset)
+			err := updateStatefulSet(ctx, ssetClient, modifiedSset, false)
 			require.NoError(t, err)
 
 			updatedSset, err := ssetClient.Get(ctx, "prometheus", metav1.GetOptions{})
@@ -213,7 +213,7 @@ func TestMergeMetadata_UpdateStatefulSet(t *testing.T) {
 			_, err := ssetClient.Update(context.Background(), modifiedSset, metav1.UpdateOptions{})
 			require.NoError(t, err)
 
-			err = updateStatefulSet(context.Background(), ssetClient, sset)
+			err = updateStatefulSet(context.Background(), ssetClient, sset, false)
 			require.NoError(t, err)
 
 			updatedSset, err := ssetClient.Get(context.Background(), "prometheus", metav1.GetOptions{})
@@ -225,6 +225,32 @@ func TestMergeMetadata_UpdateStatefulSet(t *testing.T) {
 			if !reflect.DeepEqual(tc.expectedLabels, updatedSset.Labels) {
 				t.Errorf("expected labels %q, got %q", tc.expectedLabels, updatedSset.Labels)
 			}
+		})
+	}
+}
+
+func TestForceUpdateStatefulSetPodResources(t *testing.T) {
+	for _, tc := range podResourcesTestCases {
+		t.Run(tc.name, func(t *testing.T) {
+			objMeta := metav1.ObjectMeta{Name: "prometheus", Namespace: "ns-1"}
+			ssetClient := fake.NewClientset(&appsv1.StatefulSet{
+				ObjectMeta: objMeta,
+				Spec:       appsv1.StatefulSetSpec{Template: existingPodTemplate()},
+			}).AppsV1().StatefulSets(objMeta.Namespace)
+
+			err := ForceUpdateStatefulSet(t.Context(), ssetClient, &appsv1.StatefulSet{
+				ObjectMeta: objMeta,
+				Spec:       appsv1.StatefulSetSpec{Template: desiredPodTemplate()},
+			}, tc.preservePodResources, nil)
+			require.NoError(t, err)
+
+			sset, err := ssetClient.Get(t.Context(), objMeta.Name, metav1.GetOptions{})
+			require.NoError(t, err)
+
+			podSpec := sset.Spec.Template.Spec
+			requireContainers(t, tc.expectedContainers, podSpec.Containers)
+			requireContainers(t, tc.expectedInitContainers, podSpec.InitContainers)
+			require.Equal(t, tc.expectedPod, podSpec.Resources)
 		})
 	}
 }

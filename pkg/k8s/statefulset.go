@@ -65,11 +65,14 @@ func CreateStatefulSetOrPatchLabels(ctx context.Context, ssetClient clientappsv1
 // the statefulset (relying on the higher-level controller to re-create the
 // resource during the next reconciliation).
 //
+// If preservePodResources is true, the pod resources of the existing
+// StatefulSet are left untouched.
+//
 // It calls onDeleteFunc when the deletion of the resource is required. The
 // function is given a string explaining the reason why the update was not
 // possible.
-func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.StatefulSetInterface, sset *appsv1.StatefulSet, onDeleteFunc func(string)) error {
-	err := updateStatefulSet(ctx, ssetClient, sset)
+func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.StatefulSetInterface, sset *appsv1.StatefulSet, preservePodResources bool, onDeleteFunc func(string)) error {
+	err := updateStatefulSet(ctx, ssetClient, sset, preservePodResources)
 	if err == nil {
 		return nil
 	}
@@ -93,7 +96,7 @@ func ForceUpdateStatefulSet(ctx context.Context, ssetClient clientappsv1.Statefu
 }
 
 // updateStatefulSet updates a StatefulSet resource preserving custom labels and annotations from the current resource.
-func updateStatefulSet(ctx context.Context, sstClient clientappsv1.StatefulSetInterface, sset *appsv1.StatefulSet) error {
+func updateStatefulSet(ctx context.Context, sstClient clientappsv1.StatefulSetInterface, sset *appsv1.StatefulSet, preservePodResources bool) error {
 	// As stated in the RetryOnConflict's documentation, the returned error shouldn't be wrapped.
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		existingSset, err := sstClient.Get(ctx, sset.Name, metav1.GetOptions{})
@@ -104,6 +107,9 @@ func updateStatefulSet(ctx context.Context, sstClient clientappsv1.StatefulSetIn
 		mergeMetadata(&sset.ObjectMeta, existingSset.ObjectMeta)
 		// Propagate annotations set by kubectl on spec.template.annotations. e.g performing a rolling restart.
 		copyKubectlAnnotations(&sset.Spec.Template.ObjectMeta, existingSset.Spec.Template.Annotations)
+		if preservePodResources {
+			copyPodResources(&sset.Spec.Template.Spec, existingSset.Spec.Template.Spec)
+		}
 
 		_, err = sstClient.Update(ctx, sset, metav1.UpdateOptions{})
 		return err

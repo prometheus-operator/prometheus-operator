@@ -66,6 +66,9 @@ Arguments:
     	Disable all pprof (/debug/pprof/) endpoints. Default: false.
   -disable-unmanaged-prometheus-configuration
     	Disable support for unmanaged Prometheus configuration when all resource selectors are nil. As stated in the API documentation, unmanaged Prometheus configuration is a deprecated feature which can be avoided with '.spec.additionalScrapeConfigs' or the ScrapeConfig CRD. Default: false.
+  -do-not-enforce-pod-resources
+    	When true the operator doesn't reconcile the pod's resource requests and limits when it updates existing StatefulSets and DaemonSets. Use it when another component manages these values.
+    	The operator still sets the resources when it creates the object, but it ignores later changes to the resources in the custom resource, or to the config-reloader's CPU and memory flags, for objects which already exist. Default: false.
   -enable-config-reloader-probes
     	Enable liveness, readiness, and startup probes for the config-reloader container. Default: false
   -feature-gates value

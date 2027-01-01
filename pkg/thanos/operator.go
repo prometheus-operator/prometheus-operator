@@ -102,11 +102,12 @@ type Operator struct {
 // Whenever the value of one of these parameters is changed, it triggers an
 // update of the managed statefulsets.
 type Config struct {
-	LocalHost              string
-	ReloaderConfig         operator.ContainerConfig
-	ThanosDefaultBaseImage string
-	Annotations            operator.Map
-	Labels                 operator.Map
+	LocalHost                string
+	ReloaderConfig           operator.ContainerConfig
+	ThanosDefaultBaseImage   string
+	Annotations              operator.Map
+	Labels                   operator.Map
+	DoNotEnforcePodResources bool
 }
 
 type ControllerOption func(*Operator)
@@ -159,11 +160,12 @@ func New(ctx context.Context, restConfig *rest.Config, c operator.Config, logger
 		controllerID:     c.ControllerID,
 		repairPolicy:     c.RepairPolicy,
 		config: Config{
-			ReloaderConfig:         c.ReloaderConfig,
-			ThanosDefaultBaseImage: c.ThanosDefaultBaseImage,
-			Annotations:            c.Annotations,
-			Labels:                 c.Labels,
-			LocalHost:              c.LocalHost,
+			ReloaderConfig:           c.ReloaderConfig,
+			ThanosDefaultBaseImage:   c.ThanosDefaultBaseImage,
+			Annotations:              c.Annotations,
+			Labels:                   c.Labels,
+			LocalHost:                c.LocalHost,
+			DoNotEnforcePodResources: c.DoNotEnforcePodResources,
 		},
 		configResourcesStatusEnabled: c.Gates.Enabled(operator.StatusForConfigurationResourcesFeature),
 		finalizerSyncer:              operator.NewNoopFinalizerSyncer(),
@@ -612,7 +614,7 @@ func (o *Operator) sync(ctx context.Context, key string) (func(context.Context) 
 	}
 
 	logger.Debug("updating current statefulset", "new", newSSetInputHash, "existing", existingStatefulSet.Annotations[operator.InputHashAnnotationKey])
-	if err = k8s.ForceUpdateStatefulSet(ctx, ssetClient, sset, func(reason string) {
+	if err = k8s.ForceUpdateStatefulSet(ctx, ssetClient, sset, o.config.DoNotEnforcePodResources, func(reason string) {
 		o.metrics.StsDeleteCreateCounter().Inc()
 		logger.Info("recreating StatefulSet because the update operation wasn't possible", "reason", reason)
 	}); err != nil {

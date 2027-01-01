@@ -52,6 +52,7 @@ type Config struct {
 	Annotations                    operator.Map
 	Labels                         operator.Map
 	WatchObjectRefsInAllNamespaces bool
+	DoNotEnforcePodResources       bool
 }
 
 // StatefulSetGetter returns a statefulset object identified by
