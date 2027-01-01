@@ -1,3 +1,7 @@
+## UNRELEASED
+
+* [CHANGE] Ignore the `bearerToken` field from the API server configuration in `Prometheus` and `PrometheusAgent` CRDs. The field is strongly discouraged for security reasons, users should adopt the `authorization` field instead. #9115
+
 ## 0.96.0 / 2026-12-14
 
 > [!NOTE]

@@ -6051,9 +6051,9 @@ string
 </td>
 <td>
 <em>(Optional)</em>
-<p>bearerToken is deprecated: this will be removed in a future release.
-<em>Warning: this field shouldn&rsquo;t be used because the token value appears
-in clear-text. Prefer using <code>authorization</code>.</em></p>
+<p>bearerToken is deprecated and ignored. Use <code>authorization</code> instead.</p>
+<p><em>Warning: this field shouldn&rsquo;t be used because the value is exposed
+as clear-text in the resource definition.</em></p>
 </td>
 </tr>
 <tr>
