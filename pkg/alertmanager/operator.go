@@ -28,8 +28,10 @@ import (
 	"github.com/blang/semver/v4"
 	"github.com/cespare/xxhash/v2"
 	"github.com/mitchellh/hashstructure"
+	"github.com/prometheus/alertmanager/matcher/compat"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/model"
+	"github.com/prometheus/common/promslog"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -1365,6 +1367,40 @@ func checkGlobalConfigFields(cb *ConfigBuilder, amc *monitoringv1alpha1.Alertman
 	return nil
 }
 
+// utf8MatchersVersion is the first Alertmanager version supporting UTF-8 in
+// matchers and group_by.
+var utf8MatchersVersion = semver.MustParse("0.27.0")
+
+// checkMatchers verifies that Alertmanager can parse the generated matchers.
+// Label names aren't escaped so they may lead to an invalid matcher.
+func checkMatchers(matchers []monitoringv1alpha1.Matcher, amVersion semver.Version) error {
+	parse := compat.ClassicMatchersParser(promslog.NewNopLogger())
+	if amVersion.GTE(utf8MatchersVersion) {
+		parse = compat.FallbackMatchersParser(promslog.NewNopLogger())
+	}
+
+	for i, m := range matchers {
+		if _, err := parse(matcherToV2(m), ""); err != nil {
+			return fmt.Errorf("matcher[%d]: %w", i, err)
+		}
+	}
+
+	return nil
+}
+
+func checkLabelName(name string, utf8Allowed bool) error {
+	scheme := model.LegacyValidation
+	if utf8Allowed {
+		scheme = model.UTF8Validation
+	}
+
+	if !scheme.IsValidLabelName(name) {
+		return fmt.Errorf("invalid label name %q", name)
+	}
+
+	return nil
+}
+
 func checkRoute(ctx context.Context, route *monitoringv1alpha1.Route, amVersion semver.Version) error {
 	if route == nil {
 		return nil
@@ -1382,6 +1418,19 @@ func checkRoute(ctx context.Context, route *monitoringv1alpha1.Route, amVersion 
 			"'labels' config set in 'route' but supported in Alertmanager >= 0.34.0 only - current %s",
 			amVersion.String(),
 		)
+	}
+
+	if err := checkMatchers(route.Matchers, amVersion); err != nil {
+		return err
+	}
+
+	for _, name := range route.GroupBy {
+		if name == "..." {
+			continue
+		}
+		if err := checkLabelName(name, amVersion.GTE(utf8MatchersVersion)); err != nil {
+			return fmt.Errorf("invalid 'groupBy': %w", err)
+		}
 	}
 
 	childRoutes, err := route.ChildRoutes()
@@ -2112,6 +2161,13 @@ func checkInhibitRules(amc *monitoringv1alpha1.AlertmanagerConfig, version semve
 	matchersV2Allowed := version.GTE(semver.MustParse("0.22.0"))
 
 	for i, rule := range amc.Spec.InhibitRules {
+		for _, name := range rule.Equal {
+			// UTF-8 is supported in 'equal' since Alertmanager v0.28.0.
+			if err := checkLabelName(name, version.GTE(semver.MustParse("0.28.0"))); err != nil {
+				return fmt.Errorf("invalid 'equal' in inhibitRule[%d] in config %s: %w", i, amc.Name, err)
+			}
+		}
+
 		if !matchersV2Allowed {
 			// check if rule has provided invalid syntax and error if true
 			if checkIsV2Matcher(rule.SourceMatch, rule.TargetMatch) {
@@ -2133,6 +2189,14 @@ func checkInhibitRules(amc *monitoringv1alpha1.AlertmanagerConfig, version semve
 			if err := sm.Validate(); err != nil {
 				return fmt.Errorf("invalid sourceMatchers[%d] in inhibitRule[%d] in config %s: %w", j, i, amc.Name, err)
 			}
+		}
+
+		if err := checkMatchers(rule.TargetMatch, version); err != nil {
+			return fmt.Errorf("invalid 'targetMatch' in inhibitRule[%d] in config %s: %w", i, amc.Name, err)
+		}
+
+		if err := checkMatchers(rule.SourceMatch, version); err != nil {
+			return fmt.Errorf("invalid 'sourceMatch' in inhibitRule[%d] in config %s: %w", i, amc.Name, err)
 		}
 	}
 
