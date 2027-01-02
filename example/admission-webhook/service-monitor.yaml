@@ -10,6 +10,7 @@ spec:
   endpoints:
   - honorLabels: true
     port: https
+    scheme: https
   selector:
     matchLabels:
       app.kubernetes.io/name: prometheus-operator-admission-webhook
