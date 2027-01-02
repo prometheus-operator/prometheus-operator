@@ -155,6 +155,7 @@ function(params) {
       endpoints: [
         {
           port: 'https',
+          scheme: 'https',
           honorLabels: true,
         },
       ],
